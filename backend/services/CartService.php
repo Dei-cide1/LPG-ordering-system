@@ -1,0 +1,114 @@
+<?php
+
+declare(strict_types=1);
+
+require_once __DIR__ . '/../models/CartItem.php';
+require_once __DIR__ . '/../models/Product.php';
+
+class CartService
+{
+    private CartItem $cartItemModel;
+    private Product $productModel;
+
+    public function __construct()
+    {
+        $this->cartItemModel = new CartItem();
+        $this->productModel = new Product();
+    }
+
+    public function addItem(int $customerId, int $productId, int $quantity, bool $returnEmpty): array
+    {
+        $this->validateCartPayload($customerId, $productId, $quantity);
+        $this->validateProductExists($productId);
+
+        $existingItem = $this->cartItemModel->findByCustomerAndProduct($customerId, $productId);
+        if ($existingItem) {
+            $newQuantity = (int) $existingItem['quantity'] + $quantity;
+            $this->cartItemModel->updateItem((int) $existingItem['id'], $newQuantity, $returnEmpty);
+        } else {
+            $this->cartItemModel->createItem($customerId, $productId, $quantity, $returnEmpty);
+        }
+
+        return $this->computeCartTotal($customerId);
+    }
+
+    public function removeItem(int $customerId, int $productId): array
+    {
+        if ($customerId <= 0 || $productId <= 0) {
+            throw new RuntimeException('Invalid customer or product id.');
+        }
+
+        $removed = $this->cartItemModel->deleteByCustomerAndProduct($customerId, $productId);
+        if (!$removed) {
+            throw new RuntimeException('Cart item not found.');
+        }
+
+        return $this->computeCartTotal($customerId);
+    }
+
+    public function updateQuantity(int $customerId, int $productId, int $quantity, bool $returnEmpty): array
+    {
+        $this->validateCartPayload($customerId, $productId, $quantity);
+        $this->validateProductExists($productId);
+
+        $existingItem = $this->cartItemModel->findByCustomerAndProduct($customerId, $productId);
+        if (!$existingItem) {
+            throw new RuntimeException('Cart item not found.');
+        }
+
+        $updated = $this->cartItemModel->updateItem((int) $existingItem['id'], $quantity, $returnEmpty);
+        if (!$updated && (int) $existingItem['quantity'] !== $quantity) {
+            throw new RuntimeException('Unable to update cart item.');
+        }
+
+        return $this->computeCartTotal($customerId);
+    }
+
+    public function computeCartTotal(int $customerId): array
+    {
+        if ($customerId <= 0) {
+            throw new RuntimeException('Invalid customer id.');
+        }
+
+        $items = $this->cartItemModel->getDetailedByCustomerId($customerId);
+        $total = 0.0;
+
+        foreach ($items as &$item) {
+            $unitPrice = !empty($item['return_empty'])
+                ? (float) $item['price_with_return']
+                : (float) $item['price_without_return'];
+
+            $subtotal = $unitPrice * (int) $item['quantity'];
+            $item['unit_price'] = $unitPrice;
+            $item['subtotal'] = round($subtotal, 2);
+            $total += $subtotal;
+        }
+        unset($item);
+
+        return [
+            'items' => $items,
+            'total' => round($total, 2),
+        ];
+    }
+
+    private function validateProductExists(int $productId): array
+    {
+        $product = $this->productModel->findById($productId);
+        if (!$product) {
+            throw new RuntimeException('Product does not exist.');
+        }
+
+        return $product;
+    }
+
+    private function validateCartPayload(int $customerId, int $productId, int $quantity): void
+    {
+        if ($customerId <= 0 || $productId <= 0) {
+            throw new RuntimeException('Invalid customer or product id.');
+        }
+
+        if ($quantity <= 0) {
+            throw new RuntimeException('Quantity must be greater than zero.');
+        }
+    }
+}

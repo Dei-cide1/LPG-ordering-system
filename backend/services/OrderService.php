@@ -1,0 +1,233 @@
+<?php
+
+declare(strict_types=1);
+
+require_once __DIR__ . '/../config/database.php';
+require_once __DIR__ . '/../models/Address.php';
+require_once __DIR__ . '/../models/CartItem.php';
+require_once __DIR__ . '/../models/Order.php';
+require_once __DIR__ . '/../models/OrderItem.php';
+require_once __DIR__ . '/../models/ServiceArea.php';
+require_once __DIR__ . '/LogService.php';
+require_once __DIR__ . '/ProductService.php';
+require_once __DIR__ . '/TransactionService.php';
+
+class OrderService
+{
+    private PDO $db;
+    private Address $addressModel;
+    private CartItem $cartItemModel;
+    private Order $orderModel;
+    private OrderItem $orderItemModel;
+    private ServiceArea $serviceAreaModel;
+    private LogService $logService;
+    private ProductService $productService;
+    private TransactionService $transactionService;
+
+    public function __construct()
+    {
+        $this->db = Database::getConnection();
+        $this->addressModel = new Address();
+        $this->cartItemModel = new CartItem();
+        $this->orderModel = new Order();
+        $this->orderItemModel = new OrderItem();
+        $this->serviceAreaModel = new ServiceArea();
+        $this->logService = new LogService();
+        $this->productService = new ProductService();
+        $this->transactionService = new TransactionService();
+    }
+
+    public function createOrderFromCart(int $customerId, int $addressId, string $timeSlot): array
+    {
+        $this->validateCreateOrderInput($customerId, $addressId, $timeSlot);
+
+        $cartItems = $this->cartItemModel->getByCustomerId($customerId);
+        if ($cartItems === []) {
+            throw new RuntimeException('Cart is empty.');
+        }
+
+        $rawItems = [];
+        foreach ($cartItems as $cartItem) {
+            $rawItems[] = [
+                'product_id' => (int) $cartItem['product_id'],
+                'quantity' => (int) $cartItem['quantity'],
+                'return_empty' => !empty($cartItem['return_empty']),
+            ];
+        }
+
+        return $this->createOrder($customerId, $addressId, $timeSlot, $rawItems, true);
+    }
+
+    public function createOrder(int $customerId, int $addressId, string $timeSlot, array $items, bool $clearCart = false): array
+    {
+        $this->validateCreateOrderInput($customerId, $addressId, $timeSlot);
+
+        if ($items === []) {
+            throw new RuntimeException('Order items cannot be empty.');
+        }
+
+        $this->validateAddressAndServiceArea($customerId, $addressId);
+
+        $preparedItems = [];
+        $totalAmount = 0.0;
+
+        foreach ($items as $item) {
+            $preparedItem = $this->productService->prepareOrderItem($item);
+            $preparedItems[] = $preparedItem;
+            $totalAmount += (float) $preparedItem['subtotal'];
+        }
+
+        $this->db->beginTransaction();
+
+        try {
+            $orderId = $this->orderModel->create([
+                'customer_id' => $customerId,
+                'address_id' => $addressId,
+                'status' => 'Pending',
+                'time_slot' => $timeSlot,
+                'payment_method' => 'Cash on Delivery',
+                'total_amount' => $totalAmount,
+            ]);
+
+            $this->orderItemModel->insertItems($orderId, $preparedItems);
+
+            $this->transactionService->createCodTransactionRecord($orderId, (float) round($totalAmount, 2));
+
+            if ($clearCart) {
+                $this->cartItemModel->clearByCustomerId($customerId);
+            }
+
+            $this->db->commit();
+
+            return [
+                'order_id' => $orderId,
+                'total_amount' => round($totalAmount, 2),
+            ];
+        } catch (Throwable $e) {
+            if ($this->db->inTransaction()) {
+                $this->db->rollBack();
+            }
+
+            throw $e;
+        }
+    }
+
+    public function getCustomerOrders(int $customerId): array
+    {
+        return $this->orderModel->getByCustomerId($customerId);
+    }
+
+    public function getOrderDetails(int $orderId): array
+    {
+        $order = $this->orderModel->findById($orderId);
+        if (!$order) {
+            throw new RuntimeException('Order not found.');
+        }
+
+        $order['items'] = $this->orderItemModel->getByOrder($orderId);
+        return $order;
+    }
+
+    public function updateOrderStatus(int $orderId, string $status, ?int $actorUserId = null): void
+    {
+        $order = $this->orderModel->findById($orderId);
+        if (!$order) {
+            throw new RuntimeException('Order not found.');
+        }
+
+        $currentStatus = (string) $order['status'];
+        if (!$this->isValidTransition($currentStatus, $status)) {
+            throw new RuntimeException('Invalid order status transition: ' . $currentStatus . ' -> ' . $status);
+        }
+
+        $this->db->beginTransaction();
+
+        try {
+            if ($status === 'Out for Delivery') {
+                $items = $this->orderItemModel->getByOrder($orderId);
+                if ($items === []) {
+                    throw new RuntimeException('Cannot dispatch order without items.');
+                }
+
+                // Stock is reduced only when order moves to Out for Delivery.
+                $this->productService->reduceStockForItems($items);
+            }
+
+            $updated = $this->orderModel->updateStatus($orderId, $status);
+            if (!$updated) {
+                throw new RuntimeException('Order status update failed.');
+            }
+
+            $logActorId = $actorUserId ?: (int) $order['customer_id'];
+            $this->logService->logOrderStatusChange(
+                $logActorId,
+                $orderId,
+                $currentStatus,
+                $status
+            );
+
+            $this->db->commit();
+        } catch (Throwable $e) {
+            if ($this->db->inTransaction()) {
+                $this->db->rollBack();
+            }
+
+            throw $e;
+        }
+    }
+
+    private function validateCreateOrderInput(int $customerId, int $addressId, string $timeSlot): void
+    {
+        if ($customerId <= 0 || $addressId <= 0) {
+            throw new RuntimeException('Invalid customer or address.');
+        }
+
+        if (!in_array($timeSlot, ['Morning', 'Afternoon', 'Evening'], true)) {
+            throw new RuntimeException('Invalid time slot.');
+        }
+    }
+
+    private function validateAddressAndServiceArea(int $customerId, int $addressId): void
+    {
+        $addresses = $this->addressModel->getByCustomer($customerId);
+
+        $selectedAddress = null;
+        foreach ($addresses as $address) {
+            if ((int) $address['id'] === $addressId) {
+                $selectedAddress = $address;
+                break;
+            }
+        }
+
+        if ($selectedAddress === null) {
+            throw new RuntimeException('Address does not belong to customer.');
+        }
+
+        $barangayId = (int) $selectedAddress['barangay_id'];
+        if (!$this->serviceAreaModel->validateBarangay($barangayId)) {
+            throw new RuntimeException('Selected address is outside active service areas.');
+        }
+    }
+
+    private function isValidTransition(string $currentStatus, string $nextStatus): bool
+    {
+        if ($currentStatus === $nextStatus) {
+            return false;
+        }
+
+        $allowedTransitions = [
+            'Pending' => ['Assigned'],
+            'Assigned' => ['Out for Delivery'],
+            'Out for Delivery' => ['Delivered'],
+            'Delivered' => [],
+            'Cancelled' => [],
+            'Cancellation Requested' => [],
+        ];
+
+        if (!array_key_exists($currentStatus, $allowedTransitions)) {
+            return false;
+        }
+
+        return in_array($nextStatus, $allowedTransitions[$currentStatus], true);
+    }
+}

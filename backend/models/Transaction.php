@@ -1,0 +1,94 @@
+<?php
+
+declare(strict_types=1);
+
+require_once __DIR__ . '/../config/database.php';
+
+class Transaction
+{
+    private PDO $db;
+
+    public function __construct()
+    {
+        $this->db = Database::getConnection();
+    }
+
+    public function create(int $orderId, float $amount): int
+    {
+        $stmt = $this->db->prepare(
+            'INSERT INTO transactions (order_id, customer_id, amount, payment_status)
+             SELECT o.id, o.customer_id, :amount, :payment_status
+             FROM orders o
+             WHERE o.id = :order_id'
+        );
+        $stmt->execute([
+            'order_id' => $orderId,
+            'amount' => $amount,
+            'payment_status' => 'Unpaid',
+        ]);
+
+        return (int) $this->db->lastInsertId();
+    }
+
+    public function markPaid(int $orderId): bool
+    {
+        $stmt = $this->db->prepare(
+            'UPDATE transactions
+             SET payment_status = :payment_status
+             WHERE order_id = :order_id'
+        );
+        $stmt->execute([
+            'order_id' => $orderId,
+            'payment_status' => 'Paid',
+        ]);
+
+        return $stmt->rowCount() > 0;
+    }
+
+    public function markUnpaid(int $orderId): bool
+    {
+        $stmt = $this->db->prepare(
+            'UPDATE transactions
+             SET payment_status = :payment_status, confirmed_by = NULL, confirmed_at = NULL
+             WHERE order_id = :order_id'
+        );
+        $stmt->execute([
+            'order_id' => $orderId,
+            'payment_status' => 'Unpaid',
+        ]);
+
+        return $stmt->rowCount() > 0;
+    }
+
+    public function confirmPayment(int $orderId, int $confirmedBy): bool
+    {
+        $stmt = $this->db->prepare(
+            'UPDATE transactions
+             SET payment_status = :payment_status,
+                 confirmed_by = :confirmed_by,
+                 confirmed_at = NOW()
+             WHERE order_id = :order_id'
+        );
+        $stmt->execute([
+            'order_id' => $orderId,
+            'confirmed_by' => $confirmedBy,
+            'payment_status' => 'Paid',
+        ]);
+
+        return $stmt->rowCount() > 0;
+    }
+
+    public function getByOrder(int $orderId): ?array
+    {
+        $stmt = $this->db->prepare(
+            'SELECT id, order_id, customer_id, amount, payment_status, confirmed_by, confirmed_at
+             FROM transactions
+             WHERE order_id = :order_id
+             LIMIT 1'
+        );
+        $stmt->execute(['order_id' => $orderId]);
+        $transaction = $stmt->fetch();
+
+        return $transaction ?: null;
+    }
+}
