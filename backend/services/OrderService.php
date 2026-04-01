@@ -10,6 +10,7 @@ require_once __DIR__ . '/../models/OrderItem.php';
 require_once __DIR__ . '/../models/ServiceArea.php';
 require_once __DIR__ . '/LogService.php';
 require_once __DIR__ . '/ProductService.php';
+require_once __DIR__ . '/RewardService.php';
 require_once __DIR__ . '/TransactionService.php';
 
 class OrderService
@@ -22,6 +23,7 @@ class OrderService
     private ServiceArea $serviceAreaModel;
     private LogService $logService;
     private ProductService $productService;
+    private RewardService $rewardService;
     private TransactionService $transactionService;
 
     public function __construct()
@@ -34,6 +36,7 @@ class OrderService
         $this->serviceAreaModel = new ServiceArea();
         $this->logService = new LogService();
         $this->productService = new ProductService();
+        $this->rewardService = new RewardService();
         $this->transactionService = new TransactionService();
     }
 
@@ -90,6 +93,10 @@ class OrderService
             ]);
 
             $this->orderItemModel->insertItems($orderId, $preparedItems);
+
+            if ($this->rewardService->shouldApplyReward($customerId)) {
+                $this->addFreeSoap($orderId);
+            }
 
             $this->transactionService->createCodTransactionRecord($orderId, (float) round($totalAmount, 2));
 
@@ -229,5 +236,40 @@ class OrderService
         }
 
         return in_array($nextStatus, $allowedTransitions[$currentStatus], true);
+    }
+
+    private function addFreeSoap(int $orderId): void
+    {
+        $soapProduct = null;
+        $products = $this->productService->listAllProducts();
+
+        foreach ($products as $product) {
+            if (strcasecmp((string) $product['name'], 'Free Soap') === 0) {
+                $soapProduct = $product;
+                break;
+            }
+        }
+
+        if ($soapProduct === null) {
+            $soapProductId = $this->productService->createProduct([
+                'name' => 'Free Soap',
+                'description' => 'Automatic reward item for every 5 completed orders.',
+                'size' => '1pc',
+                'price_with_return' => 0,
+                'price_without_return' => 0,
+                'stock_quantity' => 999999,
+                'status' => 'available',
+            ]);
+        } else {
+            $soapProductId = (int) $soapProduct['id'];
+        }
+
+        $this->orderItemModel->insertItems($orderId, [[
+            'product_id' => $soapProductId,
+            'quantity' => 1,
+            'return_empty' => false,
+            'unit_price' => 0,
+            'subtotal' => 0,
+        ]]);
     }
 }
