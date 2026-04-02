@@ -1,0 +1,199 @@
+<?php
+
+declare(strict_types=1);
+
+require_once __DIR__ . '/../models/User.php';
+require_once __DIR__ . '/../models/Order.php';
+require_once __DIR__ . '/DeliveryService.php';
+require_once __DIR__ . '/LogService.php';
+require_once __DIR__ . '/ProductService.php';
+
+class AdminService
+{
+    private DeliveryService $deliveryService;
+    private LogService $logService;
+    private Order $orderModel;
+    private ProductService $productService;
+    private User $userModel;
+
+    public function __construct()
+    {
+        $this->deliveryService = new DeliveryService();
+        $this->logService = new LogService();
+        $this->orderModel = new Order();
+        $this->productService = new ProductService();
+        $this->userModel = new User();
+    }
+
+    public function listUsers(?string $role = null): array
+    {
+        if ($role !== null && $role !== '') {
+            if (!in_array($role, ['customer', 'staff', 'admin'], true)) {
+                throw new RuntimeException('Invalid role filter.');
+            }
+
+            return $this->userModel->listByRole($role);
+        }
+
+        $all = array_merge(
+            $this->userModel->listByRole('admin'),
+            $this->userModel->listByRole('staff'),
+            $this->userModel->listByRole('customer')
+        );
+
+        usort($all, static fn(array $a, array $b): int => (int) $b['id'] <=> (int) $a['id']);
+
+        return $all;
+    }
+
+    public function updateUserStatus(int $adminId, int $userId, string $status): array
+    {
+        if ($userId <= 0) {
+            throw new RuntimeException('Invalid user id.');
+        }
+
+        if (!in_array($status, ['active', 'inactive'], true)) {
+            throw new RuntimeException('Invalid user status. Allowed: active, inactive.');
+        }
+
+        $user = $this->userModel->findById($userId);
+        if (!$user) {
+            throw new RuntimeException('User not found.');
+        }
+
+        if ((string) $user['role'] === 'admin' && $status !== 'active') {
+            throw new RuntimeException('Admin accounts cannot be deactivated from this endpoint.');
+        }
+
+        $updated = $this->userModel->updateStatus($userId, $status);
+        if (!$updated && (string) $user['status'] !== $status) {
+            throw new RuntimeException('Unable to update user status.');
+        }
+
+        $this->logService->logAdminAction(
+            $adminId,
+            'UPDATE_USER_STATUS',
+            sprintf('Admin updated user #%d status to %s.', $userId, $status)
+        );
+
+        return $this->userModel->findById($userId) ?: $user;
+    }
+
+    public function listStaff(): array
+    {
+        return $this->userModel->listByRole('staff');
+    }
+
+    public function updateStaffAvailability(int $adminId, int $staffId, string $availability): array
+    {
+        if ($staffId <= 0) {
+            throw new RuntimeException('Invalid staff id.');
+        }
+
+        if (!in_array($availability, ['Available', 'Unavailable'], true)) {
+            throw new RuntimeException('Invalid availability value.');
+        }
+
+        $staff = $this->userModel->findById($staffId);
+        if (!$staff || (string) $staff['role'] !== 'staff') {
+            throw new RuntimeException('Staff user not found.');
+        }
+
+        $updated = $this->userModel->updateAvailability($staffId, $availability);
+        if (!$updated && (string) $staff['availability'] !== $availability) {
+            throw new RuntimeException('Unable to update staff availability.');
+        }
+
+        $this->logService->logAdminAction(
+            $adminId,
+            'UPDATE_STAFF_AVAILABILITY',
+            sprintf('Admin updated staff #%d availability to %s.', $staffId, $availability)
+        );
+
+        return $this->userModel->findById($staffId) ?: $staff;
+    }
+
+    public function listOrders(): array
+    {
+        return $this->orderModel->getAll();
+    }
+
+    public function assignOrderToStaff(int $adminId, int $orderId, int $staffId, ?string $notes = null): void
+    {
+        if ($orderId <= 0 || $staffId <= 0) {
+            throw new RuntimeException('Invalid order or staff id.');
+        }
+
+        $staff = $this->userModel->findById($staffId);
+        if (!$staff || (string) $staff['role'] !== 'staff') {
+            throw new RuntimeException('Staff user not found.');
+        }
+
+        $this->deliveryService->assignOrderToStaff($orderId, $staffId, $notes);
+
+        $this->logService->logAdminAction(
+            $adminId,
+            'ASSIGN_ORDER',
+            sprintf('Admin assigned order #%d to staff #%d.', $orderId, $staffId)
+        );
+    }
+
+    public function listProducts(): array
+    {
+        return $this->productService->listAllProducts();
+    }
+
+    public function createProduct(int $adminId, array $payload): array
+    {
+        $productId = $this->productService->createProduct($payload);
+
+        $this->logService->logAdminAction(
+            $adminId,
+            'CREATE_PRODUCT',
+            sprintf('Admin created product #%d.', $productId)
+        );
+
+        $created = $this->productService->getProductById($productId);
+        if (!$created) {
+            throw new RuntimeException('Unable to load created product.');
+        }
+
+        return $created;
+    }
+
+    public function updateProductStock(int $adminId, int $productId, int $stockQuantity): array
+    {
+        $this->productService->updateProductStock($productId, $stockQuantity);
+
+        $this->logService->logAdminAction(
+            $adminId,
+            'UPDATE_PRODUCT_STOCK',
+            sprintf('Admin updated product #%d stock to %d.', $productId, $stockQuantity)
+        );
+
+        $product = $this->productService->getProductById($productId);
+        if (!$product) {
+            throw new RuntimeException('Product not found after stock update.');
+        }
+
+        return $product;
+    }
+
+    public function updateProductStatus(int $adminId, int $productId, string $status): array
+    {
+        $this->productService->updateProductStatus($productId, $status);
+
+        $this->logService->logAdminAction(
+            $adminId,
+            'UPDATE_PRODUCT_STATUS',
+            sprintf('Admin updated product #%d status to %s.', $productId, $status)
+        );
+
+        $product = $this->productService->getProductById($productId);
+        if (!$product) {
+            throw new RuntimeException('Product not found after status update.');
+        }
+
+        return $product;
+    }
+}

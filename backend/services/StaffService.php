@@ -1,0 +1,95 @@
+<?php
+
+declare(strict_types=1);
+
+require_once __DIR__ . '/../models/User.php';
+require_once __DIR__ . '/DeliveryService.php';
+
+class StaffService
+{
+    private DeliveryService $deliveryService;
+    private User $userModel;
+
+    public function __construct()
+    {
+        $this->deliveryService = new DeliveryService();
+        $this->userModel = new User();
+    }
+
+    public function getAssignedDeliveries(int $staffId): array
+    {
+        $this->assertStaffUser($staffId);
+
+        return $this->deliveryService->getStaffDeliveryQueue($staffId);
+    }
+
+    public function updateDeliveryStatus(int $staffId, int $orderId, string $status, ?bool $emptyReceived = null): void
+    {
+        $this->assertStaffUser($staffId);
+
+        if ($orderId <= 0) {
+            throw new RuntimeException('Invalid order id.');
+        }
+
+        if (!in_array($status, ['Out for Delivery', 'Delivered'], true)) {
+            throw new RuntimeException('Invalid status. Allowed: Out for Delivery, Delivered.');
+        }
+
+        $this->deliveryService->updateDeliveryStatus($orderId, $staffId, $status, $emptyReceived);
+    }
+
+    public function getAvailability(int $staffId): array
+    {
+        $staff = $this->assertStaffUser($staffId);
+
+        return [
+            'staff_id' => (int) $staff['id'],
+            'availability' => (string) $staff['availability'],
+        ];
+    }
+
+    public function toggleAvailability(int $staffId, ?string $requestedAvailability = null): array
+    {
+        $staff = $this->assertStaffUser($staffId);
+        $current = (string) $staff['availability'];
+
+        if ($requestedAvailability !== null && $requestedAvailability !== '') {
+            if (!in_array($requestedAvailability, ['Available', 'Unavailable'], true)) {
+                throw new RuntimeException('Invalid availability value. Allowed: Available, Unavailable.');
+            }
+
+            $next = $requestedAvailability;
+        } else {
+            $next = $current === 'Available' ? 'Unavailable' : 'Available';
+        }
+
+        $updated = $this->userModel->updateAvailability($staffId, $next);
+
+        if (!$updated && $next !== $current) {
+            throw new RuntimeException('Unable to update availability.');
+        }
+
+        return [
+            'staff_id' => $staffId,
+            'availability' => $next,
+        ];
+    }
+
+    private function assertStaffUser(int $staffId): array
+    {
+        if ($staffId <= 0) {
+            throw new RuntimeException('Invalid staff id.');
+        }
+
+        $staff = $this->userModel->findById($staffId);
+        if (!$staff || (string) $staff['role'] !== 'staff') {
+            throw new RuntimeException('Staff user not found.');
+        }
+
+        if ((string) $staff['status'] !== 'active') {
+            throw new RuntimeException('Staff account is inactive.');
+        }
+
+        return $staff;
+    }
+}
