@@ -4,12 +4,14 @@ declare(strict_types=1);
 
 require_once __DIR__ . '/../../helpers/utils.php';
 require_once __DIR__ . '/../../middleware/auth_jwt.php';
+require_once __DIR__ . '/../../middleware/role_check.php';
 require_once __DIR__ . '/../../middleware/validation.php';
 require_once __DIR__ . '/../../services/OrderService.php';
 
 require_method('POST');
 
-$authUser = require_auth(['customer']);
+$authUser = require_auth();
+enforce_roles((string) $authUser['role'], ['customer']);
 $payload = get_json_input();
 validate_required_fields($payload, ['address_id', 'time_slot']);
 

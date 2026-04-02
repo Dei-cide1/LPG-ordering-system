@@ -4,11 +4,13 @@ declare(strict_types=1);
 
 require_once __DIR__ . '/../../helpers/utils.php';
 require_once __DIR__ . '/../../middleware/auth_jwt.php';
+require_once __DIR__ . '/../../middleware/role_check.php';
 require_once __DIR__ . '/../../services/ProductService.php';
 
 require_method('GET');
 
-require_auth(['customer']);
+$authUser = require_auth();
+enforce_roles((string) $authUser['role'], ['customer']);
 
 $productService = new ProductService();
 

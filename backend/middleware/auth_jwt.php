@@ -36,3 +36,32 @@ if (!function_exists('require_auth')) {
         return $user;
     }
 }
+
+if (!function_exists('require_auth_or_guest')) {
+    function require_auth_or_guest(): array
+    {
+        $token = get_bearer_token();
+
+        if (!$token) {
+            return [
+                'id' => null,
+                'role' => 'guest',
+            ];
+        }
+
+        $payload = TokenService::verify($token);
+
+        if (!$payload) {
+            error_response('Unauthorized: invalid or expired token.', 401);
+        }
+
+        $authService = new AuthService();
+        $user = $authService->validateTokenAccess($payload);
+
+        if ($user === null) {
+            error_response('Unauthorized: token access check failed.', 401);
+        }
+
+        return $user;
+    }
+}
