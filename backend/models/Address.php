@@ -87,6 +87,19 @@ class Address
         return $stmt->rowCount() > 0;
     }
 
+    public function hasLinkedOrders(int $addressId): bool
+    {
+        $stmt = $this->db->prepare(
+            'SELECT id
+             FROM orders
+             WHERE address_id = :address_id
+             LIMIT 1'
+        );
+        $stmt->execute(['address_id' => $addressId]);
+
+        return (bool) $stmt->fetch();
+    }
+
     public function countByCustomer(int $customerId): int
     {
         $stmt = $this->db->prepare(

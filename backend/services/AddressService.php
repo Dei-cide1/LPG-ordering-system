@@ -113,8 +113,22 @@ class AddressService
             throw new RuntimeException('Address not found.');
         }
 
+        if ($this->addressModel->hasLinkedOrders($addressId)) {
+            throw new RuntimeException('Cannot delete address because it is already used by existing orders.');
+        }
+
         $wasDefault = !empty($existing['is_default']);
-        $deleted = $this->addressModel->deleteAddress($addressId);
+
+        try {
+            $deleted = $this->addressModel->deleteAddress($addressId);
+        } catch (PDOException $e) {
+            if ((int) $e->getCode() === 23000) {
+                throw new RuntimeException('Cannot delete address because it is already used by existing orders.');
+            }
+
+            throw $e;
+        }
+
         if (!$deleted) {
             throw new RuntimeException('Unable to delete address.');
         }
