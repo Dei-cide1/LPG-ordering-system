@@ -63,18 +63,18 @@
 ## API Endpoints Completed
 
 ### System
-- `GET /api/index.php`
+- `GET /api/`
 
 ### Auth
-- `POST /api/auth/register.php`
-- `POST /api/auth/login.php`
-- `POST /api/auth/logout.php`
-- `POST /api/auth/forgot_password.php`
-- `POST /api/auth/reset_password.php`
+- `POST /api/auth/register`
+- `POST /api/auth/login`
+- `POST /api/auth/logout`
+- `POST /api/auth/forgot_password`
+- `POST /api/auth/reset_password`
 
 ### Customer
-- `GET /api/customer/products.php`
-- `POST /api/customer/orders.php`
+- `GET /api/customer/products`
+- `POST /api/customer/orders`
 
 ## Authentication and Session Behavior Completed
 - JWT generation/verification implemented.
@@ -140,7 +140,7 @@
 ### Payload Templates
 
 #### Auth Login
-`POST /api/auth/login.php`
+`POST /api/auth/login`
 ```json
 {
   "email": "user@email.com",
@@ -149,7 +149,7 @@
 ```
 
 #### Auth Register
-`POST /api/auth/register.php`
+`POST /api/auth/register`
 ```json
 {
   "name": "Juan Dela Cruz",
@@ -161,7 +161,7 @@
 ```
 
 #### Customer Create Order
-`POST /api/customer/orders.php`
+`POST /api/customer/orders`
 ```json
 {
   "address_id": 1,
@@ -170,7 +170,7 @@
 ```
 
 #### Staff Update Delivery Status
-`PATCH /api/staff/deliveries.php`
+`PATCH /api/staff/deliveries`
 ```json
 {
   "order_id": 2,
@@ -180,7 +180,7 @@
 ```
 
 #### Staff Toggle Availability
-`PATCH /api/staff/availability.php`
+`PATCH /api/staff/availability`
 ```json
 {
   "availability": "Available"
@@ -188,7 +188,7 @@
 ```
 
 #### Admin Assign Order to Staff
-`PATCH /api/admin/orders.php`
+`PATCH /api/admin/orders`
 ```json
 {
   "action": "assign",
@@ -199,7 +199,7 @@
 ```
 
 #### Admin Create Product
-`POST /api/admin/products.php`
+`POST /api/admin/products`
 ```json
 {
   "name": "LPG Tank Refill",
@@ -217,13 +217,13 @@
 Base URL: `http://localhost/LPG-ordering-system/backend/api`
 
 ### System
-- `GET /index.php`
+- `GET /`
   - Headers:
     - `Content-Type: application/json`
   - Payload: none
 
 ### Auth
-- `POST /auth/login.php`
+- `POST /auth/login`
   - Headers:
     - `Content-Type: application/json`
   - Payload:
@@ -234,7 +234,7 @@ Base URL: `http://localhost/LPG-ordering-system/backend/api`
 }
 ```
 
-- `POST /auth/register.php`
+- `POST /auth/register`
   - Headers:
     - `Content-Type: application/json`
   - Payload:
@@ -248,7 +248,7 @@ Base URL: `http://localhost/LPG-ordering-system/backend/api`
 }
 ```
 
-- `POST /auth/forgot_password.php`
+- `POST /auth/forgot_password`
   - Headers:
     - `Content-Type: application/json`
   - Payload:
@@ -258,7 +258,7 @@ Base URL: `http://localhost/LPG-ordering-system/backend/api`
 }
 ```
 
-- `POST /auth/reset_password.php`
+- `POST /auth/reset_password`
   - Headers:
     - `Content-Type: application/json`
   - Payload:
@@ -269,26 +269,26 @@ Base URL: `http://localhost/LPG-ordering-system/backend/api`
 }
 ```
 
-- `POST /auth/logout.php`
+- `POST /auth/logout`
   - Headers:
     - `Content-Type: application/json`
     - `Authorization: Bearer <JWT_TOKEN>`
   - Payload: none
 
 ### Customer (all require customer token)
-- `GET /customer/products.php`
+- `GET /customer/products`
   - Headers:
     - `Content-Type: application/json`
     - `Authorization: Bearer <JWT_TOKEN>`
   - Payload: none
 
-- `GET /customer/cart.php`
+- `GET /customer/cart`
   - Headers:
     - `Content-Type: application/json`
     - `Authorization: Bearer <JWT_TOKEN>`
   - Payload: none
 
-- `POST /customer/cart.php`
+- `POST /customer/cart`
   - Headers:
     - `Content-Type: application/json`
     - `Authorization: Bearer <JWT_TOKEN>`
@@ -301,7 +301,7 @@ Base URL: `http://localhost/LPG-ordering-system/backend/api`
 }
 ```
 
-- `PATCH /customer/cart.php`
+- `PATCH /customer/cart`
   - Headers:
     - `Content-Type: application/json`
     - `Authorization: Bearer <JWT_TOKEN>`
@@ -314,7 +314,7 @@ Base URL: `http://localhost/LPG-ordering-system/backend/api`
 }
 ```
 
-- `DELETE /customer/cart.php`
+- `DELETE /customer/cart`
   - Headers:
     - `Content-Type: application/json`
     - `Authorization: Bearer <JWT_TOKEN>`
@@ -325,13 +325,13 @@ Base URL: `http://localhost/LPG-ordering-system/backend/api`
 }
 ```
 
-- `GET /customer/orders.php`
+- `GET /customer/orders`
   - Headers:
     - `Content-Type: application/json`
     - `Authorization: Bearer <JWT_TOKEN>`
   - Payload: none
 
-- `POST /customer/orders.php`
+- `POST /customer/orders`
   - Headers:
     - `Content-Type: application/json`
     - `Authorization: Bearer <JWT_TOKEN>`
@@ -343,13 +343,13 @@ Base URL: `http://localhost/LPG-ordering-system/backend/api`
 }
 ```
 
-- `GET /customer/addresses.php`
+- `GET /customer/addresses`
   - Headers:
     - `Content-Type: application/json`
     - `Authorization: Bearer <JWT_TOKEN>`
   - Payload: none
 
-- `POST /customer/addresses.php`
+- `POST /customer/addresses`
   - Headers:
     - `Content-Type: application/json`
     - `Authorization: Bearer <JWT_TOKEN>`
@@ -364,7 +364,7 @@ Base URL: `http://localhost/LPG-ordering-system/backend/api`
 }
 ```
 
-- `PUT /customer/addresses.php`
+- `PUT /customer/addresses`
   - Headers:
     - `Content-Type: application/json`
     - `Authorization: Bearer <JWT_TOKEN>`
@@ -380,7 +380,7 @@ Base URL: `http://localhost/LPG-ordering-system/backend/api`
 }
 ```
 
-- `PATCH /customer/addresses.php`
+- `PATCH /customer/addresses`
   - Headers:
     - `Content-Type: application/json`
     - `Authorization: Bearer <JWT_TOKEN>`
@@ -391,7 +391,7 @@ Base URL: `http://localhost/LPG-ordering-system/backend/api`
 }
 ```
 
-- `DELETE /customer/addresses.php`
+- `DELETE /customer/addresses`
   - Headers:
     - `Content-Type: application/json`
     - `Authorization: Bearer <JWT_TOKEN>`
@@ -403,13 +403,13 @@ Base URL: `http://localhost/LPG-ordering-system/backend/api`
 ```
 
 ### Staff (all require staff token)
-- `GET /staff/deliveries.php`
+- `GET /staff/deliveries`
   - Headers:
     - `Content-Type: application/json`
     - `Authorization: Bearer <JWT_TOKEN>`
   - Payload: none
 
-- `PATCH /staff/deliveries.php`
+- `PATCH /staff/deliveries`
   - Headers:
     - `Content-Type: application/json`
     - `Authorization: Bearer <JWT_TOKEN>`
@@ -422,13 +422,13 @@ Base URL: `http://localhost/LPG-ordering-system/backend/api`
 }
 ```
 
-- `GET /staff/availability.php`
+- `GET /staff/availability`
   - Headers:
     - `Content-Type: application/json`
     - `Authorization: Bearer <JWT_TOKEN>`
   - Payload: none
 
-- `PATCH /staff/availability.php`
+- `PATCH /staff/availability`
   - Headers:
     - `Content-Type: application/json`
     - `Authorization: Bearer <JWT_TOKEN>`
@@ -440,13 +440,13 @@ Base URL: `http://localhost/LPG-ordering-system/backend/api`
 ```
 
 ### Admin (all require admin token)
-- `GET /admin/users.php`
+- `GET /admin/users`
   - Headers:
     - `Content-Type: application/json`
     - `Authorization: Bearer <JWT_TOKEN>`
   - Payload: none
 
-- `PATCH /admin/users.php`
+- `PATCH /admin/users`
   - Headers:
     - `Content-Type: application/json`
     - `Authorization: Bearer <JWT_TOKEN>`
@@ -458,13 +458,13 @@ Base URL: `http://localhost/LPG-ordering-system/backend/api`
 }
 ```
 
-- `GET /admin/staff.php`
+- `GET /admin/staff`
   - Headers:
     - `Content-Type: application/json`
     - `Authorization: Bearer <JWT_TOKEN>`
   - Payload: none
 
-- `PATCH /admin/staff.php`
+- `PATCH /admin/staff`
   - Headers:
     - `Content-Type: application/json`
     - `Authorization: Bearer <JWT_TOKEN>`
@@ -476,13 +476,13 @@ Base URL: `http://localhost/LPG-ordering-system/backend/api`
 }
 ```
 
-- `GET /admin/orders.php`
+- `GET /admin/orders`
   - Headers:
     - `Content-Type: application/json`
     - `Authorization: Bearer <JWT_TOKEN>`
   - Payload: none
 
-- `PATCH /admin/orders.php`
+- `PATCH /admin/orders`
   - Headers:
     - `Content-Type: application/json`
     - `Authorization: Bearer <JWT_TOKEN>`
@@ -496,13 +496,13 @@ Base URL: `http://localhost/LPG-ordering-system/backend/api`
 }
 ```
 
-- `GET /admin/products.php`
+- `GET /admin/products`
   - Headers:
     - `Content-Type: application/json`
     - `Authorization: Bearer <JWT_TOKEN>`
   - Payload: none
 
-- `POST /admin/products.php`
+- `POST /admin/products`
   - Headers:
     - `Content-Type: application/json`
     - `Authorization: Bearer <JWT_TOKEN>`
@@ -519,7 +519,7 @@ Base URL: `http://localhost/LPG-ordering-system/backend/api`
 }
 ```
 
-- `PATCH /admin/products.php`
+- `PATCH /admin/products`
   - Headers:
     - `Content-Type: application/json`
     - `Authorization: Bearer <JWT_TOKEN>`
@@ -540,8 +540,9 @@ Base URL: `http://localhost/LPG-ordering-system/backend/api`
 }
 ```
 
-- `GET /admin/reports.php`
+- `GET /admin/reports`
   - Headers:
     - `Content-Type: application/json`
     - `Authorization: Bearer <JWT_TOKEN>`
   - Payload: none
+

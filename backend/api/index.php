@@ -3,15 +3,56 @@
 declare(strict_types=1);
 
 require_once __DIR__ . '/../helpers/utils.php';
-require_once __DIR__ . '/../middleware/auth_jwt.php';
-require_once __DIR__ . '/../middleware/role_check.php';
+require_once __DIR__ . '/../middleware/validation.php';
 require_once __DIR__ . '/../services/SystemInfoService.php';
 
-require_method('GET');
-$authUser = require_auth_or_guest();
-enforce_roles((string) $authUser['role'], ['guest']);
+$requestPath = parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH) ?? '/';
+$scriptDir = str_replace('\\', '/', dirname($_SERVER['SCRIPT_NAME'] ?? ''));
+$scriptDir = rtrim($scriptDir, '/');
 
-$systemInfoService = new SystemInfoService();
-$meta = $systemInfoService->getApiMeta();
+$routePath = $requestPath;
+if ($scriptDir !== '' && str_starts_with($requestPath, $scriptDir)) {
+    $routePath = substr($requestPath, strlen($scriptDir));
+}
 
-success_response($meta, 'API is available.');
+$routePath = trim((string) $routePath, '/');
+
+if (str_starts_with($routePath, 'index.php')) {
+    $routePath = trim(substr($routePath, strlen('index.php')), '/');
+}
+
+$segments = $routePath === '' ? [] : array_values(array_filter(explode('/', $routePath), static fn(string $s): bool => $s !== ''));
+$group = $segments[0] ?? null;
+
+if ($group === null) {
+    $method = strtoupper($_SERVER['REQUEST_METHOD'] ?? '');
+    if ($method !== 'GET') {
+        header('Allow: GET');
+        error_response('Method not allowed.', 405);
+    }
+
+    $systemInfoService = new SystemInfoService();
+    $meta = $systemInfoService->getApiMeta();
+    success_response($meta, 'API is available.');
+}
+
+switch ($group) {
+    case 'auth':
+        require_once __DIR__ . '/../routes/auth.php';
+        break;
+
+    case 'customer':
+        require_once __DIR__ . '/../routes/customer.php';
+        break;
+
+    case 'staff':
+        require_once __DIR__ . '/../routes/staff.php';
+        break;
+
+    case 'admin':
+        require_once __DIR__ . '/../routes/admin.php';
+        break;
+
+    default:
+        error_response('Invalid route.', 404);
+}
