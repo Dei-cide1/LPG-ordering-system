@@ -7,6 +7,7 @@ require_once __DIR__ . '/../models/Order.php';
 require_once __DIR__ . '/DeliveryService.php';
 require_once __DIR__ . '/LogService.php';
 require_once __DIR__ . '/ProductService.php';
+require_once __DIR__ . '/ReportService.php';
 
 class AdminService
 {
@@ -14,6 +15,7 @@ class AdminService
     private LogService $logService;
     private Order $orderModel;
     private ProductService $productService;
+    private ReportService $reportService;
     private User $userModel;
 
     public function __construct()
@@ -22,6 +24,7 @@ class AdminService
         $this->logService = new LogService();
         $this->orderModel = new Order();
         $this->productService = new ProductService();
+        $this->reportService = new ReportService();
         $this->userModel = new User();
     }
 
@@ -195,5 +198,10 @@ class AdminService
         }
 
         return $product;
+    }
+
+    public function getEmptyTankMonitoring(): array
+    {
+        return $this->reportService->getEmptyTankMonitoring();
     }
 }

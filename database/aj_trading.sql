@@ -121,6 +121,14 @@ CREATE TABLE rewards (
     CONSTRAINT fk_rewards_order_id FOREIGN KEY (order_id) REFERENCES orders(id)
 );
 
+CREATE TABLE empty_tanks (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    product_id INT NOT NULL UNIQUE,
+    quantity INT NOT NULL DEFAULT 0,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    CONSTRAINT fk_empty_tanks_product_id FOREIGN KEY (product_id) REFERENCES products(id)
+);
+
 CREATE TABLE transactions (
     id INT AUTO_INCREMENT PRIMARY KEY,
     order_id INT NOT NULL UNIQUE,
@@ -213,6 +221,13 @@ INSERT INTO deliveries (id, order_id, staff_id, empty_received, assigned_at, del
 INSERT INTO cancellation_requests (id, order_id, requested_by, reason, status) VALUES
 (1, 3, 4, 'Customer changed schedule due to travel.', 'Pending');
 
+
+INSERT INTO empty_tanks (id, product_id, quantity) VALUES
+(1, 1, 0),
+(2, 2, 0),
+(3, 3, 0),
+(4, 4, 0);
+
 INSERT INTO transactions (id, order_id, customer_id, amount, payment_status, confirmed_by, confirmed_at) VALUES
 (1, 1, 4, 920.00, 'Paid', 2, '2026-03-24 09:10:00'),
 (2, 2, 5, 1850.00, 'Unpaid', NULL, NULL),
@@ -239,7 +254,10 @@ ALTER TABLE order_items AUTO_INCREMENT = 7;
 ALTER TABLE deliveries AUTO_INCREMENT = 4;
 ALTER TABLE cancellation_requests AUTO_INCREMENT = 2;
 ALTER TABLE rewards AUTO_INCREMENT = 1;
+ALTER TABLE empty_tanks AUTO_INCREMENT = 5;
 ALTER TABLE transactions AUTO_INCREMENT = 4;
 ALTER TABLE activity_logs AUTO_INCREMENT = 5;
 ALTER TABLE password_resets AUTO_INCREMENT = 3;
+
+
 

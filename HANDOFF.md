@@ -546,3 +546,54 @@ Base URL: `http://localhost/LPG-ordering-system/backend/api`
     - `Authorization: Bearer <JWT_TOKEN>`
   - Payload: none
 
+
+- `GET /admin/empty-tanks`
+  - Headers:
+    - `Content-Type: application/json`
+    - `Authorization: Bearer <JWT_TOKEN>`
+  - Payload: none
+
+## Latest Updates (2026-04-05)
+
+### Empty Tank Inventory (Implemented)
+- Added physical empty-tank inventory tracking through `empty_tanks` table.
+- Inventory increments only when delivery is completed with:
+  - order status = `Delivered`
+  - `empty_received = true`
+  - and order items marked `return_empty = true`
+- This keeps empty-return tracking operational (not cosmetic).
+
+### New Backend Components
+- Model: `backend/models/EmptyTank.php`
+- Service: `backend/services/EmptyTankService.php`
+- Delivery integration: `backend/services/DeliveryService.php`
+  - calls empty tank recorder in delivery completion flow.
+
+### Admin Monitoring Endpoint (New)
+- `GET /api/admin/empty-tanks`
+  - Auth: admin JWT required
+  - Returns:
+    - `empty_tanks.total_quantity`
+    - `empty_tanks.by_product[]`
+    - `missing_returns.count`
+    - `missing_returns.records[]`
+
+### Reports Update
+- `GET /api/admin/reports` now also includes:
+  - `empty_tanks`
+  - `missing_returns`
+
+### Postman Test (Admin Empty Tanks)
+- URL:
+  - `http://localhost/LPG-ordering-system/backend/api/admin/empty-tanks`
+- Method:
+  - `GET`
+- Headers:
+  - `Content-Type: application/json`
+  - `Authorization: Bearer <ADMIN_JWT_TOKEN>`
+- Body:
+  - none
+
+
+
+

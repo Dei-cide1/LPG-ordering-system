@@ -20,6 +20,17 @@ class ReportService
             'orders' => $this->getOrderSummary(),
             'products' => $this->getProductSummary(),
             'transactions' => $this->getTransactionSummary(),
+            'empty_tanks' => $this->getEmptyTankSummary(),
+            'missing_returns' => $this->getMissingReturnSummary(),
+            'generated_at' => date('c'),
+        ];
+    }
+
+    public function getEmptyTankMonitoring(): array
+    {
+        return [
+            'empty_tanks' => $this->getEmptyTankSummary(),
+            'missing_returns' => $this->getMissingReturnSummary(),
             'generated_at' => date('c'),
         ];
     }
@@ -95,6 +106,50 @@ class ReportService
             'unpaid_count' => $unpaidCount,
             'paid_amount' => round((float) $paidAmount, 2),
             'unpaid_amount' => round((float) $unpaidAmount, 2),
+        ];
+    }
+
+    private function getEmptyTankSummary(): array
+    {
+        $rows = $this->db->query(
+            'SELECT et.product_id, p.name AS product_name, p.size AS product_size, et.quantity, et.updated_at
+             FROM empty_tanks et
+             INNER JOIN products p ON p.id = et.product_id
+             ORDER BY et.product_id ASC'
+        )->fetchAll();
+
+        $totalQuantity = 0;
+        foreach ($rows as $row) {
+            $totalQuantity += (int) $row['quantity'];
+        }
+
+        return [
+            'total_quantity' => $totalQuantity,
+            'by_product' => $rows,
+        ];
+    }
+
+    private function getMissingReturnSummary(): array
+    {
+        $query = "SELECT o.id AS order_id,
+                         d.staff_id,
+                         o.customer_id,
+                         SUM(CASE WHEN oi.return_empty = 1 THEN oi.quantity ELSE 0 END) AS declared_return_qty,
+                         d.empty_received,
+                         d.delivered_at
+                  FROM deliveries d
+                  INNER JOIN orders o ON o.id = d.order_id
+                  INNER JOIN order_items oi ON oi.order_id = o.id
+                  WHERE o.status = 'Delivered'
+                  GROUP BY o.id, d.staff_id, o.customer_id, d.empty_received, d.delivered_at
+                  HAVING declared_return_qty > 0 AND d.empty_received = 0
+                  ORDER BY o.id DESC";
+
+        $rows = $this->db->query($query)->fetchAll();
+
+        return [
+            'count' => count($rows),
+            'records' => $rows,
         ];
     }
 }

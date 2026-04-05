@@ -247,6 +247,22 @@ switch ($action) {
         }
         break;
 
+    case 'empty-tanks':
+        if ($method !== 'GET') {
+            header('Allow: GET');
+            error_response('Method not allowed.', 405);
+        }
+
+        try {
+            $monitoring = $adminService->getEmptyTankMonitoring();
+            success_response(['monitoring' => $monitoring], 'Empty tank monitoring retrieved successfully.');
+        } catch (RuntimeException $e) {
+            error_response($e->getMessage(), 422);
+        } catch (Throwable $e) {
+            error_response('Unable to retrieve empty tank monitoring at the moment.', 500);
+        }
+        break;
+
     case 'reports':
         if ($method !== 'GET') {
             header('Allow: GET');
@@ -268,3 +284,4 @@ switch ($action) {
     default:
         error_response('Invalid admin route.', 404);
 }
+

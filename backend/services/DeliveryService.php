@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 require_once __DIR__ . '/../config/database.php';
 require_once __DIR__ . '/../models/Delivery.php';
+require_once __DIR__ . '/EmptyTankService.php';
 require_once __DIR__ . '/OrderService.php';
 require_once __DIR__ . '/TransactionService.php';
 
@@ -11,6 +12,7 @@ class DeliveryService
 {
     private PDO $db;
     private Delivery $deliveryModel;
+    private EmptyTankService $emptyTankService;
     private OrderService $orderService;
     private TransactionService $transactionService;
 
@@ -18,6 +20,7 @@ class DeliveryService
     {
         $this->db = Database::getConnection();
         $this->deliveryModel = new Delivery();
+        $this->emptyTankService = new EmptyTankService();
         $this->orderService = new OrderService();
         $this->transactionService = new TransactionService();
     }
@@ -95,6 +98,10 @@ class DeliveryService
 
             $this->transactionService->confirmPaymentOnDelivery($orderId, $staffId);
             $this->orderService->updateOrderStatus($orderId, 'Delivered', $staffId);
+
+            // Empty tank inventory increases only when delivery is delivered and empties were confirmed received.
+            $this->emptyTankService->recordReturnedEmptiesForDeliveredOrder($orderId, $emptyReceived);
+
             $this->db->commit();
         } catch (Throwable $e) {
             if ($this->db->inTransaction()) {
