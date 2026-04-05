@@ -40,7 +40,24 @@ class EmptyTankService
                 continue;
             }
 
-            $this->emptyTankModel->addQuantity($productId, $quantity);
+            $this->addReturnedEmptyQuantity($productId, $quantity);
+        }
+    }
+
+    private function addReturnedEmptyQuantity(int $productId, int $quantity): void
+    {
+        if ($productId <= 0 || $quantity <= 0) {
+            throw new RuntimeException('Invalid empty tank update payload.');
+        }
+
+        $existing = $this->emptyTankModel->findByProductId($productId);
+        if ($existing === null) {
+            $this->emptyTankModel->create($productId, 0);
+        }
+
+        $updated = $this->emptyTankModel->addQuantity($productId, $quantity);
+        if (!$updated) {
+            throw new RuntimeException('Unable to update empty tank quantity.');
         }
     }
 }

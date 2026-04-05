@@ -2,15 +2,15 @@
 
 declare(strict_types=1);
 
-require_once __DIR__ . '/../config/database.php';
+require_once __DIR__ . '/../models/Report.php';
 
 class ReportService
 {
-    private PDO $db;
+    private Report $reportModel;
 
     public function __construct()
     {
-        $this->db = Database::getConnection();
+        $this->reportModel = new Report();
     }
 
     public function getSummary(): array
@@ -21,6 +21,7 @@ class ReportService
             'products' => $this->getProductSummary(),
             'transactions' => $this->getTransactionSummary(),
             'empty_tanks' => $this->getEmptyTankSummary(),
+            'empty_return_totals' => $this->getEmptyReturnTotals(),
             'missing_returns' => $this->getMissingReturnSummary(),
             'generated_at' => date('c'),
         ];
@@ -30,6 +31,7 @@ class ReportService
     {
         return [
             'empty_tanks' => $this->getEmptyTankSummary(),
+            'empty_return_totals' => $this->getEmptyReturnTotals(),
             'missing_returns' => $this->getMissingReturnSummary(),
             'generated_at' => date('c'),
         ];
@@ -37,8 +39,7 @@ class ReportService
 
     private function getUserSummary(): array
     {
-        $query = "SELECT role, COUNT(*) AS total FROM users GROUP BY role";
-        $rows = $this->db->query($query)->fetchAll();
+        $rows = $this->reportModel->getUserRoleCounts();
 
         $summary = [
             'admin' => 0,
@@ -61,8 +62,7 @@ class ReportService
 
     private function getOrderSummary(): array
     {
-        $query = "SELECT status, COUNT(*) AS total FROM orders GROUP BY status";
-        $rows = $this->db->query($query)->fetchAll();
+        $rows = $this->reportModel->getOrderStatusCounts();
 
         $statusMap = [];
         $total = 0;
@@ -82,9 +82,9 @@ class ReportService
 
     private function getProductSummary(): array
     {
-        $total = (int) $this->db->query('SELECT COUNT(*) FROM products')->fetchColumn();
-        $available = (int) $this->db->query("SELECT COUNT(*) FROM products WHERE status = 'available'")->fetchColumn();
-        $lowStock = (int) $this->db->query('SELECT COUNT(*) FROM products WHERE stock_quantity <= 10')->fetchColumn();
+        $total = $this->reportModel->getProductTotalCount();
+        $available = $this->reportModel->getAvailableProductCount();
+        $lowStock = $this->reportModel->getLowStockProductCount();
 
         return [
             'total' => $total,
@@ -95,11 +95,10 @@ class ReportService
 
     private function getTransactionSummary(): array
     {
-        $paidCount = (int) $this->db->query("SELECT COUNT(*) FROM transactions WHERE payment_status = 'Paid'")->fetchColumn();
-        $unpaidCount = (int) $this->db->query("SELECT COUNT(*) FROM transactions WHERE payment_status = 'Unpaid'")->fetchColumn();
-
-        $paidAmount = $this->db->query("SELECT COALESCE(SUM(amount), 0) FROM transactions WHERE payment_status = 'Paid'")->fetchColumn();
-        $unpaidAmount = $this->db->query("SELECT COALESCE(SUM(amount), 0) FROM transactions WHERE payment_status = 'Unpaid'")->fetchColumn();
+        $paidCount = $this->reportModel->getTransactionCountByStatus('Paid');
+        $unpaidCount = $this->reportModel->getTransactionCountByStatus('Unpaid');
+        $paidAmount = $this->reportModel->getTransactionAmountByStatus('Paid');
+        $unpaidAmount = $this->reportModel->getTransactionAmountByStatus('Unpaid');
 
         return [
             'paid_count' => $paidCount,
@@ -111,12 +110,7 @@ class ReportService
 
     private function getEmptyTankSummary(): array
     {
-        $rows = $this->db->query(
-            'SELECT et.product_id, p.name AS product_name, p.size AS product_size, et.quantity, et.updated_at
-             FROM empty_tanks et
-             INNER JOIN products p ON p.id = et.product_id
-             ORDER BY et.product_id ASC'
-        )->fetchAll();
+        $rows = $this->reportModel->getEmptyTanksWithProductMeta();
 
         $totalQuantity = 0;
         foreach ($rows as $row) {
@@ -129,26 +123,30 @@ class ReportService
         ];
     }
 
+    private function getEmptyReturnTotals(): array
+    {
+        $declaredForReturn = $this->reportModel->getDeclaredReturnQuantityTotal();
+        $confirmedReturned = $this->reportModel->getConfirmedReturnedQuantityTotal();
+
+        return [
+            'declared_for_return' => $declaredForReturn,
+            'confirmed_returned' => $confirmedReturned,
+            'missing' => max(0, $declaredForReturn - $confirmedReturned),
+        ];
+    }
+
     private function getMissingReturnSummary(): array
     {
-        $query = "SELECT o.id AS order_id,
-                         d.staff_id,
-                         o.customer_id,
-                         SUM(CASE WHEN oi.return_empty = 1 THEN oi.quantity ELSE 0 END) AS declared_return_qty,
-                         d.empty_received,
-                         d.delivered_at
-                  FROM deliveries d
-                  INNER JOIN orders o ON o.id = d.order_id
-                  INNER JOIN order_items oi ON oi.order_id = o.id
-                  WHERE o.status = 'Delivered'
-                  GROUP BY o.id, d.staff_id, o.customer_id, d.empty_received, d.delivered_at
-                  HAVING declared_return_qty > 0 AND d.empty_received = 0
-                  ORDER BY o.id DESC";
+        $rows = $this->reportModel->getMissingReturnRecords();
 
-        $rows = $this->db->query($query)->fetchAll();
+        $missingQuantity = 0;
+        foreach ($rows as $row) {
+            $missingQuantity += (int) $row['declared_return_qty'];
+        }
 
         return [
             'count' => count($rows),
+            'missing_quantity' => $missingQuantity,
             'records' => $rows,
         ];
     }

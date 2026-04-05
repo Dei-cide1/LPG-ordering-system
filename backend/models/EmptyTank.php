@@ -41,17 +41,8 @@ class EmptyTank
         return (int) $this->db->lastInsertId();
     }
 
-    public function addQuantity(int $productId, int $quantity): void
+    public function addQuantity(int $productId, int $quantity): bool
     {
-        if ($quantity <= 0) {
-            throw new RuntimeException('Quantity to add must be greater than zero.');
-        }
-
-        $existing = $this->findByProductId($productId);
-        if (!$existing) {
-            $this->create($productId, 0);
-        }
-
         $stmt = $this->db->prepare(
             'UPDATE empty_tanks
              SET quantity = quantity + :quantity, updated_at = CURRENT_TIMESTAMP
@@ -61,6 +52,8 @@ class EmptyTank
             'product_id' => $productId,
             'quantity' => $quantity,
         ]);
+
+        return $stmt->rowCount() > 0;
     }
 
     public function getAllWithProductMeta(): array

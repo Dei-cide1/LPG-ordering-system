@@ -1,0 +1,166 @@
+(function (global) {
+    'use strict';
+
+    var DEFAULT_BASE_URL = '/LPG-ordering-system/backend/api';
+    var TOKEN_STORAGE_KEY = 'jwt_token';
+
+    function joinUrl(base, path) {
+        var cleanBase = String(base || '').replace(/\/+$/, '');
+        var cleanPath = String(path || '').replace(/^\/+/, '');
+        return cleanBase + '/' + cleanPath;
+    }
+
+    function resolveBaseUrl() {
+        if (global.API_CONFIG && typeof global.API_CONFIG.baseUrl === 'string' && global.API_CONFIG.baseUrl.trim() !== '') {
+            return global.API_CONFIG.baseUrl.trim();
+        }
+
+        return DEFAULT_BASE_URL;
+    }
+
+    function getToken() {
+        try {
+            return global.localStorage.getItem(TOKEN_STORAGE_KEY);
+        } catch (error) {
+            return null;
+        }
+    }
+
+    function setToken(token) {
+        try {
+            if (token) {
+                global.localStorage.setItem(TOKEN_STORAGE_KEY, token);
+            } else {
+                global.localStorage.removeItem(TOKEN_STORAGE_KEY);
+            }
+        } catch (error) {
+            // localStorage may be blocked; fail silently and keep app usable.
+        }
+    }
+
+    function parseJsonSafely(text) {
+        if (!text || String(text).trim() === '') {
+            return null;
+        }
+
+        try {
+            return JSON.parse(text);
+        } catch (error) {
+            return null;
+        }
+    }
+
+    function emitApiError(payload) {
+        try {
+            var event = new CustomEvent('api:error', { detail: payload });
+            global.dispatchEvent(event);
+        } catch (error) {
+            // Do not let event issues break request flow.
+        }
+    }
+
+    function buildError(message, status, payload) {
+        var err = new Error(message || 'Request failed.');
+        err.status = status;
+        err.payload = payload || null;
+        return err;
+    }
+
+    async function request(path, options) {
+        var config = options || {};
+        var method = String(config.method || 'GET').toUpperCase();
+        var baseUrl = resolveBaseUrl();
+        var url = joinUrl(baseUrl, path);
+
+        var headers = Object.assign(
+            {
+                Accept: 'application/json'
+            },
+            config.headers || {}
+        );
+
+        var token = getToken();
+        if (token && !headers.Authorization) {
+            headers.Authorization = 'Bearer ' + token;
+        }
+
+        var body = config.body;
+        var isJsonPayload = body != null && !(body instanceof FormData);
+        if (isJsonPayload && typeof body !== 'string') {
+            body = JSON.stringify(body);
+        }
+
+        if (isJsonPayload && !headers['Content-Type']) {
+            headers['Content-Type'] = 'application/json';
+        }
+
+        var response;
+        try {
+            response = await fetch(url, {
+                method: method,
+                headers: headers,
+                body: body,
+                credentials: config.credentials || 'same-origin'
+            });
+        } catch (networkError) {
+            var requestError = buildError('Network error. Please check your connection.', 0, null);
+            emitApiError({
+                type: 'network',
+                path: path,
+                method: method,
+                error: requestError
+            });
+            throw requestError;
+        }
+
+        var raw = await response.text();
+        var data = parseJsonSafely(raw);
+
+        if (!response.ok) {
+            var errorMessage =
+                (data && (data.message || data.error)) ||
+                ('Request failed with status ' + response.status + '.');
+
+            var httpError = buildError(errorMessage, response.status, data);
+            emitApiError({
+                type: 'http',
+                path: path,
+                method: method,
+                status: response.status,
+                error: httpError
+            });
+
+            if (response.status === 401) {
+                emitApiError({ type: 'unauthorized', path: path, method: method, error: httpError });
+            }
+
+            throw httpError;
+        }
+
+        return data;
+    }
+
+    var API = {
+        getBaseUrl: resolveBaseUrl,
+        setToken: setToken,
+        getToken: getToken,
+        request: request,
+        get: function (path, options) {
+            return request(path, Object.assign({}, options, { method: 'GET' }));
+        },
+        post: function (path, body, options) {
+            return request(path, Object.assign({}, options, { method: 'POST', body: body }));
+        },
+        put: function (path, body, options) {
+            return request(path, Object.assign({}, options, { method: 'PUT', body: body }));
+        },
+        patch: function (path, body, options) {
+            return request(path, Object.assign({}, options, { method: 'PATCH', body: body }));
+        },
+        del: function (path, options) {
+            return request(path, Object.assign({}, options, { method: 'DELETE' }));
+        }
+    };
+
+    global.API = API;
+})(window);
