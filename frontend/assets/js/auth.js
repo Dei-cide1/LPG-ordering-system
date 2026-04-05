@@ -1,0 +1,207 @@
+(function (global) {
+    'use strict';
+
+    var TOKEN_STORAGE_KEY = 'jwt_token';
+    var USER_STORAGE_KEY = 'auth_user';
+
+    var DEFAULT_PATHS = {
+        login: '/LPG-ordering-system/frontend/pages/auth/login.html',
+        customer: '/LPG-ordering-system/frontend/pages/customer/dashboard.html',
+        staff: '/LPG-ordering-system/frontend/pages/staff/dashboard.html',
+        admin: '/LPG-ordering-system/frontend/pages/admin/dashboard.html'
+    };
+
+    function getConfigPath(key) {
+        if (global.AUTH_CONFIG && global.AUTH_CONFIG.paths && global.AUTH_CONFIG.paths[key]) {
+            return global.AUTH_CONFIG.paths[key];
+        }
+
+        return DEFAULT_PATHS[key];
+    }
+
+    function clearSession() {
+        try {
+            global.localStorage.removeItem(TOKEN_STORAGE_KEY);
+            global.localStorage.removeItem(USER_STORAGE_KEY);
+        } catch (error) {
+            // Ignore storage failures to avoid blocking logout flow.
+        }
+
+        if (global.API && typeof global.API.setToken === 'function') {
+            global.API.setToken(null);
+        }
+    }
+
+    function saveSession(token, user) {
+        if (!token) {
+            throw new Error('Missing authentication token.');
+        }
+
+        try {
+            global.localStorage.setItem(TOKEN_STORAGE_KEY, token);
+            if (user) {
+                global.localStorage.setItem(USER_STORAGE_KEY, JSON.stringify(user));
+            } else {
+                global.localStorage.removeItem(USER_STORAGE_KEY);
+            }
+        } catch (error) {
+            throw new Error('Unable to store session data.');
+        }
+
+        if (global.API && typeof global.API.setToken === 'function') {
+            global.API.setToken(token);
+        }
+    }
+
+    function getStoredUser() {
+        try {
+            var raw = global.localStorage.getItem(USER_STORAGE_KEY);
+            return raw ? JSON.parse(raw) : null;
+        } catch (error) {
+            return null;
+        }
+    }
+
+    function parseJwtPayload(token) {
+        if (!token || typeof token !== 'string') {
+            return null;
+        }
+
+        var parts = token.split('.');
+        if (parts.length !== 3) {
+            return null;
+        }
+
+        try {
+            var payload = parts[1].replace(/-/g, '+').replace(/_/g, '/');
+            var padded = payload + '='.repeat((4 - (payload.length % 4)) % 4);
+            return JSON.parse(atob(padded));
+        } catch (error) {
+            return null;
+        }
+    }
+
+    function isTokenExpired(token) {
+        var payload = parseJwtPayload(token);
+        if (!payload || !payload.exp) {
+            return false;
+        }
+
+        var now = Math.floor(Date.now() / 1000);
+        return now >= Number(payload.exp);
+    }
+
+    async function login(email, password) {
+        if (!global.API || typeof global.API.post !== 'function') {
+            throw new Error('API module is required before auth module.');
+        }
+
+        var response = await global.API.post('auth/login', {
+            email: String(email || '').trim(),
+            password: String(password || '')
+        });
+
+        var payload = response && response.data ? response.data : response;
+        var token = payload && payload.token;
+        var user = payload && payload.user ? payload.user : null;
+
+        saveSession(token, user);
+        return payload;
+    }
+
+    async function logout(redirectToLogin) {
+        var shouldRedirect = redirectToLogin !== false;
+
+        try {
+            var token = getToken();
+            if (token && global.API && typeof global.API.post === 'function') {
+                await global.API.post('auth/logout', {});
+            }
+        } catch (error) {
+            // Ignore API logout failure and clear local session anyway.
+        } finally {
+            clearSession();
+        }
+
+        if (shouldRedirect) {
+            global.location.href = getConfigPath('login');
+        }
+    }
+
+    function getToken() {
+        if (global.API && typeof global.API.getToken === 'function') {
+            return global.API.getToken();
+        }
+
+        try {
+            return global.localStorage.getItem(TOKEN_STORAGE_KEY);
+        } catch (error) {
+            return null;
+        }
+    }
+
+    function requireAuth(allowedRoles) {
+        var token = getToken();
+        if (!token || isTokenExpired(token)) {
+            clearSession();
+            global.location.href = getConfigPath('login');
+            return null;
+        }
+
+        var user = getStoredUser();
+        var jwtPayload = parseJwtPayload(token);
+
+        if (!user && jwtPayload && jwtPayload.role) {
+            user = {
+                id: jwtPayload.sub ? Number(jwtPayload.sub) : null,
+                role: jwtPayload.role
+            };
+        }
+
+        if (!user || !user.role) {
+            clearSession();
+            global.location.href = getConfigPath('login');
+            return null;
+        }
+
+        if (Array.isArray(allowedRoles) && allowedRoles.length > 0 && allowedRoles.indexOf(user.role) === -1) {
+            redirectByRole(user.role);
+            return null;
+        }
+
+        return user;
+    }
+
+    function redirectByRole(role) {
+        if (role === 'admin') {
+            global.location.href = getConfigPath('admin');
+            return;
+        }
+
+        if (role === 'staff') {
+            global.location.href = getConfigPath('staff');
+            return;
+        }
+
+        if (role === 'customer') {
+            global.location.href = getConfigPath('customer');
+            return;
+        }
+
+        global.location.href = getConfigPath('login');
+    }
+
+    global.Auth = {
+        login: login,
+        logout: logout,
+        getToken: getToken,
+        requireAuth: requireAuth,
+        redirectByRole: redirectByRole
+    };
+
+    global.login = login;
+    global.logout = logout;
+    global.getToken = getToken;
+    global.requireAuth = requireAuth;
+    global.redirectByRole = redirectByRole;
+})(window);
