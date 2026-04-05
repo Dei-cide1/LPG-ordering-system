@@ -94,10 +94,6 @@ class OrderService
 
             $this->orderItemModel->insertItems($orderId, $preparedItems);
 
-            if ($this->rewardService->shouldApplyReward($customerId)) {
-                $this->addFreeSoap($orderId);
-            }
-
             $this->transactionService->createCodTransactionRecord($orderId, (float) round($totalAmount, 2));
 
             if ($clearCart) {
@@ -147,7 +143,19 @@ class OrderService
             throw new RuntimeException('Invalid order status transition: ' . $currentStatus . ' -> ' . $status);
         }
 
-        $this->db->beginTransaction();
+        $ownsTransaction = !$this->db->inTransaction();
+        if ($ownsTransaction) {
+            $this->db->beginTransaction();
+        }
+
+        $customerId = (int) $order['customer_id'];
+        $completedBeforeCurrentOrder = 0;
+        $shouldApplyReward = false;
+
+        if ($status === 'Delivered') {
+            $completedBeforeCurrentOrder = $this->rewardService->countCompletedOrders($customerId);
+            $shouldApplyReward = $this->rewardService->isRewardMilestoneReached($completedBeforeCurrentOrder);
+        }
 
         try {
             if ($status === 'Out for Delivery') {
@@ -165,7 +173,17 @@ class OrderService
                 throw new RuntimeException('Order status update failed.');
             }
 
-            $logActorId = $actorUserId ?: (int) $order['customer_id'];
+            if ($status === 'Delivered' && $shouldApplyReward && !$this->rewardService->hasRewardForOrder($orderId)) {
+                $this->addFreeSoap($orderId);
+                $this->rewardService->logReward([
+                    'customer_id' => $customerId,
+                    'order_id' => $orderId,
+                    'trigger_order' => $completedBeforeCurrentOrder,
+                    'reward_order' => $completedBeforeCurrentOrder + 1,
+                ]);
+            }
+
+            $logActorId = $actorUserId ?: $customerId;
             $this->logService->logOrderStatusChange(
                 $logActorId,
                 $orderId,
@@ -173,9 +191,11 @@ class OrderService
                 $status
             );
 
-            $this->db->commit();
+            if ($ownsTransaction) {
+                $this->db->commit();
+            }
         } catch (Throwable $e) {
-            if ($this->db->inTransaction()) {
+            if ($ownsTransaction && $this->db->inTransaction()) {
                 $this->db->rollBack();
             }
 

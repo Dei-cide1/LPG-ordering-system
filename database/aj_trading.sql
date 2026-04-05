@@ -114,9 +114,9 @@ CREATE TABLE rewards (
     id INT AUTO_INCREMENT PRIMARY KEY,
     customer_id INT NOT NULL,
     order_id INT NOT NULL,
-    status ENUM('Available', 'Redeemed') DEFAULT 'Available',
-    generated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-    redeemed_at TIMESTAMP NULL,
+    trigger_order INT NOT NULL,
+    reward_order INT NOT NULL,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     CONSTRAINT fk_rewards_customer_id FOREIGN KEY (customer_id) REFERENCES users(id),
     CONSTRAINT fk_rewards_order_id FOREIGN KEY (order_id) REFERENCES orders(id)
 );
@@ -213,10 +213,6 @@ INSERT INTO deliveries (id, order_id, staff_id, empty_received, assigned_at, del
 INSERT INTO cancellation_requests (id, order_id, requested_by, reason, status) VALUES
 (1, 3, 4, 'Customer changed schedule due to travel.', 'Pending');
 
-INSERT INTO rewards (id, customer_id, order_id, status, generated_at, redeemed_at) VALUES
-(1, 4, 1, 'Redeemed', '2026-03-24 10:00:00', '2026-03-25 09:00:00'),
-(2, 4, 5, 'Available', '2026-03-26 16:00:00', NULL);
-
 INSERT INTO transactions (id, order_id, customer_id, amount, payment_status, confirmed_by, confirmed_at) VALUES
 (1, 1, 4, 920.00, 'Paid', 2, '2026-03-24 09:10:00'),
 (2, 2, 5, 1850.00, 'Unpaid', NULL, NULL),
@@ -242,7 +238,8 @@ ALTER TABLE orders AUTO_INCREMENT = 6;
 ALTER TABLE order_items AUTO_INCREMENT = 7;
 ALTER TABLE deliveries AUTO_INCREMENT = 4;
 ALTER TABLE cancellation_requests AUTO_INCREMENT = 2;
-ALTER TABLE rewards AUTO_INCREMENT = 3;
+ALTER TABLE rewards AUTO_INCREMENT = 1;
 ALTER TABLE transactions AUTO_INCREMENT = 4;
 ALTER TABLE activity_logs AUTO_INCREMENT = 5;
 ALTER TABLE password_resets AUTO_INCREMENT = 3;
+

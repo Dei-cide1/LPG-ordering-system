@@ -13,76 +13,31 @@ class Reward
         $this->db = Database::getConnection();
     }
 
-    public function generate(int $customerId): int
-    {
-        $orderStmt = $this->db->prepare(
-            'SELECT id
-             FROM orders
-             WHERE customer_id = :customer_id AND status = :status
-             ORDER BY id DESC
-             LIMIT 1'
-        );
-        $orderStmt->execute([
-            'customer_id' => $customerId,
-            'status' => 'Delivered',
-        ]);
-        $order = $orderStmt->fetch();
-
-        if (!$order) {
-            return 0;
-        }
-
-        $stmt = $this->db->prepare(
-            'INSERT INTO rewards (customer_id, order_id, status)
-             VALUES (:customer_id, :order_id, :status)'
-        );
-        $stmt->execute([
-            'customer_id' => $customerId,
-            'order_id' => (int) $order['id'],
-            'status' => 'Available',
-        ]);
-
-        return (int) $this->db->lastInsertId();
-    }
-
-    public function createForOrder(int $customerId, int $orderId): int
+    public function createLog(int $customerId, int $orderId, int $triggerOrder, int $rewardOrder): int
     {
         $stmt = $this->db->prepare(
-            'INSERT INTO rewards (customer_id, order_id, status)
-             VALUES (:customer_id, :order_id, :status)'
+            'INSERT INTO rewards (customer_id, order_id, trigger_order, reward_order)
+             VALUES (:customer_id, :order_id, :trigger_order, :reward_order)'
         );
         $stmt->execute([
             'customer_id' => $customerId,
             'order_id' => $orderId,
-            'status' => 'Available',
+            'trigger_order' => $triggerOrder,
+            'reward_order' => $rewardOrder,
         ]);
 
         return (int) $this->db->lastInsertId();
     }
 
-    public function markRedeemed(int $id): bool
+    public function getHistoryByCustomer(int $customerId): array
     {
         $stmt = $this->db->prepare(
-            'UPDATE rewards
-             SET status = :status, redeemed_at = NOW()
-             WHERE id = :id AND status = :available_status'
-        );
-        $stmt->execute([
-            'id' => $id,
-            'status' => 'Redeemed',
-            'available_status' => 'Available',
-        ]);
-
-        return $stmt->rowCount() > 0;
-    }
-
-    public function getByCustomer(int $customerId): array
-    {
-        $stmt = $this->db->prepare(
-            'SELECT id, customer_id, order_id, status, generated_at, redeemed_at
-             FROM rewards
-             WHERE customer_id = :customer_id
-             ORDER BY generated_at DESC, id DESC'
+            'SELECT r.id, r.customer_id, r.order_id, r.trigger_order, r.reward_order, r.created_at,
+                    o.created_at AS reward_order_created_at
+             FROM rewards r
+             INNER JOIN orders o ON o.id = r.order_id
+             WHERE r.customer_id = :customer_id
+             ORDER BY r.id DESC'
         );
         $stmt->execute(['customer_id' => $customerId]);
 
@@ -100,5 +55,20 @@ class Reward
         $stmt->execute(['order_id' => $orderId]);
 
         return (bool) $stmt->fetch();
+    }
+
+    public function getLatestByCustomer(int $customerId): ?array
+    {
+        $stmt = $this->db->prepare(
+            'SELECT id, customer_id, order_id, trigger_order, reward_order, created_at
+             FROM rewards
+             WHERE customer_id = :customer_id
+             ORDER BY id DESC
+             LIMIT 1'
+        );
+        $stmt->execute(['customer_id' => $customerId]);
+        $row = $stmt->fetch();
+
+        return $row ?: null;
     }
 }

@@ -73,6 +73,20 @@ class Order
         return $stmt->fetchAll();
     }
 
+    public function countDeliveredByCustomer(int $customerId): int
+    {
+        $stmt = $this->db->prepare(
+            "SELECT COUNT(*) AS total
+             FROM orders
+             WHERE customer_id = :customer_id
+               AND status = 'Delivered'"
+        );
+        $stmt->execute(['customer_id' => $customerId]);
+        $row = $stmt->fetch();
+
+        return (int) ($row['total'] ?? 0);
+    }
+
     public function getAll(): array
     {
         $stmt = $this->db->query(

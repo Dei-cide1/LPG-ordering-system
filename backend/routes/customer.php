@@ -10,6 +10,7 @@ require_once __DIR__ . '/../services/ProductService.php';
 require_once __DIR__ . '/../services/OrderService.php';
 require_once __DIR__ . '/../services/CartService.php';
 require_once __DIR__ . '/../services/AddressService.php';
+require_once __DIR__ . '/../services/RewardService.php';
 
 $action = $segments[1] ?? null;
 if ($action === null) {
@@ -281,6 +282,34 @@ switch ($action) {
             default:
                 header('Allow: GET, POST, PUT, PATCH, DELETE');
                 error_response('Method not allowed.', 405);
+        }
+        break;
+
+    case 'rewards':
+        if ($method !== 'GET') {
+            header('Allow: GET');
+            error_response('Method not allowed.', 405);
+        }
+
+        $rewardService = new RewardService();
+        $subAction = $segments[2] ?? null;
+
+        try {
+            if ($subAction === null || $subAction === '') {
+                $history = $rewardService->getRewardHistory($customerId);
+                success_response(['history' => $history], 'Reward history retrieved successfully.');
+            }
+
+            if ($subAction === 'progress') {
+                $progress = $rewardService->getRewardProgress($customerId);
+                success_response($progress, 'Reward progress retrieved successfully.');
+            }
+
+            error_response('Invalid rewards route.', 404);
+        } catch (RuntimeException $e) {
+            error_response($e->getMessage(), 422);
+        } catch (Throwable $e) {
+            error_response('Unable to retrieve rewards at the moment.', 500);
         }
         break;
 

@@ -6,7 +6,9 @@ require_once __DIR__ . '/../helpers/utils.php';
 require_once __DIR__ . '/../middleware/validation.php';
 require_once __DIR__ . '/../services/SystemInfoService.php';
 
+//request path = LPG-ordering-system/backend/api/auth/login
 $requestPath = parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH) ?? '/';
+//scriptname = LPG-ordering-system/backend/api/index.php dirname removes the file name and returns the directory path, which is /api in this case. We need to remove the leading slash to get the correct script directory.
 $scriptDir = str_replace('\\', '/', dirname($_SERVER['SCRIPT_NAME'] ?? ''));
 $scriptDir = rtrim($scriptDir, '/');
 
