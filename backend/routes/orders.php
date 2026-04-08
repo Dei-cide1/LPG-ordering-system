@@ -1,0 +1,99 @@
+<?php
+
+declare(strict_types=1);
+
+require_once __DIR__ . '/../helpers/utils.php';
+require_once __DIR__ . '/../middleware/auth_jwt.php';
+require_once __DIR__ . '/../middleware/validation.php';
+require_once __DIR__ . '/../services/OrderService.php';
+
+$authUser = require_auth(['customer']);
+$customerId = (int) $authUser['id'];
+$method = strtoupper($_SERVER['REQUEST_METHOD'] ?? '');
+$orderService = new OrderService();
+$subAction = $segments[1] ?? null;
+
+switch ($method) {
+    case 'GET':
+        try {
+            if ($subAction !== null && $subAction !== '') {
+                $orderId = sanitize_int_input($subAction);
+                if ($orderId <= 0) {
+                    error_response('Invalid order id.', 422);
+                }
+
+                $order = $orderService->getCustomerOrderDetails($customerId, $orderId);
+                success_response(['order' => $order], 'Order retrieved successfully.');
+            }
+
+            $orders = $orderService->getCustomerOrders($customerId);
+            success_response(['orders' => $orders], 'Orders retrieved successfully.');
+        } catch (RuntimeException $e) {
+            error_response($e->getMessage(), 422);
+        } catch (Throwable $e) {
+            error_response('Unable to retrieve orders at the moment.', 500);
+        }
+        break;
+
+    case 'POST':
+        $payload = get_json_input();
+
+        try {
+            if ($subAction === 'buy-now') {
+                validate_required_fields($payload, ['product_id', 'quantity', 'address_id', 'time_slot']);
+
+                $productId = sanitize_int_input($payload['product_id']);
+                $quantity = sanitize_int_input($payload['quantity']);
+                $addressId = sanitize_int_input($payload['address_id']);
+                $timeSlot = sanitize_string($payload['time_slot']);
+                $returnEmpty = sanitize_bool_input($payload['return_empty'] ?? false);
+                $paymentMethod = sanitize_string($payload['payment_method'] ?? 'COD');
+
+                if ($productId <= 0 || $quantity <= 0 || $addressId <= 0) {
+                    error_response('Invalid product, quantity, or address.', 422);
+                }
+
+                validate_allowed_value('time_slot', $timeSlot, ['Morning', 'Afternoon', 'Evening']);
+                validate_allowed_value('payment_method', $paymentMethod, ['COD', 'Cash on Delivery']);
+
+                $result = $orderService->createBuyNowOrder(
+                    $customerId,
+                    $addressId,
+                    $timeSlot,
+                    $productId,
+                    $quantity,
+                    $returnEmpty,
+                    $paymentMethod
+                );
+
+                success_response($result, 'Buy now order created successfully.', 201);
+            }
+
+            if ($subAction === 'checkout') {
+                validate_required_fields($payload, ['address_id', 'time_slot']);
+
+                $addressId = sanitize_int_input($payload['address_id']);
+                $timeSlot = sanitize_string($payload['time_slot']);
+
+                if ($addressId <= 0) {
+                    error_response('Invalid address id.', 422);
+                }
+
+                validate_allowed_value('time_slot', $timeSlot, ['Morning', 'Afternoon', 'Evening']);
+
+                $result = $orderService->createOrderFromCart($customerId, $addressId, $timeSlot);
+                success_response($result, 'Order created successfully from cart.', 201);
+            }
+
+            error_response('Invalid orders route.', 404);
+        } catch (RuntimeException $e) {
+            error_response($e->getMessage(), 422);
+        } catch (Throwable $e) {
+            error_response('Unable to create order at the moment.', 500);
+        }
+        break;
+
+    default:
+        header('Allow: GET, POST');
+        error_response('Method not allowed.', 405);
+}

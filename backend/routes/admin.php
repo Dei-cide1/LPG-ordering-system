@@ -122,39 +122,36 @@ switch ($action) {
                 }
                 break;
 
-            case 'PATCH':
-                $payload = get_json_input();
-                validate_required_fields($payload, ['action', 'order_id']);
-
-                $actionValue = sanitize_string($payload['action']);
-                validate_allowed_value('action', $actionValue, ['assign']);
-
-                $orderId = sanitize_int_input($payload['order_id']);
-                if ($orderId <= 0) {
-                    error_response('Invalid order id.', 422);
-                }
-
-                validate_required_fields($payload, ['staff_id']);
-                $staffId = sanitize_int_input($payload['staff_id']);
-                if ($staffId <= 0) {
-                    error_response('Invalid staff id.', 422);
-                }
-
-                $notes = sanitize_nullable_string($payload['notes'] ?? null);
-
-                try {
-                    $adminService->assignOrderToStaff($adminId, $orderId, $staffId, $notes);
-                    success_response([], 'Order assigned successfully.');
-                } catch (RuntimeException $e) {
-                    error_response($e->getMessage(), 422);
-                } catch (Throwable $e) {
-                    error_response('Unable to update order at the moment.', 500);
-                }
-                break;
-
             default:
-                header('Allow: GET, PATCH');
+                header('Allow: GET');
                 error_response('Method not allowed.', 405);
+        }
+        break;
+
+    case 'assign-order':
+        if ($method !== 'POST') {
+            header('Allow: POST');
+            error_response('Method not allowed.', 405);
+        }
+
+        $payload = get_json_input();
+        validate_required_fields($payload, ['order_id', 'staff_id']);
+
+        $orderId = sanitize_int_input($payload['order_id']);
+        $staffId = sanitize_int_input($payload['staff_id']);
+        $notes = sanitize_nullable_string($payload['notes'] ?? null);
+
+        if ($orderId <= 0 || $staffId <= 0) {
+            error_response('Invalid order or staff id.', 422);
+        }
+
+        try {
+            $adminService->assignOrderToStaff($adminId, $orderId, $staffId, $notes);
+            success_response([], 'Order assigned successfully.');
+        } catch (RuntimeException $e) {
+            error_response($e->getMessage(), 422);
+        } catch (Throwable $e) {
+            error_response('Unable to assign order at the moment.', 500);
         }
         break;
 
@@ -260,6 +257,22 @@ switch ($action) {
             error_response($e->getMessage(), 422);
         } catch (Throwable $e) {
             error_response('Unable to retrieve empty tank monitoring at the moment.', 500);
+        }
+        break;
+
+    case 'deliveries':
+        if ($method !== 'GET') {
+            header('Allow: GET');
+            error_response('Method not allowed.', 405);
+        }
+
+        try {
+            $deliveries = $adminService->listDeliveries();
+            success_response(['deliveries' => $deliveries], 'Deliveries retrieved successfully.');
+        } catch (RuntimeException $e) {
+            error_response($e->getMessage(), 422);
+        } catch (Throwable $e) {
+            error_response('Unable to retrieve deliveries at the moment.', 500);
         }
         break;
 

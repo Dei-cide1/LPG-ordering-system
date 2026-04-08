@@ -6,7 +6,7 @@
 
     var DEFAULT_PATHS = {
         login: '/frontend/pages/auth/login.html',
-        customer: '/frontend/pages/customer/dashboard.html',
+        customer: '/frontend/pages/customer/products.html',
         staff: '/frontend/pages/staff/dashboard.html',
         admin: '/frontend/pages/admin/dashboard.html'
     };

@@ -45,6 +45,18 @@ switch ($group) {
         require_once __DIR__ . '/../routes/auth.php';
         break;
 
+    case 'products':
+        require_once __DIR__ . '/../routes/products.php';
+        break;
+
+    case 'cart':
+        require_once __DIR__ . '/../routes/cart.php';
+        break;
+
+    case 'orders':
+        require_once __DIR__ . '/../routes/orders.php';
+        break;
+
     case 'customer':
         require_once __DIR__ . '/../routes/customer.php';
         break;

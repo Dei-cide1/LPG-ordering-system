@@ -48,7 +48,7 @@ class Delivery
     public function getByStaff(int $staffId): array
     {
         $stmt = $this->db->prepare(
-            'SELECT d.id, d.order_id, d.staff_id, d.empty_received, d.assigned_at, d.delivered_at, d.notes,
+            'SELECT d.id, d.order_id, d.staff_id, d.empty_received, d.assigned_at, d.started_at, d.delivered_at, d.notes,
                     o.status AS order_status, o.time_slot, o.total_amount, o.created_at AS order_created_at
              FROM deliveries d
              INNER JOIN orders o ON o.id = d.order_id
@@ -56,6 +56,19 @@ class Delivery
              ORDER BY d.assigned_at ASC'
         );
         $stmt->execute(['staff_id' => $staffId]);
+
+        return $stmt->fetchAll();
+    }
+
+    public function getAll(): array
+    {
+        $stmt = $this->db->query(
+            'SELECT d.id, d.order_id, d.staff_id, d.empty_received, d.assigned_at, d.started_at, d.delivered_at, d.notes,
+                    o.status AS order_status, o.time_slot, o.total_amount, o.created_at AS order_created_at
+             FROM deliveries d
+             INNER JOIN orders o ON o.id = d.order_id
+             ORDER BY d.assigned_at DESC, d.id DESC'
+        );
 
         return $stmt->fetchAll();
     }
@@ -91,7 +104,7 @@ class Delivery
     public function findByOrderAndStaff(int $orderId, int $staffId): ?array
     {
         $stmt = $this->db->prepare(
-            'SELECT d.id, d.order_id, d.staff_id, d.empty_received, d.assigned_at, d.delivered_at, d.notes,
+            'SELECT d.id, d.order_id, d.staff_id, d.empty_received, d.assigned_at, d.started_at, d.delivered_at, d.notes,
                     o.status AS order_status
              FROM deliveries d
              INNER JOIN orders o ON o.id = d.order_id
@@ -106,7 +119,6 @@ class Delivery
 
         return $delivery ?: null;
     }
-
     public function getNextAssignedForStaff(int $staffId): ?array
     {
         $stmt = $this->db->prepare(
@@ -122,6 +134,18 @@ class Delivery
         $delivery = $stmt->fetch();
 
         return $delivery ?: null;
+    }
+
+    public function start(int $deliveryId): bool
+    {
+        $stmt = $this->db->prepare(
+            'UPDATE deliveries
+             SET started_at = NOW()
+             WHERE id = :delivery_id AND started_at IS NULL'
+        );
+        $stmt->execute(['delivery_id' => $deliveryId]);
+
+        return $stmt->rowCount() > 0;
     }
 
     public function complete(int $deliveryId, bool $emptyReceived): bool

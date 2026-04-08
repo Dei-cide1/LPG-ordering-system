@@ -61,6 +61,33 @@ class OrderService
         return $this->createOrder($customerId, $addressId, $timeSlot, $rawItems, true);
     }
 
+    public function createBuyNowOrder(
+        int $customerId,
+        int $addressId,
+        string $timeSlot,
+        int $productId,
+        int $quantity,
+        bool $returnEmpty,
+        string $paymentMethod = 'Cash on Delivery'
+    ): array {
+        $normalizedPaymentMethod = trim($paymentMethod);
+        if ($normalizedPaymentMethod === '' || !in_array($normalizedPaymentMethod, ['Cash on Delivery', 'COD'], true)) {
+            throw new RuntimeException('Invalid payment method.');
+        }
+
+        return $this->createOrder(
+            $customerId,
+            $addressId,
+            $timeSlot,
+            [[
+                'product_id' => $productId,
+                'quantity' => $quantity,
+                'return_empty' => $returnEmpty,
+            ]],
+            false
+        );
+    }
+
     public function createOrder(int $customerId, int $addressId, string $timeSlot, array $items, bool $clearCart = false): array
     {
         $this->validateCreateOrderInput($customerId, $addressId, $timeSlot);
@@ -131,7 +158,36 @@ class OrderService
         return $order;
     }
 
-    public function updateOrderStatus(int $orderId, string $status, ?int $actorUserId = null): void
+    public function getCustomerOrderDetails(int $customerId, int $orderId): array
+    {
+        if ($customerId <= 0 || $orderId <= 0) {
+            throw new RuntimeException('Invalid customer or order id.');
+        }
+
+        $order = $this->getOrderDetails($orderId);
+        if ((int) $order['customer_id'] !== $customerId) {
+            throw new RuntimeException('Order does not belong to customer.');
+        }
+
+        return $order;
+    }
+
+    public function assignOrder(int $orderId, ?int $actorUserId = null): void
+    {
+        $this->changeStatus($orderId, 'Pending', 'Assigned', $actorUserId);
+    }
+
+    public function startOrderDelivery(int $orderId, ?int $actorUserId = null): void
+    {
+        $this->changeStatus($orderId, 'Assigned', 'Out for Delivery', $actorUserId);
+    }
+
+    public function completeOrderDelivery(int $orderId, ?int $actorUserId = null): void
+    {
+        $this->changeStatus($orderId, 'Out for Delivery', 'Delivered', $actorUserId);
+    }
+
+    public function cancelOrder(int $orderId, ?int $actorUserId = null): void
     {
         $order = $this->orderModel->findById($orderId);
         if (!$order) {
@@ -139,8 +195,27 @@ class OrderService
         }
 
         $currentStatus = (string) $order['status'];
-        if (!$this->isValidTransition($currentStatus, $status)) {
-            throw new RuntimeException('Invalid order status transition: ' . $currentStatus . ' -> ' . $status);
+        if (!in_array($currentStatus, ['Pending', 'Assigned'], true)) {
+            throw new RuntimeException('Only pending or assigned orders can be cancelled.');
+        }
+
+        $this->changeStatus($orderId, $currentStatus, 'Cancelled', $actorUserId);
+    }
+
+    private function changeStatus(int $orderId, string $expectedCurrentStatus, string $nextStatus, ?int $actorUserId = null): void
+    {
+        $order = $this->orderModel->findById($orderId);
+        if (!$order) {
+            throw new RuntimeException('Order not found.');
+        }
+
+        $currentStatus = (string) $order['status'];
+        if ($currentStatus !== $expectedCurrentStatus) {
+            throw new RuntimeException('Invalid order status transition: ' . $currentStatus . ' -> ' . $nextStatus);
+        }
+
+        if (!$this->isValidTransition($currentStatus, $nextStatus)) {
+            throw new RuntimeException('Invalid order status transition: ' . $currentStatus . ' -> ' . $nextStatus);
         }
 
         $ownsTransaction = !$this->db->inTransaction();
@@ -152,13 +227,13 @@ class OrderService
         $completedBeforeCurrentOrder = 0;
         $shouldApplyReward = false;
 
-        if ($status === 'Delivered') {
+        if ($nextStatus === 'Delivered') {
             $completedBeforeCurrentOrder = $this->rewardService->countCompletedOrders($customerId);
             $shouldApplyReward = $this->rewardService->isRewardMilestoneReached($completedBeforeCurrentOrder);
         }
 
         try {
-            if ($status === 'Out for Delivery') {
+            if ($nextStatus === 'Out for Delivery') {
                 $items = $this->orderItemModel->getByOrder($orderId);
                 if ($items === []) {
                     throw new RuntimeException('Cannot dispatch order without items.');
@@ -168,12 +243,12 @@ class OrderService
                 $this->productService->reduceStockForItems($items);
             }
 
-            $updated = $this->orderModel->updateStatus($orderId, $status);
+            $updated = $this->orderModel->updateStatus($orderId, $nextStatus);
             if (!$updated) {
                 throw new RuntimeException('Order status update failed.');
             }
 
-            if ($status === 'Delivered' && $shouldApplyReward && !$this->rewardService->hasRewardForOrder($orderId)) {
+            if ($nextStatus === 'Delivered' && $shouldApplyReward && !$this->rewardService->hasRewardForOrder($orderId)) {
                 $this->addFreeSoap($orderId);
                 $this->rewardService->logReward([
                     'customer_id' => $customerId,
@@ -188,7 +263,7 @@ class OrderService
                 $logActorId,
                 $orderId,
                 $currentStatus,
-                $status
+                $nextStatus
             );
 
             if ($ownsTransaction) {
@@ -244,11 +319,10 @@ class OrderService
 
         $allowedTransitions = [
             'Pending' => ['Assigned'],
-            'Assigned' => ['Out for Delivery'],
+            'Assigned' => ['Out for Delivery', 'Cancelled'],
             'Out for Delivery' => ['Delivered'],
             'Delivered' => [],
             'Cancelled' => [],
-            'Cancellation Requested' => [],
         ];
 
         if (!array_key_exists($currentStatus, $allowedTransitions)) {

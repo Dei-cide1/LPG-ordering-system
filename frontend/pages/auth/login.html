@@ -4,118 +4,103 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Login | AJ Trading LPG</title>
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%231f7a45'/%3E%3Cpath d='M10 8h12v16H10z' fill='%23fff' opacity='.16'/%3E%3Cpath d='M14 6h4v5h-4zM12 13h8v11h-8z' fill='%23fff'/%3E%3C/svg%3E" />
+    <link
+        href="/frontend/assets/vendor/bootstrap/bootstrap.min.css"
+        rel="stylesheet"
+    />
     <style>
         :root {
-            --bg: #f4f7f5;
-            --panel: #ffffff;
-            --text: #1f2a24;
-            --muted: #5b6a61;
-            --primary: #1f7a45;
-            --primary-dark: #145330;
-            --danger: #b91c1c;
-            --border: #d7e0da;
+            --aj-bg: #f4f7f5;
+            --aj-panel: #ffffff;
+            --aj-text: #1f2a24;
+            --aj-muted: #5b6a61;
+            --aj-primary: #1f7a45;
+            --aj-primary-dark: #145330;
+            --aj-border: #d7e0da;
         }
-
-        * { box-sizing: border-box; }
 
         body {
-            margin: 0;
-            font-family: "Segoe UI", Tahoma, sans-serif;
-            background: radial-gradient(circle at top, #e5f3ea 0%, var(--bg) 45%, #eef3f0 100%);
-            color: var(--text);
+            background: radial-gradient(circle at top, #e5f3ea 0%, var(--aj-bg) 45%, #eef3f0 100%);
+            color: var(--aj-text);
             min-height: 100vh;
-            display: grid;
-            place-items: center;
-            padding: 24px;
         }
 
-        .card {
-            width: 100%;
-            max-width: 430px;
-            background: var(--panel);
-            border: 1px solid var(--border);
-            border-radius: 16px;
-            padding: 28px;
+        .login-card {
+            background: var(--aj-panel);
+            border: 1px solid var(--aj-border);
+            border-radius: 1rem;
             box-shadow: 0 16px 40px rgba(10, 33, 20, 0.08);
         }
 
-        h1 {
-            margin: 0 0 8px;
-            font-size: 1.6rem;
+        .login-subtitle {
+            color: var(--aj-muted);
         }
 
-        .sub {
-            margin: 0 0 22px;
-            color: var(--muted);
-            font-size: 0.95rem;
+        .form-control {
+            border-color: var(--aj-border);
+            padding-top: 0.7rem;
+            padding-bottom: 0.7rem;
         }
 
-        label {
-            display: block;
-            margin: 0 0 6px;
-            font-weight: 600;
-            font-size: 0.92rem;
-        }
-
-        input {
-            width: 100%;
-            padding: 11px 12px;
-            border: 1px solid var(--border);
-            border-radius: 10px;
-            font-size: 0.95rem;
-            margin-bottom: 14px;
-        }
-
-        input:focus {
-            outline: 2px solid #9ed6b4;
+        .form-control:focus {
             border-color: #7fbf99;
+            box-shadow: 0 0 0 0.25rem rgba(31, 122, 69, 0.18);
         }
 
-        button {
-            width: 100%;
-            border: none;
-            border-radius: 10px;
-            padding: 12px;
-            background: var(--primary);
+        .btn-aj {
+            background-color: var(--aj-primary);
+            border-color: var(--aj-primary);
             color: #fff;
-            font-size: 0.96rem;
             font-weight: 700;
-            cursor: pointer;
         }
 
-        button:hover { background: var(--primary-dark); }
-        button:disabled { opacity: 0.7; cursor: wait; }
-
-        .msg {
-            min-height: 20px;
-            margin-bottom: 12px;
-            font-size: 0.9rem;
+        .btn-aj:hover,
+        .btn-aj:focus {
+            background-color: var(--aj-primary-dark);
+            border-color: var(--aj-primary-dark);
+            color: #fff;
         }
 
-        .msg.error { color: var(--danger); }
+        .form-message {
+            min-height: 1.5rem;
+        }
     </style>
 </head>
 <body>
-    <main class="card">
-        <h1>Sign In</h1>
-        <p class="sub">Access your AJ Trading LPG account.</p>
+    <main class="container min-vh-100 d-flex align-items-center justify-content-center py-4">
+        <div class="row justify-content-center w-100">
+            <div class="col-12 col-sm-10 col-md-8 col-lg-5 col-xl-4">
+                <section class="login-card p-4 p-md-5">
+                    <div class="mb-4">
+                        <h1 class="h3 mb-2">Sign In</h1>
+                        <p class="login-subtitle mb-0">Access your AJ Trading LPG account.</p>
+                    </div>
 
-        <p id="formMessage" class="msg" aria-live="polite"></p>
+                    <div id="formMessage" class="form-message small mb-3" aria-live="polite"></div>
 
-        <form id="loginForm" novalidate>
-            <label for="email">Email</label>
-            <input id="email" name="email" type="email" required autocomplete="email" />
+                    <form id="loginForm" novalidate>
+                        <div class="mb-3">
+                            <label for="email" class="form-label fw-semibold">Email</label>
+                            <input id="email" name="email" type="email" class="form-control" required autocomplete="email" />
+                        </div>
 
-            <label for="password">Password</label>
-            <input id="password" name="password" type="password" required autocomplete="current-password" />
+                        <div class="mb-4">
+                            <label for="password" class="form-label fw-semibold">Password</label>
+                            <input id="password" name="password" type="password" class="form-control" required autocomplete="current-password" />
+                        </div>
 
-            <button id="submitBtn" type="submit">Login</button>
-        </form>
+                        <button id="submitBtn" type="submit" class="btn btn-aj w-100 py-2">Login</button>
+                    </form>
+                </section>
+            </div>
+        </div>
     </main>
 
     <script src="/frontend/assets/js/api.js"></script>
     <script src="/frontend/assets/js/auth.js"></script>
     <script src="/frontend/assets/js/main.js"></script>
+    <script src="/frontend/assets/vendor/bootstrap/bootstrap.bundle.min.js"></script>
     <script>
         (function () {
             var form = document.getElementById('loginForm');
@@ -126,7 +111,9 @@
 
             function setMessage(text, isError) {
                 message.textContent = text || '';
-                message.className = isError ? 'msg error' : 'msg';
+                message.className = isError
+                    ? 'form-message small mb-3 text-danger'
+                    : 'form-message small mb-3 text-success';
             }
 
             function setLoading(isLoading) {

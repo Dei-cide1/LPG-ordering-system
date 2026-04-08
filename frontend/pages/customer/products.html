@@ -1,0 +1,452 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Products | AJ Trading LPG</title>
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%231f7a45'/%3E%3Cpath d='M10 8h12v16H10z' fill='%23fff' opacity='.16'/%3E%3Cpath d='M14 6h4v5h-4zM12 13h8v11h-8z' fill='%23fff'/%3E%3C/svg%3E" />
+    <link href="/frontend/assets/vendor/bootstrap/bootstrap.min.css" rel="stylesheet" />
+    <style>
+        :root {
+            --aj-bg: #f4f7f5;
+            --aj-panel: #ffffff;
+            --aj-text: #1f2a24;
+            --aj-muted: #5b6a61;
+            --aj-primary: #1f7a45;
+            --aj-primary-dark: #145330;
+            --aj-border: #d7e0da;
+        }
+
+        body {
+            background: linear-gradient(180deg, #eef7f1 0%, var(--aj-bg) 100%);
+            color: var(--aj-text);
+            min-height: 100vh;
+        }
+
+        .page-shell {
+            max-width: 1200px;
+        }
+
+        .topbar,
+        .product-card,
+        .status-panel {
+            background: var(--aj-panel);
+            border: 1px solid var(--aj-border);
+            border-radius: 1rem;
+            box-shadow: 0 12px 30px rgba(10, 33, 20, 0.06);
+        }
+
+        .product-card {
+            height: 100%;
+        }
+
+        .product-media {
+            height: 180px;
+            border-radius: 0.85rem;
+            background: radial-gradient(circle at top left, #e5f3ea, #d6eadf 40%, #c5dfd1 100%);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 3rem;
+        }
+
+        .product-size {
+            color: var(--aj-muted);
+            font-size: 0.95rem;
+        }
+
+        .price-label {
+            color: var(--aj-muted);
+            font-size: 0.8rem;
+            text-transform: uppercase;
+            letter-spacing: 0.06em;
+        }
+
+        .btn-aj {
+            background-color: var(--aj-primary);
+            border-color: var(--aj-primary);
+            color: #fff;
+        }
+
+        .btn-aj:hover,
+        .btn-aj:focus {
+            background-color: var(--aj-primary-dark);
+            border-color: var(--aj-primary-dark);
+            color: #fff;
+        }
+
+        .empty-state {
+            border: 2px dashed var(--aj-border);
+            border-radius: 1rem;
+            padding: 3rem 1.5rem;
+            text-align: center;
+            background: rgba(255, 255, 255, 0.7);
+        }
+    </style>
+</head>
+<body>
+    <div class="container py-4 py-lg-5 page-shell">
+        <header class="topbar p-4 mb-4">
+            <div class="d-flex flex-column flex-lg-row align-items-lg-center justify-content-between gap-3">
+                <div>
+                    <p class="text-uppercase small text-secondary fw-semibold mb-2">Customer Flow</p>
+                    <h1 class="h3 mb-2">Browse LPG Products</h1>
+                    <p class="text-secondary mb-0">Fetch available products, add them to cart, or create a direct buy-now order.</p>
+                </div>
+                <div class="status-panel p-3">
+                    <div class="small text-secondary">Cart Summary</div>
+                    <div class="fs-4 fw-bold" id="cartCount">0 items</div>
+                    <div class="text-secondary" id="cartTotal">Total: PHP 0.00</div>
+                </div>
+            </div>
+        </header>
+
+        <div id="pageMessage" class="alert d-none" role="alert"></div>
+
+        <section class="topbar p-4 mb-4">
+            <div class="row g-3 align-items-end">
+                <div class="col-12 col-lg-6">
+                    <label for="addressSelect" class="form-label fw-semibold">Delivery Address</label>
+                    <select id="addressSelect" class="form-select">
+                        <option value="">Select an address</option>
+                    </select>
+                    <div id="addressHelp" class="form-text">Required for direct buy-now orders.</div>
+                </div>
+                <div class="col-12 col-md-6 col-lg-3">
+                    <label for="timeSlotSelect" class="form-label fw-semibold">Time Slot</label>
+                    <select id="timeSlotSelect" class="form-select">
+                        <option value="Morning">Morning</option>
+                        <option value="Afternoon">Afternoon</option>
+                        <option value="Evening">Evening</option>
+                    </select>
+                </div>
+                <div class="col-12 col-md-6 col-lg-3">
+                    <label class="form-label fw-semibold">Payment</label>
+                    <input type="text" class="form-control" value="Cash on Delivery" disabled />
+                </div>
+            </div>
+        </section>
+
+        <section class="mb-4">
+            <div class="d-flex flex-column flex-md-row align-items-md-center justify-content-between gap-2">
+                <div>
+                    <h2 class="h5 mb-1">Available Products</h2>
+                    <p class="text-secondary mb-0">Products are loaded from `GET /products`.</p>
+                </div>
+                <button id="refreshBtn" type="button" class="btn btn-outline-secondary">Refresh</button>
+            </div>
+        </section>
+
+        <section id="loadingState" class="text-center py-5">
+            <div class="spinner-border text-success" role="status" aria-hidden="true"></div>
+            <p class="mt-3 mb-0 text-secondary">Loading products...</p>
+        </section>
+
+        <section id="emptyState" class="empty-state d-none">
+            <h2 class="h5 mb-2">No products available</h2>
+            <p class="text-secondary mb-0">The API returned an empty product list.</p>
+        </section>
+
+        <section id="productGrid" class="row g-4 d-none"></section>
+    </div>
+
+    <script src="/frontend/assets/js/api.js"></script>
+    <script src="/frontend/assets/js/auth.js"></script>
+    <script src="/frontend/assets/js/main.js"></script>
+    <script src="/frontend/assets/vendor/bootstrap/bootstrap.bundle.min.js"></script>
+    <script>
+        (function () {
+            var pageMessage = document.getElementById('pageMessage');
+            var loadingState = document.getElementById('loadingState');
+            var emptyState = document.getElementById('emptyState');
+            var productGrid = document.getElementById('productGrid');
+            var refreshBtn = document.getElementById('refreshBtn');
+            var cartCount = document.getElementById('cartCount');
+            var cartTotal = document.getElementById('cartTotal');
+            var addressSelect = document.getElementById('addressSelect');
+            var addressHelp = document.getElementById('addressHelp');
+            var timeSlotSelect = document.getElementById('timeSlotSelect');
+
+            function peso(value) {
+                var amount = Number(value || 0);
+                return 'PHP ' + amount.toLocaleString('en-PH', {
+                    minimumFractionDigits: 2,
+                    maximumFractionDigits: 2
+                });
+            }
+
+            function setMessage(type, text) {
+                if (!text) {
+                    pageMessage.className = 'alert d-none';
+                    pageMessage.textContent = '';
+                    return;
+                }
+
+                pageMessage.className = 'alert alert-' + type;
+                pageMessage.textContent = text;
+            }
+
+            function setLoading(isLoading) {
+                loadingState.classList.toggle('d-none', !isLoading);
+                if (isLoading) {
+                    productGrid.classList.add('d-none');
+                    emptyState.classList.add('d-none');
+                }
+                refreshBtn.disabled = isLoading;
+            }
+
+            function renderCartSummary(cart) {
+                var items = cart && Array.isArray(cart.items) ? cart.items : [];
+                var total = cart && typeof cart.total !== 'undefined' ? cart.total : 0;
+                var itemCount = items.reduce(function (sum, item) {
+                    return sum + Number(item.quantity || 0);
+                }, 0);
+
+                cartCount.textContent = itemCount + (itemCount === 1 ? ' item' : ' items');
+                cartTotal.textContent = 'Total: ' + peso(total);
+            }
+
+            function getCardFormData(card) {
+                return {
+                    quantity: Number(card.querySelector('[data-role="quantity"]').value || 1),
+                    returnEmpty: !!card.querySelector('[data-role="return-empty"]').checked
+                };
+            }
+
+            function getSelectedAddressId() {
+                return Number(addressSelect.value || 0);
+            }
+
+            function getSelectedTimeSlot() {
+                return String(timeSlotSelect.value || 'Morning');
+            }
+
+            function renderAddresses(addresses) {
+                addressSelect.innerHTML = '<option value="">Select an address</option>';
+
+                addresses.forEach(function (address) {
+                    var option = document.createElement('option');
+                    option.value = address.id;
+                    option.textContent = address.label + ' - ' + address.house_street + ', ' + address.city;
+                    if (Number(address.is_default) === 1) {
+                        option.selected = true;
+                    }
+                    addressSelect.appendChild(option);
+                });
+
+                if (!addresses.length) {
+                    addressHelp.textContent = 'No saved address found. Create one before using Order Now.';
+                } else {
+                    addressHelp.textContent = 'Required for direct buy-now orders.';
+                }
+            }
+
+            function createProductCard(product) {
+                var col = document.createElement('div');
+                col.className = 'col-12 col-md-6 col-xl-4';
+
+                var imageMarkup = product.image
+                    ? '<img src="' + product.image + '" alt="' + product.name + '" class="img-fluid rounded-3 h-100 w-100 object-fit-cover">'
+                    : '<span aria-hidden="true" class="fw-bold text-success">LPG</span>';
+
+                col.innerHTML =
+                    '<article class="product-card p-3 p-lg-4" data-product-id="' + product.id + '">' +
+                        '<div class="product-media mb-3 overflow-hidden">' + imageMarkup + '</div>' +
+                        '<div class="d-flex justify-content-between align-items-start gap-3 mb-2">' +
+                            '<div>' +
+                                '<h3 class="h5 mb-1">' + product.name + '</h3>' +
+                                '<div class="product-size">' + (product.size || 'Standard size') + '</div>' +
+                            '</div>' +
+                            '<span class="badge text-bg-light border">' + Number(product.stock_quantity || 0) + ' in stock</span>' +
+                        '</div>' +
+                        '<p class="text-secondary mb-3">' + (product.description || 'No product description provided yet.') + '</p>' +
+                        '<div class="row g-2 mb-3">' +
+                            '<div class="col-6">' +
+                                '<div class="border rounded-3 p-2 h-100">' +
+                                    '<div class="price-label">With Empty Tank</div>' +
+                                    '<div class="fw-semibold">' + peso(product.price_with_return) + '</div>' +
+                                '</div>' +
+                            '</div>' +
+                            '<div class="col-6">' +
+                                '<div class="border rounded-3 p-2 h-100">' +
+                                    '<div class="price-label">Without Return</div>' +
+                                    '<div class="fw-semibold">' + peso(product.price_without_return) + '</div>' +
+                                '</div>' +
+                            '</div>' +
+                        '</div>' +
+                        '<div class="row g-3 align-items-end mb-3">' +
+                            '<div class="col-5">' +
+                                '<label class="form-label small text-secondary mb-1">Quantity</label>' +
+                                '<input data-role="quantity" type="number" min="1" value="1" class="form-control">' +
+                            '</div>' +
+                            '<div class="col-7">' +
+                                '<div class="form-check form-switch mt-4">' +
+                                    '<input data-role="return-empty" class="form-check-input" type="checkbox" id="return-empty-' + product.id + '">' +
+                                    '<label class="form-check-label small" for="return-empty-' + product.id + '">Returning empty tank</label>' +
+                                '</div>' +
+                            '</div>' +
+                        '</div>' +
+                        '<div class="d-grid gap-2 d-sm-flex">' +
+                            '<button type="button" class="btn btn-outline-secondary flex-fill" data-action="add-to-cart">Add to Cart</button>' +
+                            '<button type="button" class="btn btn-aj flex-fill" data-action="order-now">Order Now</button>' +
+                        '</div>' +
+                    '</article>';
+
+                return col;
+            }
+
+            function renderProducts(products) {
+                productGrid.innerHTML = '';
+
+                if (!products.length) {
+                    productGrid.classList.add('d-none');
+                    emptyState.classList.remove('d-none');
+                    return;
+                }
+
+                emptyState.classList.add('d-none');
+                productGrid.classList.remove('d-none');
+
+                products.forEach(function (product) {
+                    productGrid.appendChild(createProductCard(product));
+                });
+            }
+
+            async function loadCartSummary() {
+                try {
+                    var cartResponse = await API.get('cart');
+                    var cartData = cartResponse && cartResponse.data ? cartResponse.data : cartResponse;
+                    renderCartSummary(cartData || { items: [], total: 0 });
+                } catch (error) {
+                    renderCartSummary({ items: [], total: 0 });
+                }
+            }
+
+            async function loadAddresses() {
+                try {
+                    var response = await API.get('customer/addresses');
+                    var payload = response && response.data ? response.data : response;
+                    var addresses = Array.isArray(payload.addresses) ? payload.addresses : [];
+                    renderAddresses(addresses);
+                } catch (error) {
+                    renderAddresses([]);
+                }
+            }
+
+            async function loadProducts() {
+                setLoading(true);
+                setMessage('', '');
+
+                try {
+                    var response = await API.get('products');
+                    var payload = response && response.data ? response.data : response;
+                    var products = Array.isArray(payload.products) ? payload.products : [];
+                    renderProducts(products);
+                } catch (error) {
+                    renderProducts([]);
+                    setMessage('danger', error && error.message ? error.message : 'Unable to load products right now.');
+                } finally {
+                    setLoading(false);
+                }
+            }
+
+            async function addProductToCart(productId, quantity, returnEmpty, button) {
+                button.disabled = true;
+
+                try {
+                    var response = await API.post('cart', {
+                        product_id: productId,
+                        quantity: quantity,
+                        return_empty: returnEmpty
+                    });
+                    var payload = response && response.data ? response.data : response;
+                    renderCartSummary(payload || { items: [], total: 0 });
+                    return payload;
+                } finally {
+                    button.disabled = false;
+                }
+            }
+
+            async function buyNow(productId, quantity, returnEmpty, button) {
+                var addressId = getSelectedAddressId();
+                if (!addressId) {
+                    throw new Error('Select a delivery address before using Order Now.');
+                }
+
+                button.disabled = true;
+
+                try {
+                    var response = await API.post('orders/buy-now', {
+                        product_id: productId,
+                        quantity: quantity,
+                        return_empty: returnEmpty,
+                        address_id: addressId,
+                        payment_method: 'COD',
+                        time_slot: getSelectedTimeSlot()
+                    });
+
+                    return response && response.data ? response.data : response;
+                } finally {
+                    button.disabled = false;
+                }
+            }
+
+            productGrid.addEventListener('click', async function (event) {
+                var actionButton = event.target.closest('button[data-action]');
+                if (!actionButton) {
+                    return;
+                }
+
+                var card = actionButton.closest('[data-product-id]');
+                var productId = Number(card.getAttribute('data-product-id'));
+                var productName = card.querySelector('h3').textContent;
+                var formData = getCardFormData(card);
+
+                if (!productId || formData.quantity < 1) {
+                    setMessage('danger', 'Please enter a valid quantity.');
+                    return;
+                }
+
+                setMessage('', '');
+
+                try {
+                    if (actionButton.getAttribute('data-action') === 'order-now') {
+                        var orderResult = await buyNow(productId, formData.quantity, formData.returnEmpty, actionButton);
+                        var orderId = orderResult && orderResult.order_id ? orderResult.order_id : null;
+                        var totalAmount = orderResult && typeof orderResult.total_amount !== 'undefined'
+                            ? peso(orderResult.total_amount)
+                            : null;
+                        var messageText = productName + ' order created successfully.';
+
+                        if (orderId) {
+                            messageText += ' Order #' + orderId + '.';
+                        }
+
+                        if (totalAmount) {
+                            messageText += ' Total: ' + totalAmount + '.';
+                        }
+
+                        setMessage('success', messageText);
+                    } else {
+                        await addProductToCart(productId, formData.quantity, formData.returnEmpty, actionButton);
+                        setMessage('success', productName + ' was added to cart successfully.');
+                    }
+                } catch (error) {
+                    setMessage('danger', error && error.message ? error.message : 'Unable to update cart right now.');
+                }
+            });
+
+            refreshBtn.addEventListener('click', function () {
+                loadProducts();
+                loadCartSummary();
+                loadAddresses();
+            });
+
+            requireAuth(['customer']);
+            loadAddresses();
+            loadProducts();
+            loadCartSummary();
+        })();
+    </script>
+</body>
+</html>

@@ -65,7 +65,7 @@ CREATE TABLE orders (
     id INT AUTO_INCREMENT PRIMARY KEY,
     customer_id INT NOT NULL,
     address_id INT NOT NULL,
-    status ENUM('Pending', 'Assigned', 'Out for Delivery', 'Delivered', 'Cancelled', 'Cancellation Requested') DEFAULT 'Pending',
+    status ENUM('Pending', 'Assigned', 'Out for Delivery', 'Delivered', 'Cancelled') DEFAULT 'Pending',
     time_slot ENUM('Morning', 'Afternoon', 'Evening') NOT NULL,
     payment_method ENUM('Cash on Delivery') NOT NULL,
     total_amount DECIMAL(10,2) NOT NULL,
@@ -93,6 +93,7 @@ CREATE TABLE deliveries (
     staff_id INT NOT NULL,
     empty_received BOOLEAN DEFAULT FALSE,
     assigned_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    started_at TIMESTAMP NULL,
     delivered_at TIMESTAMP NULL,
     notes TEXT NULL,
     CONSTRAINT fk_deliveries_order_id FOREIGN KEY (order_id) REFERENCES orders(id),
@@ -201,7 +202,7 @@ INSERT INTO cart_items (id, customer_id, product_id, quantity, return_empty) VAL
 INSERT INTO orders (id, customer_id, address_id, status, time_slot, payment_method, total_amount) VALUES
 (1, 4, 1, 'Delivered', 'Morning', 'Cash on Delivery', 920.00),
 (2, 5, 3, 'Out for Delivery', 'Afternoon', 'Cash on Delivery', 1850.00),
-(3, 4, 2, 'Cancellation Requested', 'Evening', 'Cash on Delivery', 1570.00),
+(3, 4, 2, 'Cancelled', 'Evening', 'Cash on Delivery', 1570.00),
 (4, 6, 4, 'Pending', 'Morning', 'Cash on Delivery', 1850.00),
 (5, 4, 1, 'Delivered', 'Afternoon', 'Cash on Delivery', 920.00);
 
@@ -213,10 +214,10 @@ INSERT INTO order_items (id, order_id, product_id, quantity, return_empty, unit_
 (5, 4, 2, 1, 1, 1850.00, 1850.00),
 (6, 5, 1, 1, 1, 920.00, 920.00);
 
-INSERT INTO deliveries (id, order_id, staff_id, empty_received, assigned_at, delivered_at, notes) VALUES
-(1, 1, 2, 1, '2026-03-24 08:00:00', '2026-03-24 09:10:00', 'Paid and received empty tank.'),
-(2, 2, 2, 0, '2026-03-28 13:00:00', NULL, 'Customer requested contact before arrival.'),
-(3, 5, 3, 1, '2026-03-26 14:00:00', '2026-03-26 15:20:00', 'Delivered successfully.');
+INSERT INTO deliveries (id, order_id, staff_id, empty_received, assigned_at, started_at, delivered_at, notes) VALUES
+(1, 1, 2, 1, '2026-03-24 08:00:00', '2026-03-24 08:20:00', '2026-03-24 09:10:00', 'Paid and received empty tank.'),
+(2, 2, 2, 0, '2026-03-28 13:00:00', '2026-03-28 13:20:00', NULL, 'Customer requested contact before arrival.'),
+(3, 5, 3, 1, '2026-03-26 14:00:00', '2026-03-26 14:20:00', '2026-03-26 15:20:00', 'Delivered successfully.');
 
 INSERT INTO cancellation_requests (id, order_id, requested_by, reason, status) VALUES
 (1, 3, 4, 'Customer changed schedule due to travel.', 'Pending');

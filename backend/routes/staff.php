@@ -21,6 +21,58 @@ $staffId = (int) $authUser['id'];
 $method = strtoupper($_SERVER['REQUEST_METHOD'] ?? '');
 
 switch ($action) {
+    case 'start':
+        if ($method !== 'POST') {
+            header('Allow: POST');
+            error_response('Method not allowed.', 405);
+        }
+
+        $payload = get_json_input();
+        validate_required_fields($payload, ['order_id']);
+
+        $orderId = sanitize_int_input($payload['order_id']);
+        if ($orderId <= 0) {
+            error_response('Invalid order id.', 422);
+        }
+
+        try {
+            $staffService->startDelivery($staffId, $orderId);
+            success_response([], 'Delivery started successfully.');
+        } catch (RuntimeException $e) {
+            error_response($e->getMessage(), 422);
+        } catch (Throwable $e) {
+            error_response('Unable to start delivery at the moment.', 500);
+        }
+        break;
+
+    case 'complete':
+        if ($method !== 'POST') {
+            header('Allow: POST');
+            error_response('Method not allowed.', 405);
+        }
+
+        $payload = get_json_input();
+        validate_required_fields($payload, ['order_id']);
+
+        $orderId = sanitize_int_input($payload['order_id']);
+        if ($orderId <= 0) {
+            error_response('Invalid order id.', 422);
+        }
+
+        $emptyReceived = array_key_exists('empty_received', $payload)
+            ? sanitize_bool_input($payload['empty_received'])
+            : false;
+
+        try {
+            $staffService->completeDelivery($staffId, $orderId, $emptyReceived);
+            success_response([], 'Delivery completed successfully.');
+        } catch (RuntimeException $e) {
+            error_response($e->getMessage(), 422);
+        } catch (Throwable $e) {
+            error_response('Unable to complete delivery at the moment.', 500);
+        }
+        break;
+
     case 'deliveries':
         switch ($method) {
             case 'GET':
@@ -34,34 +86,8 @@ switch ($action) {
                 }
                 break;
 
-            case 'PATCH':
-                $payload = get_json_input();
-                validate_required_fields($payload, ['order_id', 'status']);
-
-                $orderId = sanitize_int_input($payload['order_id']);
-                if ($orderId <= 0) {
-                    error_response('Invalid order id.', 422);
-                }
-
-                $status = sanitize_string($payload['status']);
-                validate_allowed_value('status', $status, ['Out for Delivery', 'Delivered']);
-
-                $emptyReceived = array_key_exists('empty_received', $payload)
-                    ? sanitize_bool_input($payload['empty_received'])
-                    : null;
-
-                try {
-                    $staffService->updateDeliveryStatus($staffId, $orderId, $status, $emptyReceived);
-                    success_response([], 'Delivery status updated successfully.');
-                } catch (RuntimeException $e) {
-                    error_response($e->getMessage(), 422);
-                } catch (Throwable $e) {
-                    error_response('Unable to update delivery status at the moment.', 500);
-                }
-                break;
-
             default:
-                header('Allow: GET, PATCH');
+                header('Allow: GET');
                 error_response('Method not allowed.', 405);
         }
         break;

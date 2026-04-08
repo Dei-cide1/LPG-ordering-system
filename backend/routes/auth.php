@@ -160,6 +160,17 @@ switch ($action) {
         }
         break;
 
+    case 'me':
+        if ($method !== 'GET') {
+            header('Allow: GET');
+            error_response('Method not allowed.', 405);
+        }
+
+        $user = require_auth();
+        enforce_roles((string) $user['role'], ['customer', 'staff', 'admin']);
+        success_response(['user' => $user], 'Authenticated user retrieved successfully.');
+        break;
+
     default:
         error_response('Invalid auth route.', 404);
 }

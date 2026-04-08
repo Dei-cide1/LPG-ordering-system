@@ -23,7 +23,7 @@ class StaffService
         return $this->deliveryService->getStaffDeliveryQueue($staffId);
     }
 
-    public function updateDeliveryStatus(int $staffId, int $orderId, string $status, ?bool $emptyReceived = null): void
+    public function startDelivery(int $staffId, int $orderId): void
     {
         $this->assertStaffUser($staffId);
 
@@ -31,11 +31,18 @@ class StaffService
             throw new RuntimeException('Invalid order id.');
         }
 
-        if (!in_array($status, ['Out for Delivery', 'Delivered'], true)) {
-            throw new RuntimeException('Invalid status. Allowed: Out for Delivery, Delivered.');
+        $this->deliveryService->startDelivery($orderId, $staffId);
+    }
+
+    public function completeDelivery(int $staffId, int $orderId, bool $emptyReceived): void
+    {
+        $this->assertStaffUser($staffId);
+
+        if ($orderId <= 0) {
+            throw new RuntimeException('Invalid order id.');
         }
 
-        $this->deliveryService->updateDeliveryStatus($orderId, $staffId, $status, $emptyReceived);
+        $this->deliveryService->completeDelivery($orderId, $staffId, $emptyReceived);
     }
 
     public function getAvailability(int $staffId): array

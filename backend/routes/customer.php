@@ -41,42 +41,37 @@ switch ($action) {
 
     case 'orders':
         $orderService = new OrderService();
+        $subAction = $segments[2] ?? null;
 
         switch ($method) {
             case 'GET':
                 try {
+                    if ($subAction !== null && $subAction !== '') {
+                        $orderId = sanitize_int_input($subAction);
+                        if ($orderId <= 0) {
+                            error_response('Invalid order id.', 422);
+                        }
+
+                        $order = $orderService->getCustomerOrderDetails($customerId, $orderId);
+                        success_response(['order' => $order], 'Order retrieved successfully.');
+                    }
+
                     $orders = $orderService->getCustomerOrders($customerId);
                     success_response(['orders' => $orders], 'Orders retrieved successfully.');
+                } catch (RuntimeException $e) {
+                    error_response($e->getMessage(), 422);
                 } catch (Throwable $e) {
                     error_response('Unable to retrieve orders at the moment.', 500);
                 }
                 break;
 
             case 'POST':
-                $payload = get_json_input();
-                validate_required_fields($payload, ['address_id', 'time_slot']);
-
-                $addressId = sanitize_int_input($payload['address_id']);
-                $timeSlot = sanitize_string($payload['time_slot']);
-
-                if ($addressId <= 0) {
-                    error_response('Invalid address id.', 422);
-                }
-
-                validate_allowed_value('time_slot', $timeSlot, ['Morning', 'Afternoon', 'Evening']);
-
-                try {
-                    $result = $orderService->createOrderFromCart($customerId, $addressId, $timeSlot);
-                    success_response($result, 'Order created successfully from cart.', 201);
-                } catch (RuntimeException $e) {
-                    error_response($e->getMessage(), 422);
-                } catch (Throwable $e) {
-                    error_response('Unable to create order at the moment.', 500);
-                }
+                header('Allow: GET');
+                error_response('Use /orders/buy-now or /orders/checkout for order creation.', 405);
                 break;
 
             default:
-                header('Allow: GET, POST');
+                header('Allow: GET');
                 error_response('Method not allowed.', 405);
         }
         break;
@@ -295,7 +290,7 @@ switch ($action) {
         $subAction = $segments[2] ?? null;
 
         try {
-            if ($subAction === null || $subAction === '') {
+            if ($subAction === null || $subAction === '' || $subAction === 'history') {
                 $history = $rewardService->getRewardHistory($customerId);
                 success_response(['history' => $history], 'Reward history retrieved successfully.');
             }

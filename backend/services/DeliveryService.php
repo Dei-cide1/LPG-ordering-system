@@ -46,7 +46,7 @@ class DeliveryService
 
             $this->deliveryModel->assign($orderId, $staffId, $notes);
 
-            $this->orderService->updateOrderStatus($orderId, 'Assigned', $staffId);
+            $this->orderService->assignOrder($orderId, $staffId);
             $this->db->commit();
         } catch (Throwable $e) {
             if ($this->db->inTransaction()) {
@@ -57,24 +57,43 @@ class DeliveryService
         }
     }
 
-    public function markOutForDelivery(int $orderId, int $staffId): void
+    public function startDelivery(int $orderId, int $staffId): void
     {
-        $delivery = $this->deliveryModel->findByOrderAndStaff($orderId, $staffId);
-        if (!$delivery) {
-            throw new RuntimeException('Delivery assignment not found for this staff.');
-        }
+        $this->db->beginTransaction();
 
-        if ($this->deliveryModel->hasActiveOutForDelivery($staffId) && $delivery['order_status'] !== 'Out for Delivery') {
-            throw new RuntimeException('Staff already has an active Out for Delivery order.');
-        }
+        try {
+            $delivery = $this->deliveryModel->findByOrderAndStaff($orderId, $staffId);
+            if (!$delivery) {
+                throw new RuntimeException('Delivery assignment not found for this staff.');
+            }
 
-        // Queue rule: only the earliest Assigned order can be moved to Out for Delivery.
-        $nextAssigned = $this->deliveryModel->getNextAssignedForStaff($staffId);
-        if (!$nextAssigned || (int) $nextAssigned['order_id'] !== $orderId) {
-            throw new RuntimeException('Queue violation: dispatch the earliest assigned order first.');
-        }
+            if ($delivery['order_status'] !== 'Assigned') {
+                throw new RuntimeException('Only assigned orders can be started.');
+            }
 
-        $this->orderService->updateOrderStatus($orderId, 'Out for Delivery', $staffId);
+            if ($this->deliveryModel->hasActiveOutForDelivery($staffId)) {
+                throw new RuntimeException('Staff already has an active Out for Delivery order.');
+            }
+
+            $nextAssigned = $this->deliveryModel->getNextAssignedForStaff($staffId);
+            if (!$nextAssigned || (int) $nextAssigned['order_id'] !== $orderId) {
+                throw new RuntimeException('Queue violation: dispatch the earliest assigned order first.');
+            }
+
+            $started = $this->deliveryModel->start((int) $delivery['id']);
+            if (!$started) {
+                throw new RuntimeException('Unable to mark delivery as started.');
+            }
+
+            $this->orderService->startOrderDelivery($orderId, $staffId);
+            $this->db->commit();
+        } catch (Throwable $e) {
+            if ($this->db->inTransaction()) {
+                $this->db->rollBack();
+            }
+
+            throw $e;
+        }
     }
 
     public function completeDelivery(int $orderId, int $staffId, bool $emptyReceived): void
@@ -97,7 +116,7 @@ class DeliveryService
             }
 
             $this->transactionService->confirmPaymentOnDelivery($orderId, $staffId);
-            $this->orderService->updateOrderStatus($orderId, 'Delivered', $staffId);
+            $this->orderService->completeOrderDelivery($orderId, $staffId);
 
             // Empty tank inventory increases only when delivery is delivered and empties were confirmed received.
             $this->emptyTankService->recordReturnedEmptiesForDeliveredOrder($orderId, $emptyReceived);
@@ -115,20 +134,5 @@ class DeliveryService
     public function getStaffDeliveryQueue(int $staffId): array
     {
         return $this->deliveryModel->getByStaff($staffId);
-    }
-
-    public function updateDeliveryStatus(int $orderId, int $staffId, string $status, ?bool $emptyReceived = null): void
-    {
-        if ($status === 'Out for Delivery') {
-            $this->markOutForDelivery($orderId, $staffId);
-            return;
-        }
-
-        if ($status === 'Delivered') {
-            $this->completeDelivery($orderId, $staffId, $emptyReceived ?? false);
-            return;
-        }
-
-        throw new RuntimeException('Unsupported delivery status update.');
     }
 }

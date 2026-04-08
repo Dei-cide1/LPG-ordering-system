@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 require_once __DIR__ . '/../models/User.php';
+require_once __DIR__ . '/../models/Delivery.php';
 require_once __DIR__ . '/../models/Order.php';
 require_once __DIR__ . '/DeliveryService.php';
 require_once __DIR__ . '/LogService.php';
@@ -12,6 +13,7 @@ require_once __DIR__ . '/ReportService.php';
 class AdminService
 {
     private DeliveryService $deliveryService;
+    private Delivery $deliveryModel;
     private LogService $logService;
     private Order $orderModel;
     private ProductService $productService;
@@ -21,6 +23,7 @@ class AdminService
     public function __construct()
     {
         $this->deliveryService = new DeliveryService();
+        $this->deliveryModel = new Delivery();
         $this->logService = new LogService();
         $this->orderModel = new Order();
         $this->productService = new ProductService();
@@ -119,6 +122,11 @@ class AdminService
     public function listOrders(): array
     {
         return $this->orderModel->getAll();
+    }
+
+    public function listDeliveries(): array
+    {
+        return $this->deliveryModel->getAll();
     }
 
     public function assignOrderToStaff(int $adminId, int $orderId, int $staffId, ?string $notes = null): void
