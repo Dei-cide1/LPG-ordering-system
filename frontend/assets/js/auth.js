@@ -5,10 +5,10 @@
     var USER_STORAGE_KEY = 'auth_user';
 
     var DEFAULT_PATHS = {
-        login: '/LPG-ordering-system/frontend/pages/auth/login.html',
-        customer: '/LPG-ordering-system/frontend/pages/customer/dashboard.html',
-        staff: '/LPG-ordering-system/frontend/pages/staff/dashboard.html',
-        admin: '/LPG-ordering-system/frontend/pages/admin/dashboard.html'
+        login: '/frontend/pages/auth/login.html',
+        customer: '/frontend/pages/customer/dashboard.html',
+        staff: '/frontend/pages/staff/dashboard.html',
+        admin: '/frontend/pages/admin/dashboard.html'
     };
 
     function getConfigPath(key) {

@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 require_once __DIR__ . '/response.php';
+require_once __DIR__ . '/../config/env.php';
 
 if (!function_exists('get_json_input')) {
     function get_json_input(): array
@@ -48,5 +49,38 @@ if (!function_exists('get_bearer_token')) {
         }
 
         return trim($matches[1]);
+    }
+}
+
+if (!function_exists('apply_cors_headers')) {
+    function apply_cors_headers(): void
+    {
+        $origin = trim((string) ($_SERVER['HTTP_ORIGIN'] ?? ''));
+        $allowedOrigins = array_values(array_filter(array_map(
+            static fn(string $value): string => trim($value),
+            explode(',', (string) (getenv('CORS_ALLOWED_ORIGINS') ?: 'http://127.0.0.1:5500'))
+        )));
+
+        if ($origin !== '' && in_array($origin, $allowedOrigins, true)) {
+            header('Access-Control-Allow-Origin: ' . $origin);
+            header('Vary: Origin');
+            header('Access-Control-Allow-Credentials: true');
+        }
+
+        header('Access-Control-Allow-Methods: GET, POST, PUT, PATCH, DELETE, OPTIONS');
+        header('Access-Control-Allow-Headers: Content-Type, Authorization, X-Requested-With');
+        header('Access-Control-Max-Age: 86400');
+    }
+}
+
+if (!function_exists('handle_cors_preflight')) {
+    function handle_cors_preflight(): void
+    {
+        apply_cors_headers();
+
+        if (strtoupper($_SERVER['REQUEST_METHOD'] ?? '') === 'OPTIONS') {
+            http_response_code(204);
+            exit;
+        }
     }
 }

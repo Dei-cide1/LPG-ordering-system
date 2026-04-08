@@ -1,7 +1,7 @@
 (function (global) {
     'use strict';
 
-    var DEFAULT_BASE_URL = '/LPG-ordering-system/backend/api';
+    var DEFAULT_BASE_URL = 'http://localhost/LPG-ordering-system/backend/api';
     var TOKEN_STORAGE_KEY = 'jwt_token';
 
     function joinUrl(base, path) {
