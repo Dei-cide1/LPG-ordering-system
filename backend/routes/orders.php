@@ -12,6 +12,7 @@ $customerId = (int) $authUser['id'];
 $method = strtoupper($_SERVER['REQUEST_METHOD'] ?? '');
 $orderService = new OrderService();
 $subAction = $segments[1] ?? null;
+$nestedAction = $segments[2] ?? null;
 
 switch ($method) {
     case 'GET':
@@ -39,6 +40,43 @@ switch ($method) {
         $payload = get_json_input();
 
         try {
+            if ($subAction !== null && $subAction !== '' && $nestedAction === 'cancel') {
+                $orderId = sanitize_int_input($subAction);
+                if ($orderId <= 0) {
+                    error_response('Invalid order id.', 422);
+                }
+
+                $orderService->getCustomerOrderDetails($customerId, $orderId);
+                $orderService->cancelOrder($orderId, $customerId);
+                success_response([], 'Order cancelled successfully.');
+            }
+
+            if ($subAction !== null && $subAction !== '' && $nestedAction === 'reorder') {
+                $orderId = sanitize_int_input($subAction);
+                if ($orderId <= 0) {
+                    error_response('Invalid order id.', 422);
+                }
+
+                validate_required_fields($payload, ['time_slot']);
+
+                $timeSlot = sanitize_string($payload['time_slot']);
+                $addressId = array_key_exists('address_id', $payload)
+                    ? sanitize_int_input($payload['address_id'])
+                    : null;
+
+                validate_allowed_value('time_slot', $timeSlot, ['Morning', 'Afternoon', 'Evening']);
+
+                if ($addressId !== null && $addressId <= 0) {
+                    error_response('Invalid address id.', 422);
+                }
+
+                $result = $orderService->createFromReorder($orderId, $customerId, $timeSlot, $addressId);
+                success_response([
+                    'order_id' => $result['order_id'],
+                    'status' => 'Pending',
+                ], 'Order reordered successfully.', 201);
+            }
+
             if ($subAction === 'buy-now') {
                 validate_required_fields($payload, ['product_id', 'quantity', 'address_id', 'time_slot']);
 

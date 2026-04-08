@@ -114,4 +114,79 @@ class Report
 
         return $stmt->fetchAll();
     }
+
+    public function getOrdersReport(?string $startDate = null, ?string $endDate = null): array
+    {
+        $sql = 'SELECT id, customer_id, address_id, status, time_slot, payment_method, total_amount, created_at, updated_at
+                FROM orders';
+        $params = [];
+        $clauses = $this->buildDateRangeClauses('created_at', $startDate, $endDate, $params);
+
+        if ($clauses !== []) {
+            $sql .= ' WHERE ' . implode(' AND ', $clauses);
+        }
+
+        $sql .= ' ORDER BY id DESC';
+
+        $stmt = $this->db->prepare($sql);
+        $stmt->execute($params);
+        return $stmt->fetchAll();
+    }
+
+    public function getDeliveriesReport(?string $startDate = null, ?string $endDate = null): array
+    {
+        $sql = 'SELECT d.id, d.order_id, d.staff_id, d.empty_received, d.assigned_at, d.started_at, d.delivered_at, d.notes,
+                       o.status AS order_status, o.customer_id, o.time_slot, o.total_amount
+                FROM deliveries d
+                INNER JOIN orders o ON o.id = d.order_id';
+        $params = [];
+        $clauses = $this->buildDateRangeClauses('d.assigned_at', $startDate, $endDate, $params);
+
+        if ($clauses !== []) {
+            $sql .= ' WHERE ' . implode(' AND ', $clauses);
+        }
+
+        $sql .= ' ORDER BY d.assigned_at DESC, d.id DESC';
+
+        $stmt = $this->db->prepare($sql);
+        $stmt->execute($params);
+        return $stmt->fetchAll();
+    }
+
+    public function getSalesReport(?string $startDate = null, ?string $endDate = null): array
+    {
+        $sql = "SELECT t.id, t.order_id, t.customer_id, t.amount, t.payment_status, t.confirmed_by, t.confirmed_at,
+                       o.status AS order_status, o.created_at AS order_created_at
+                FROM transactions t
+                INNER JOIN orders o ON o.id = t.order_id";
+        $params = [];
+        $clauses = $this->buildDateRangeClauses('o.created_at', $startDate, $endDate, $params);
+
+        if ($clauses !== []) {
+            $sql .= ' WHERE ' . implode(' AND ', $clauses);
+        }
+
+        $sql .= ' ORDER BY o.created_at DESC, t.id DESC';
+
+        $stmt = $this->db->prepare($sql);
+        $stmt->execute($params);
+        return $stmt->fetchAll();
+    }
+
+    private function buildDateRangeClauses(string $column, ?string $startDate, ?string $endDate, array &$params): array
+    {
+        $clauses = [];
+
+        if ($startDate !== null && $startDate !== '') {
+            $clauses[] = $column . ' >= :start_date';
+            $params['start_date'] = $startDate . ' 00:00:00';
+        }
+
+        if ($endDate !== null && $endDate !== '') {
+            $clauses[] = $column . ' <= :end_date';
+            $params['end_date'] = $endDate . ' 23:59:59';
+        }
+
+        return $clauses;
+    }
 }

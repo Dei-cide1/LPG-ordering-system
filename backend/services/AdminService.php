@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 require_once __DIR__ . '/../models/User.php';
 require_once __DIR__ . '/../models/Delivery.php';
+require_once __DIR__ . '/../models/ActivityLog.php';
 require_once __DIR__ . '/../models/Order.php';
 require_once __DIR__ . '/DeliveryService.php';
 require_once __DIR__ . '/LogService.php';
@@ -14,6 +15,7 @@ class AdminService
 {
     private DeliveryService $deliveryService;
     private Delivery $deliveryModel;
+    private ActivityLog $activityLogModel;
     private LogService $logService;
     private Order $orderModel;
     private ProductService $productService;
@@ -24,6 +26,7 @@ class AdminService
     {
         $this->deliveryService = new DeliveryService();
         $this->deliveryModel = new Delivery();
+        $this->activityLogModel = new ActivityLog();
         $this->logService = new LogService();
         $this->orderModel = new Order();
         $this->productService = new ProductService();
@@ -211,5 +214,14 @@ class AdminService
     public function getEmptyTankMonitoring(): array
     {
         return $this->reportService->getEmptyTankMonitoring();
+    }
+
+    public function listActivityLogs(?int $userId = null, ?string $startDate = null, ?string $endDate = null): array
+    {
+        if ($userId !== null && $userId <= 0) {
+            throw new RuntimeException('Invalid user id filter.');
+        }
+
+        return $this->activityLogModel->getFiltered($userId, $startDate, $endDate);
     }
 }

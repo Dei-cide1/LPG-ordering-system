@@ -108,6 +108,10 @@ class AddressService
             throw new RuntimeException('Invalid address id.');
         }
 
+        if ($this->addressModel->countByCustomer($customerId) <= 1) {
+            throw new RuntimeException('Cannot delete the last remaining address.');
+        }
+
         $existing = $this->addressModel->findById($addressId);
         if (!$existing || (int) $existing['customer_id'] !== $customerId) {
             throw new RuntimeException('Address not found.');

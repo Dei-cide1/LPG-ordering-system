@@ -10,6 +10,8 @@
 - API layer does not execute raw SQL.
 - Business rules are implemented in services.
 - Models are query/data-access focused.
+- Order lifecycle is service-owned and constrained.
+- Route aliases must not introduce duplicate state meanings.
 - API response standard is unified:
   - `status`
   - `message`
@@ -69,12 +71,61 @@
 - `POST /api/auth/register`
 - `POST /api/auth/login`
 - `POST /api/auth/logout`
+- `GET /api/auth/me`
 - `POST /api/auth/forgot_password`
 - `POST /api/auth/reset_password`
 
-### Customer
+### Canonical Customer Resource Endpoints
+- `GET /api/products`
+- `GET /api/products/{id}`
+- `GET /api/cart`
+- `POST /api/cart`
+- `PUT /api/cart`
+- `PATCH /api/cart`
+- `DELETE /api/cart`
+- `GET /api/orders`
+- `GET /api/orders/{id}`
+- `POST /api/orders/buy-now`
+- `POST /api/orders/checkout`
+
+### Legacy Customer Endpoints Still Present
 - `GET /api/customer/products`
-- `POST /api/customer/orders`
+- `GET /api/customer/cart`
+- `POST /api/customer/cart`
+- `PATCH /api/customer/cart`
+- `DELETE /api/customer/cart`
+- `GET /api/customer/orders`
+- `GET /api/customer/orders/{id}`
+- `POST /api/customer/orders` is now blocked for order creation
+- `GET /api/customer/addresses`
+- `POST /api/customer/addresses`
+- `PUT /api/customer/addresses`
+- `PATCH /api/customer/addresses`
+- `DELETE /api/customer/addresses`
+- `GET /api/customer/rewards`
+- `GET /api/customer/rewards/history`
+- `GET /api/customer/rewards/progress`
+
+### Staff
+- `GET /api/staff/deliveries`
+- `POST /api/staff/start`
+- `POST /api/staff/complete`
+- `GET /api/staff/availability`
+- `PATCH /api/staff/availability`
+
+### Admin
+- `GET /api/admin/orders`
+- `POST /api/admin/assign-order`
+- `GET /api/admin/deliveries`
+- `GET /api/admin/products`
+- `POST /api/admin/products`
+- `PATCH /api/admin/products`
+- `GET /api/admin/users`
+- `PATCH /api/admin/users`
+- `GET /api/admin/staff`
+- `PATCH /api/admin/staff`
+- `GET /api/admin/empty-tanks`
+- `GET /api/admin/reports`
 
 ## Authentication and Session Behavior Completed
 - JWT generation/verification implemented.
@@ -88,14 +139,25 @@
 - `reset_required` is enforced in login validation.
 
 ## Order/Delivery Engine Behavior Completed
+- Canonical order creation is restricted to:
+  - `POST /api/orders/buy-now`
+  - `POST /api/orders/checkout`
 - Order creation includes:
   - customer/address validation
   - service-area validation
   - order total computation
   - order creation and order-items insertion
-  - cart-clear on cart checkout flow
-- Order status transitions enforced:
-  - `Pending -> Assigned -> Out for Delivery -> Delivered`
+  - cart-clear on cart checkout flow only
+- Order state machine is enforced in service layer:
+  - `Pending -> Assigned`
+  - `Assigned -> Out for Delivery`
+  - `Assigned -> Cancelled`
+  - `Out for Delivery -> Delivered`
+- Forbidden transitions are rejected:
+  - `Pending -> Out for Delivery`
+  - `Pending -> Delivered`
+  - `Delivered -> *`
+  - generic route-driven status updates
 - Stock handling integrated:
   - stock reduction occurs on `Out for Delivery` transition
 - Delivery rules integrated:
@@ -103,6 +165,10 @@
   - queue enforcement
   - single active `Out for Delivery` per staff
   - empty tank return tracking on completion
+- Staff flow is intentionally:
+  - assign -> start -> complete
+- `Assigned` means the order already belongs to the selected staff.
+- No separate `accept` lifecycle step exists.
 
 ## Transaction (COD) Behavior Completed
 - COD transaction record creation is integrated with order creation.
@@ -121,8 +187,8 @@
 
 ## Reward Behavior (Current Implemented State)
 - Reward system is implemented as automatic eligibility check in service layer:
-  - `backend/services/RewardService.php` provides `shouldApplyReward(int $customerId): bool`
-  - logic checks delivered-order count and applies modulo rule on completed orders.
+  - logic checks delivered-order count and applies modulo rule on completed orders
+  - reward progress and history endpoints are exposed for customers
 - `OrderService` currently contains `addFreeSoap(...)` integration in order flow:
   - free-soap product auto-resolution/creation
   - zero-value order item insertion when reward condition is met.
@@ -161,7 +227,7 @@
 ```
 
 #### Customer Create Order
-`POST /api/customer/orders`
+`POST /api/orders/checkout`
 ```json
 {
   "address_id": 1,
@@ -169,12 +235,32 @@
 }
 ```
 
-#### Staff Update Delivery Status
-`PATCH /api/staff/deliveries`
+#### Customer Buy Now Order
+`POST /api/orders/buy-now`
+```json
+{
+  "product_id": 2,
+  "quantity": 1,
+  "return_empty": true,
+  "address_id": 3,
+  "payment_method": "COD",
+  "time_slot": "Morning"
+}
+```
+
+#### Staff Start Delivery
+`POST /api/staff/start`
+```json
+{
+  "order_id": 2
+}
+```
+
+#### Staff Complete Delivery
+`POST /api/staff/complete`
 ```json
 {
   "order_id": 2,
-  "status": "Delivered",
   "empty_received": true
 }
 ```
@@ -188,10 +274,9 @@
 ```
 
 #### Admin Assign Order to Staff
-`PATCH /api/admin/orders`
+`POST /api/admin/assign-order`
 ```json
 {
-  "action": "assign",
   "order_id": 2,
   "staff_id": 3,
   "notes": "Priority delivery"
@@ -275,20 +360,32 @@ Base URL: `http://localhost/LPG-ordering-system/backend/api`
     - `Authorization: Bearer <JWT_TOKEN>`
   - Payload: none
 
-### Customer (all require customer token)
-- `GET /customer/products`
+- `GET /auth/me`
   - Headers:
     - `Content-Type: application/json`
     - `Authorization: Bearer <JWT_TOKEN>`
   - Payload: none
 
-- `GET /customer/cart`
+### Canonical Customer Resources (all require customer token)
+- `GET /products`
   - Headers:
     - `Content-Type: application/json`
     - `Authorization: Bearer <JWT_TOKEN>`
   - Payload: none
 
-- `POST /customer/cart`
+- `GET /products/{id}`
+  - Headers:
+    - `Content-Type: application/json`
+    - `Authorization: Bearer <JWT_TOKEN>`
+  - Payload: none
+
+- `GET /cart`
+  - Headers:
+    - `Content-Type: application/json`
+    - `Authorization: Bearer <JWT_TOKEN>`
+  - Payload: none
+
+- `POST /cart`
   - Headers:
     - `Content-Type: application/json`
     - `Authorization: Bearer <JWT_TOKEN>`
@@ -301,7 +398,7 @@ Base URL: `http://localhost/LPG-ordering-system/backend/api`
 }
 ```
 
-- `PATCH /customer/cart`
+- `PUT /cart`
   - Headers:
     - `Content-Type: application/json`
     - `Authorization: Bearer <JWT_TOKEN>`
@@ -314,10 +411,112 @@ Base URL: `http://localhost/LPG-ordering-system/backend/api`
 }
 ```
 
-- `DELETE /customer/cart`
+- `DELETE /cart`
   - Headers:
     - `Content-Type: application/json`
     - `Authorization: Bearer <JWT_TOKEN>`
+  - Payload:
+```json
+{
+  "product_id": 1
+}
+```
+
+- `GET /orders`
+  - Headers:
+    - `Content-Type: application/json`
+    - `Authorization: Bearer <JWT_TOKEN>`
+  - Payload: none
+
+- `GET /orders/{id}`
+  - Headers:
+    - `Content-Type: application/json`
+    - `Authorization: Bearer <JWT_TOKEN>`
+  - Payload: none
+
+- `POST /orders/checkout`
+  - Headers:
+    - `Content-Type: application/json`
+    - `Authorization: Bearer <JWT_TOKEN>`
+  - Payload:
+```json
+{
+  "address_id": 1,
+  "time_slot": "Morning"
+}
+```
+
+- `POST /orders/buy-now`
+  - Headers:
+    - `Content-Type: application/json`
+    - `Authorization: Bearer <JWT_TOKEN>`
+  - Payload:
+```json
+{
+  "product_id": 2,
+  "quantity": 1,
+  "return_empty": true,
+  "address_id": 3,
+  "payment_method": "COD",
+  "time_slot": "Morning"
+}
+```
+
+- `GET /customer/rewards/history`
+  - Headers:
+    - `Content-Type: application/json`
+    - `Authorization: Bearer <JWT_TOKEN>`
+  - Payload: none
+
+- `GET /customer/rewards/progress`
+  - Headers:
+    - `Content-Type: application/json`
+    - `Authorization: Bearer <JWT_TOKEN>`
+  - Payload: none
+
+### Staff (all require staff token)
+- `GET /staff/deliveries`
+  - Headers:
+    - `Content-Type: application/json`
+    - `Authorization: Bearer <JWT_TOKEN>`
+  - Payload: none
+
+- `POST /staff/start`
+  - Headers:
+    - `Content-Type: application/json`
+    - `Authorization: Bearer <JWT_TOKEN>`
+  - Payload:
+```json
+{
+  "order_id": 2
+}
+```
+
+- `POST /staff/complete`
+  - Headers:
+    - `Content-Type: application/json`
+    - `Authorization: Bearer <JWT_TOKEN>`
+  - Payload:
+```json
+{
+  "order_id": 2,
+  "empty_received": true
+}
+```
+
+### Admin (all require admin token)
+- `POST /admin/assign-order`
+  - Headers:
+    - `Content-Type: application/json`
+    - `Authorization: Bearer <JWT_TOKEN>`
+  - Payload:
+```json
+{
+  "order_id": 2,
+  "staff_id": 3,
+  "notes": "Priority delivery"
+}
+```
   - Payload:
 ```json
 {

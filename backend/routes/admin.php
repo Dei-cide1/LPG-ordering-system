@@ -260,6 +260,29 @@ switch ($action) {
         }
         break;
 
+    case 'tanks':
+        if ($method !== 'GET') {
+            header('Allow: GET');
+            error_response('Method not allowed.', 405);
+        }
+
+        $subAction = $segments[2] ?? null;
+        if ($subAction !== 'missing') {
+            error_response('Invalid tanks route.', 404);
+        }
+
+        $reportService = new ReportService();
+
+        try {
+            $report = $reportService->getMissingTankReport();
+            success_response($report, 'Missing tank report retrieved successfully.');
+        } catch (RuntimeException $e) {
+            error_response($e->getMessage(), 422);
+        } catch (Throwable $e) {
+            error_response('Unable to retrieve missing tank report at the moment.', 500);
+        }
+        break;
+
     case 'deliveries':
         if ($method !== 'GET') {
             header('Allow: GET');
@@ -276,6 +299,38 @@ switch ($action) {
         }
         break;
 
+    case 'activity-logs':
+        if ($method !== 'GET') {
+            header('Allow: GET');
+            error_response('Method not allowed.', 405);
+        }
+
+        $userId = isset($_GET['user_id']) ? sanitize_int_input($_GET['user_id']) : null;
+        $startDate = isset($_GET['start_date']) ? sanitize_string($_GET['start_date']) : null;
+        $endDate = isset($_GET['end_date']) ? sanitize_string($_GET['end_date']) : null;
+
+        if ($userId !== null && $userId <= 0) {
+            error_response('Invalid user_id filter.', 422);
+        }
+
+        if ($startDate !== null && $startDate !== '' && preg_match('/^\d{4}-\d{2}-\d{2}$/', $startDate) !== 1) {
+            error_response('Invalid start_date format. Use YYYY-MM-DD.', 422);
+        }
+
+        if ($endDate !== null && $endDate !== '' && preg_match('/^\d{4}-\d{2}-\d{2}$/', $endDate) !== 1) {
+            error_response('Invalid end_date format. Use YYYY-MM-DD.', 422);
+        }
+
+        try {
+            $logs = $adminService->listActivityLogs($userId, $startDate, $endDate);
+            success_response(['activity_logs' => $logs], 'Activity logs retrieved successfully.');
+        } catch (RuntimeException $e) {
+            error_response($e->getMessage(), 422);
+        } catch (Throwable $e) {
+            error_response('Unable to retrieve activity logs at the moment.', 500);
+        }
+        break;
+
     case 'reports':
         if ($method !== 'GET') {
             header('Allow: GET');
@@ -283,8 +338,38 @@ switch ($action) {
         }
 
         $reportService = new ReportService();
+        $subAction = $segments[2] ?? null;
+        $startDate = isset($_GET['start_date']) ? sanitize_string($_GET['start_date']) : null;
+        $endDate = isset($_GET['end_date']) ? sanitize_string($_GET['end_date']) : null;
+
+        if ($startDate !== null && $startDate !== '' && preg_match('/^\d{4}-\d{2}-\d{2}$/', $startDate) !== 1) {
+            error_response('Invalid start_date format. Use YYYY-MM-DD.', 422);
+        }
+
+        if ($endDate !== null && $endDate !== '' && preg_match('/^\d{4}-\d{2}-\d{2}$/', $endDate) !== 1) {
+            error_response('Invalid end_date format. Use YYYY-MM-DD.', 422);
+        }
 
         try {
+            if ($subAction === 'orders') {
+                $report = $reportService->getOrdersReport($startDate, $endDate);
+                success_response($report, 'Order reports generated successfully.');
+            }
+
+            if ($subAction === 'deliveries') {
+                $report = $reportService->getDeliveriesReport($startDate, $endDate);
+                success_response($report, 'Delivery reports generated successfully.');
+            }
+
+            if ($subAction === 'sales') {
+                $report = $reportService->getSalesReport($startDate, $endDate);
+                success_response($report, 'Sales reports generated successfully.');
+            }
+
+            if ($subAction !== null && $subAction !== '') {
+                error_response('Invalid reports route.', 404);
+            }
+
             $summary = $reportService->getSummary();
             success_response(['summary' => $summary], 'Reports generated successfully.');
         } catch (RuntimeException $e) {
@@ -297,4 +382,3 @@ switch ($action) {
     default:
         error_response('Invalid admin route.', 404);
 }
-

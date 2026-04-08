@@ -37,6 +37,73 @@ class ReportService
         ];
     }
 
+    public function getMissingTankReport(): array
+    {
+        $summary = $this->getMissingReturnSummary();
+        $records = [];
+
+        foreach ($summary['records'] as $row) {
+            $records[] = [
+                'order_id' => (int) $row['order_id'],
+                'staff_id' => (int) $row['staff_id'],
+                'expected' => (int) $row['declared_return_qty'],
+                'received' => !empty($row['empty_received']) ? (int) $row['declared_return_qty'] : 0,
+            ];
+        }
+
+        return [
+            'count' => count($records),
+            'records' => $records,
+            'generated_at' => date('c'),
+        ];
+    }
+
+    public function getOrdersReport(?string $startDate = null, ?string $endDate = null): array
+    {
+        return [
+            'filters' => [
+                'start_date' => $startDate,
+                'end_date' => $endDate,
+            ],
+            'orders' => $this->reportModel->getOrdersReport($startDate, $endDate),
+            'generated_at' => date('c'),
+        ];
+    }
+
+    public function getDeliveriesReport(?string $startDate = null, ?string $endDate = null): array
+    {
+        return [
+            'filters' => [
+                'start_date' => $startDate,
+                'end_date' => $endDate,
+            ],
+            'deliveries' => $this->reportModel->getDeliveriesReport($startDate, $endDate),
+            'generated_at' => date('c'),
+        ];
+    }
+
+    public function getSalesReport(?string $startDate = null, ?string $endDate = null): array
+    {
+        $sales = $this->reportModel->getSalesReport($startDate, $endDate);
+        $totalAmount = 0.0;
+
+        foreach ($sales as $row) {
+            if ((string) $row['payment_status'] === 'Paid') {
+                $totalAmount += (float) $row['amount'];
+            }
+        }
+
+        return [
+            'filters' => [
+                'start_date' => $startDate,
+                'end_date' => $endDate,
+            ],
+            'total_paid_amount' => round($totalAmount, 2),
+            'sales' => $sales,
+            'generated_at' => date('c'),
+        ];
+    }
+
     private function getUserSummary(): array
     {
         $rows = $this->reportModel->getUserRoleCounts();

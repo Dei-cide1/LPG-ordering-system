@@ -41,6 +41,20 @@ class User
         return $user ?: null;
     }
 
+    public function findByIdWithPassword(int $id): ?array
+    {
+        $stmt = $this->db->prepare(
+            'SELECT id, name, email, password, role, contact_number, availability, reset_required, token_version, status, created_at
+             FROM users
+             WHERE id = :id
+             LIMIT 1'
+        );
+        $stmt->execute(['id' => $id]);
+        $user = $stmt->fetch();
+
+        return $user ?: null;
+    }
+
     public function createUser(array $data): int
     {
         $stmt = $this->db->prepare(
@@ -116,6 +130,22 @@ class User
         $stmt->execute([
             'id' => $id,
             'password' => $passwordHash,
+        ]);
+
+        return $stmt->rowCount() > 0;
+    }
+
+    public function updateProfile(int $id, string $name, ?string $contactNumber): bool
+    {
+        $stmt = $this->db->prepare(
+            'UPDATE users
+             SET name = :name, contact_number = :contact_number
+             WHERE id = :id'
+        );
+        $stmt->execute([
+            'id' => $id,
+            'name' => $name,
+            'contact_number' => $contactNumber,
         ]);
 
         return $stmt->rowCount() > 0;
