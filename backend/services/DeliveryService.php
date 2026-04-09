@@ -57,7 +57,7 @@ class DeliveryService
         }
     }
 
-    public function startDelivery(int $orderId, int $staffId): void
+    public function startDelivery(int $staffId, int $orderId): void
     {
         $this->db->beginTransaction();
 
@@ -96,7 +96,7 @@ class DeliveryService
         }
     }
 
-    public function completeDelivery(int $orderId, int $staffId, bool $emptyReceived): void
+    public function completeDelivery(int $staffId, int $orderId, bool $emptyReceived): void
     {
         $this->db->beginTransaction();
 

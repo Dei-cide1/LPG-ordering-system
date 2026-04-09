@@ -31,7 +31,7 @@ class StaffService
             throw new RuntimeException('Invalid order id.');
         }
 
-        $this->deliveryService->startDelivery($orderId, $staffId);
+        $this->deliveryService->startDelivery($staffId, $orderId);
     }
 
     public function completeDelivery(int $staffId, int $orderId, bool $emptyReceived): void
@@ -42,7 +42,7 @@ class StaffService
             throw new RuntimeException('Invalid order id.');
         }
 
-        $this->deliveryService->completeDelivery($orderId, $staffId, $emptyReceived);
+        $this->deliveryService->completeDelivery($staffId, $orderId, $emptyReceived);
     }
 
     public function getAvailability(int $staffId): array

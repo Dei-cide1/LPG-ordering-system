@@ -26,6 +26,14 @@ if (str_starts_with($routePath, 'index.php')) {
 }
 
 $segments = $routePath === '' ? [] : array_values(array_filter(explode('/', $routePath), static fn(string $s): bool => $s !== ''));
+
+// Some Apache/XAMPP path combinations still leave "api" in the computed route path.
+// Normalize to segments after the final "api" marker so /api/profile and /profile dispatch the same way.
+$apiSegmentIndex = array_search('api', $segments, true);
+if ($apiSegmentIndex !== false) {
+    $segments = array_slice($segments, $apiSegmentIndex + 1);
+}
+
 $group = $segments[0] ?? null;
 
 if ($group === null) {

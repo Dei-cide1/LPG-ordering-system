@@ -29,22 +29,6 @@ class Delivery
         return (int) $this->db->lastInsertId();
     }
 
-    public function updateStatus(int $deliveryId, string $status): bool
-    {
-        $stmt = $this->db->prepare(
-            'UPDATE orders o
-             INNER JOIN deliveries d ON d.order_id = o.id
-             SET o.status = :status
-             WHERE d.id = :delivery_id'
-        );
-        $stmt->execute([
-            'delivery_id' => $deliveryId,
-            'status' => $status,
-        ]);
-
-        return $stmt->rowCount() > 0;
-    }
-
     public function getByStaff(int $staffId): array
     {
         $stmt = $this->db->prepare(

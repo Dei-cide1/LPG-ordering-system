@@ -327,7 +327,7 @@
 
             async function loadAddresses() {
                 try {
-                    var response = await API.get('customer/addresses');
+                    var response = await API.get('addresses');
                     var payload = response && response.data ? response.data : response;
                     renderAddresses(Array.isArray(payload.addresses) ? payload.addresses : []);
                 } catch (error) {

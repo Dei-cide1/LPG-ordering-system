@@ -355,7 +355,7 @@ class OrderService
         }
 
         $allowedTransitions = [
-            'Pending' => ['Assigned'],
+            'Pending' => ['Assigned', 'Cancelled'],
             'Assigned' => ['Out for Delivery', 'Cancelled'],
             'Out for Delivery' => ['Delivered'],
             'Delivered' => [],
