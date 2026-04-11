@@ -84,7 +84,7 @@
         }
     </style>
 </head>
-<body>
+<body data-page="customer-products">
     <main class="container py-4 py-lg-5 shell">
         <section class="panel p-4 mb-4">
             <div class="d-flex flex-column flex-lg-row justify-content-between align-items-lg-center gap-3">
@@ -97,9 +97,20 @@
                     <div class="small text-secondary">Cart Summary</div>
                     <div id="cartCount" class="fs-4 fw-bold">0 items</div>
                     <div id="cartTotal" class="text-secondary">Total: PHP 0.00</div>
+                    <button id="logoutBtn" type="button" class="btn btn-outline-dark btn-sm mt-3">Logout</button>
                 </div>
             </div>
         </section>
+
+        <nav class="panel p-3 mb-4">
+            <div class="d-flex flex-wrap gap-2">
+                <a href="/frontend/pages/customer/products.html" class="btn btn-success btn-sm">Products</a>
+                <a href="/frontend/pages/customer/cart.html" class="btn btn-outline-success btn-sm">Cart</a>
+                <a href="/frontend/pages/customer/checkout.html" class="btn btn-outline-success btn-sm">Checkout</a>
+                <a href="/frontend/pages/customer/orders.html" class="btn btn-outline-success btn-sm">Orders</a>
+                <a href="/frontend/pages/customer/rewards.html" class="btn btn-outline-success btn-sm">Rewards</a>
+            </div>
+        </nav>
 
         <div id="pageMessage" class="alert d-none" role="alert"></div>
 
@@ -141,292 +152,9 @@
 
     <script src="/frontend/assets/js/api.js"></script>
     <script src="/frontend/assets/js/auth.js"></script>
+    <script src="/frontend/assets/js/ui.js"></script>
     <script src="/frontend/assets/js/main.js"></script>
     <script src="/frontend/assets/vendor/bootstrap/bootstrap.bundle.min.js"></script>
-    <script>
-        (function () {
-            var pageMessage = document.getElementById('pageMessage');
-            var loadingState = document.getElementById('loadingState');
-            var emptyState = document.getElementById('emptyState');
-            var productGrid = document.getElementById('productGrid');
-            var refreshBtn = document.getElementById('refreshBtn');
-            var cartCount = document.getElementById('cartCount');
-            var cartTotal = document.getElementById('cartTotal');
-            var addressSelect = document.getElementById('addressSelect');
-            var addressHelp = document.getElementById('addressHelp');
-            var timeSlotSelect = document.getElementById('timeSlotSelect');
-
-            function peso(value) {
-                var amount = Number(value || 0);
-                return 'PHP ' + amount.toLocaleString('en-PH', {
-                    minimumFractionDigits: 2,
-                    maximumFractionDigits: 2
-                });
-            }
-
-            function setMessage(type, text) {
-                if (!text) {
-                    pageMessage.className = 'alert d-none';
-                    pageMessage.textContent = '';
-                    return;
-                }
-
-                pageMessage.className = 'alert alert-' + type;
-                pageMessage.textContent = text;
-            }
-
-            function setLoading(isLoading) {
-                loadingState.classList.toggle('d-none', !isLoading);
-                refreshBtn.disabled = isLoading;
-                if (isLoading) {
-                    productGrid.classList.add('d-none');
-                    emptyState.classList.add('d-none');
-                }
-            }
-
-            function getSelectedAddressId() {
-                return Number(addressSelect.value || 0);
-            }
-
-            function getTimeSlot() {
-                return String(timeSlotSelect.value || 'Morning');
-            }
-
-            function getCardFormData(card) {
-                return {
-                    quantity: Number(card.querySelector('[data-role="quantity"]').value || 1),
-                    returnEmpty: !!card.querySelector('[data-role="return-empty"]').checked
-                };
-            }
-
-            function renderCartSummary(cart) {
-                var items = cart && Array.isArray(cart.items) ? cart.items : [];
-                var total = cart && typeof cart.total !== 'undefined' ? cart.total : 0;
-                var itemCount = items.reduce(function (sum, item) {
-                    return sum + Number(item.quantity || 0);
-                }, 0);
-
-                cartCount.textContent = itemCount + (itemCount === 1 ? ' item' : ' items');
-                cartTotal.textContent = 'Total: ' + peso(total);
-            }
-
-            function renderAddresses(addresses) {
-                addressSelect.innerHTML = '<option value="">Select an address</option>';
-
-                addresses.forEach(function (address) {
-                    var option = document.createElement('option');
-                    option.value = address.id;
-                    option.textContent = address.label + ' - ' + address.house_street + ', ' + address.city;
-                    if (Number(address.is_default) === 1) {
-                        option.selected = true;
-                    }
-                    addressSelect.appendChild(option);
-                });
-
-                addressHelp.textContent = addresses.length
-                    ? 'Required for Order Now.'
-                    : 'No saved address found. Add an address before using Order Now.';
-            }
-
-            function createProductCard(product) {
-                var col = document.createElement('div');
-                col.className = 'col-12 col-md-6 col-xl-4';
-
-                var imageMarkup = product.image
-                    ? '<img src="' + product.image + '" alt="' + product.name + '">'
-                    : '<span class="fw-bold text-success">LPG</span>';
-
-                col.innerHTML =
-                    '<article class="product-card p-3 p-lg-4" data-product-id="' + product.id + '">' +
-                        '<div class="product-media mb-3">' + imageMarkup + '</div>' +
-                        '<div class="d-flex justify-content-between align-items-start gap-3 mb-2">' +
-                            '<div>' +
-                                '<h2 class="h5 mb-1">' + product.name + '</h2>' +
-                                '<div class="text-secondary small">' + (product.size || 'Standard size') + '</div>' +
-                            '</div>' +
-                            '<span class="badge text-bg-light border">' + Number(product.stock_quantity || 0) + ' in stock</span>' +
-                        '</div>' +
-                        '<p class="text-secondary mb-3">' + (product.description || 'No product description available.') + '</p>' +
-                        '<div class="row g-2 mb-3">' +
-                            '<div class="col-6">' +
-                                '<div class="border rounded-3 p-2 h-100">' +
-                                    '<div class="price-label">With Empty</div>' +
-                                    '<div class="fw-semibold">' + peso(product.price_with_return) + '</div>' +
-                                '</div>' +
-                            '</div>' +
-                            '<div class="col-6">' +
-                                '<div class="border rounded-3 p-2 h-100">' +
-                                    '<div class="price-label">Without Return</div>' +
-                                    '<div class="fw-semibold">' + peso(product.price_without_return) + '</div>' +
-                                '</div>' +
-                            '</div>' +
-                        '</div>' +
-                        '<div class="row g-3 align-items-end mb-3">' +
-                            '<div class="col-5">' +
-                                '<label class="form-label small text-secondary mb-1">Quantity</label>' +
-                                '<input data-role="quantity" type="number" min="1" value="1" class="form-control">' +
-                            '</div>' +
-                            '<div class="col-7">' +
-                                '<div class="form-check form-switch mt-4">' +
-                                    '<input data-role="return-empty" class="form-check-input" type="checkbox" id="return-empty-' + product.id + '">' +
-                                    '<label class="form-check-label small" for="return-empty-' + product.id + '">Returning empty tank</label>' +
-                                '</div>' +
-                            '</div>' +
-                        '</div>' +
-                        '<div class="d-grid gap-2 d-sm-flex">' +
-                            '<button type="button" class="btn btn-outline-secondary flex-fill" data-action="add-to-cart">Add to Cart</button>' +
-                            '<button type="button" class="btn btn-aj flex-fill" data-action="order-now">Order Now</button>' +
-                        '</div>' +
-                    '</article>';
-
-                return col;
-            }
-
-            function renderProducts(products) {
-                productGrid.innerHTML = '';
-
-                if (!products.length) {
-                    productGrid.classList.add('d-none');
-                    emptyState.classList.remove('d-none');
-                    return;
-                }
-
-                emptyState.classList.add('d-none');
-                productGrid.classList.remove('d-none');
-
-                products.forEach(function (product) {
-                    productGrid.appendChild(createProductCard(product));
-                });
-            }
-
-            async function loadProducts() {
-                setLoading(true);
-                setMessage('', '');
-
-                try {
-                    var response = await API.get('products');
-                    var payload = response && response.data ? response.data : response;
-                    renderProducts(Array.isArray(payload.products) ? payload.products : []);
-                } catch (error) {
-                    renderProducts([]);
-                    setMessage('danger', error && error.message ? error.message : 'Unable to load products right now.');
-                } finally {
-                    setLoading(false);
-                }
-            }
-
-            async function loadCartSummary() {
-                try {
-                    var response = await API.get('cart');
-                    var payload = response && response.data ? response.data : response;
-                    renderCartSummary(payload || { items: [], total: 0 });
-                } catch (error) {
-                    renderCartSummary({ items: [], total: 0 });
-                }
-            }
-
-            async function loadAddresses() {
-                try {
-                    var response = await API.get('addresses');
-                    var payload = response && response.data ? response.data : response;
-                    renderAddresses(Array.isArray(payload.addresses) ? payload.addresses : []);
-                } catch (error) {
-                    renderAddresses([]);
-                }
-            }
-
-            async function addToCart(productId, quantity, returnEmpty, button) {
-                button.disabled = true;
-
-                try {
-                    var response = await API.post('cart', {
-                        product_id: productId,
-                        quantity: quantity,
-                        return_empty: returnEmpty
-                    });
-                    var payload = response && response.data ? response.data : response;
-                    renderCartSummary(payload || { items: [], total: 0 });
-                } finally {
-                    button.disabled = false;
-                }
-            }
-
-            async function buyNow(productId, quantity, returnEmpty, button) {
-                var addressId = getSelectedAddressId();
-                if (!addressId) {
-                    throw new Error('Select a delivery address before using Order Now.');
-                }
-
-                button.disabled = true;
-
-                try {
-                    var response = await API.post('orders/buy-now', {
-                        product_id: productId,
-                        quantity: quantity,
-                        return_empty: returnEmpty,
-                        address_id: addressId,
-                        payment_method: 'COD',
-                        time_slot: getTimeSlot()
-                    });
-                    return response && response.data ? response.data : response;
-                } finally {
-                    button.disabled = false;
-                }
-            }
-
-            productGrid.addEventListener('click', async function (event) {
-                var actionButton = event.target.closest('button[data-action]');
-                if (!actionButton) {
-                    return;
-                }
-
-                var card = actionButton.closest('[data-product-id]');
-                var productId = Number(card.getAttribute('data-product-id'));
-                var productName = card.querySelector('h2').textContent;
-                var formData = getCardFormData(card);
-
-                if (!productId || formData.quantity < 1) {
-                    setMessage('danger', 'Please enter a valid quantity.');
-                    return;
-                }
-
-                setMessage('', '');
-
-                try {
-                    if (actionButton.getAttribute('data-action') === 'order-now') {
-                        var order = await buyNow(productId, formData.quantity, formData.returnEmpty, actionButton);
-                        var orderId = order && order.order_id ? order.order_id : null;
-                        var totalAmount = order && typeof order.total_amount !== 'undefined'
-                            ? peso(order.total_amount)
-                            : null;
-
-                        setMessage(
-                            'success',
-                            productName +
-                            ' ordered successfully' +
-                            (orderId ? ' as order #' + orderId : '') +
-                            (totalAmount ? '. Total: ' + totalAmount : '.')
-                        );
-                    } else {
-                        await addToCart(productId, formData.quantity, formData.returnEmpty, actionButton);
-                        setMessage('success', productName + ' added to cart successfully.');
-                    }
-                } catch (error) {
-                    setMessage('danger', error && error.message ? error.message : 'Request failed.');
-                }
-            });
-
-            refreshBtn.addEventListener('click', function () {
-                loadProducts();
-                loadCartSummary();
-                loadAddresses();
-            });
-
-            requireAuth(['customer']);
-            loadProducts();
-            loadCartSummary();
-            loadAddresses();
-        })();
-    </script>
+    <script src="/frontend/assets/js/pages/customer-products.js"></script>
 </body>
 </html>

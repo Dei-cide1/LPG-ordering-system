@@ -67,7 +67,7 @@
         }
     </style>
 </head>
-<body>
+<body data-page="login">
     <main class="container min-vh-100 d-flex align-items-center justify-content-center py-4">
         <div class="row justify-content-center w-100">
             <div class="col-12 col-sm-10 col-md-8 col-lg-5 col-xl-4">
@@ -99,66 +99,9 @@
 
     <script src="/frontend/assets/js/api.js"></script>
     <script src="/frontend/assets/js/auth.js"></script>
+    <script src="/frontend/assets/js/ui.js"></script>
     <script src="/frontend/assets/js/main.js"></script>
     <script src="/frontend/assets/vendor/bootstrap/bootstrap.bundle.min.js"></script>
-    <script>
-        (function () {
-            var form = document.getElementById('loginForm');
-            var emailInput = document.getElementById('email');
-            var passwordInput = document.getElementById('password');
-            var message = document.getElementById('formMessage');
-            var submitBtn = document.getElementById('submitBtn');
-
-            function setMessage(text, isError) {
-                message.textContent = text || '';
-                message.className = isError
-                    ? 'form-message small mb-3 text-danger'
-                    : 'form-message small mb-3 text-success';
-            }
-
-            function setLoading(isLoading) {
-                submitBtn.disabled = isLoading;
-                submitBtn.textContent = isLoading ? 'Signing in...' : 'Login';
-            }
-
-            var token = getToken();
-            if (token) {
-                var existingUser = requireAuth(['customer', 'staff', 'admin']);
-                if (existingUser && existingUser.role) {
-                    redirectByRole(existingUser.role);
-                    return;
-                }
-            }
-
-            form.addEventListener('submit', async function (event) {
-                event.preventDefault();
-                setMessage('', false);
-
-                var email = emailInput.value.trim();
-                var password = passwordInput.value;
-
-                if (!email || !password) {
-                    setMessage('Please enter your email and password.', true);
-                    return;
-                }
-
-                setLoading(true);
-
-                try {
-                    var result = await login(email, password);
-                    var role = result && result.user ? result.user.role : null;
-
-                    if (!role) {
-                        throw new Error('Login succeeded but user role is missing.');
-                    }
-
-                    redirectByRole(role);
-                } catch (error) {
-                    setMessage(error && error.message ? error.message : 'Login failed. Please try again.', true);
-                    setLoading(false);
-                }
-            });
-        })();
-    </script>
+    <script src="/frontend/assets/js/pages/login.js"></script>
 </body>
 </html>

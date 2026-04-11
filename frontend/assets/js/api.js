@@ -59,10 +59,11 @@
         }
     }
 
-    function buildError(message, status, payload) {
+    function buildError(message, status, payload, errors) {
         var err = new Error(message || 'Request failed.');
         err.status = status;
         err.payload = payload || null;
+        err.errors = errors || null;
         return err;
     }
 
@@ -103,7 +104,7 @@
                 credentials: config.credentials || 'same-origin'
             });
         } catch (networkError) {
-            var requestError = buildError('Network error. Please check your connection.', 0, null);
+            var requestError = buildError('Network error. Please check your connection.', 0, null, null);
             emitApiError({
                 type: 'network',
                 path: path,
@@ -121,7 +122,8 @@
                 (data && (data.message || data.error)) ||
                 ('Request failed with status ' + response.status + '.');
 
-            var httpError = buildError(errorMessage, response.status, data);
+            var httpErrors = data && data.data && data.data.errors ? data.data.errors : null;
+            var httpError = buildError(errorMessage, response.status, data, httpErrors);
             emitApiError({
                 type: 'http',
                 path: path,
@@ -157,8 +159,8 @@
         patch: function (path, body, options) {
             return request(path, Object.assign({}, options, { method: 'PATCH', body: body }));
         },
-        del: function (path, options) {
-            return request(path, Object.assign({}, options, { method: 'DELETE' }));
+        del: function (path, body, options) {
+            return request(path, Object.assign({}, options, { method: 'DELETE', body: body }));
         }
     };
 

@@ -143,6 +143,10 @@ class AdminService
             throw new RuntimeException('Staff user not found.');
         }
 
+        if ($staff['availability'] !== 'Available') {
+            error_response('Staff must be available to be assigned an order.', 422);
+        }
+
         $this->deliveryService->assignOrderToStaff($orderId, $staffId, $notes);
 
         $this->logService->logAdminAction(

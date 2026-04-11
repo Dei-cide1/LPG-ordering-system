@@ -140,6 +140,43 @@
         }
     }
 
+    function setToken(token) {
+        if (global.API && typeof global.API.setToken === 'function') {
+            global.API.setToken(token || null);
+        }
+
+        try {
+            if (token) {
+                global.localStorage.setItem(TOKEN_STORAGE_KEY, token);
+            } else {
+                global.localStorage.removeItem(TOKEN_STORAGE_KEY);
+            }
+        } catch (error) {
+            // Ignore storage failures to avoid blocking auth flow.
+        }
+
+        return token || null;
+    }
+
+    function getUser() {
+        var user = getStoredUser();
+        if (user && user.role) {
+            return user;
+        }
+
+        var token = getToken();
+        var jwtPayload = parseJwtPayload(token);
+
+        if (!jwtPayload || !jwtPayload.role) {
+            return null;
+        }
+
+        return {
+            id: jwtPayload.sub ? Number(jwtPayload.sub) : null,
+            role: jwtPayload.role
+        };
+    }
+
     function requireAuth(allowedRoles) {
         var token = getToken();
         if (!token || isTokenExpired(token)) {
@@ -148,15 +185,7 @@
             return null;
         }
 
-        var user = getStoredUser();
-        var jwtPayload = parseJwtPayload(token);
-
-        if (!user && jwtPayload && jwtPayload.role) {
-            user = {
-                id: jwtPayload.sub ? Number(jwtPayload.sub) : null,
-                role: jwtPayload.role
-            };
-        }
+        var user = getUser();
 
         if (!user || !user.role) {
             clearSession();
@@ -195,6 +224,8 @@
         login: login,
         logout: logout,
         getToken: getToken,
+        setToken: setToken,
+        getUser: getUser,
         requireAuth: requireAuth,
         redirectByRole: redirectByRole
     };
@@ -202,6 +233,8 @@
     global.login = login;
     global.logout = logout;
     global.getToken = getToken;
+    global.setToken = setToken;
+    global.getUser = getUser;
     global.requireAuth = requireAuth;
     global.redirectByRole = redirectByRole;
 })(window);
