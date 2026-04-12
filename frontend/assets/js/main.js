@@ -27,6 +27,11 @@
             return;
         }
 
+        if (path === '/profile.html' || /\/profile\.html$/.test(path)) {
+            global.Auth.requireAuth(['customer', 'staff', 'admin']);
+            return;
+        }
+
         // Auth pages stay public for guests.
     }
 

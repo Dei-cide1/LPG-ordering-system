@@ -3,7 +3,7 @@
 
     global.API_CONFIG = Object.assign(
         {
-            baseUrl: ''
+            baseUrl: 'http://localhost/LPG-ordering-system/backend/api'
         },
         global.API_CONFIG || {}
     );

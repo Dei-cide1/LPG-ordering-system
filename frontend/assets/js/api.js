@@ -95,7 +95,7 @@
         );
 
         var token = getToken();
-        if (token && !headers.Authorization) {
+        if (token && !config.skipAuth && !headers.Authorization) {
             headers.Authorization = 'Bearer ' + token;
         }
 

@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Register | AJ Trading LPG</title>
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%231f7a45'/%3E%3Cpath d='M10 8h12v16H10z' fill='%23fff' opacity='.16'/%3E%3Cpath d='M14 6h4v5h-4zM12 13h8v11h-8z' fill='%23fff'/%3E%3C/svg%3E" />
+    <link href="/frontend/assets/vendor/bootstrap/bootstrap.min.css" rel="stylesheet" />
+    <style>
+        :root {
+            --aj-bg: #f3f6f2;
+            --aj-panel: rgba(255, 255, 255, 0.96);
+            --aj-text: #1e2b23;
+            --aj-muted: #5c6f63;
+            --aj-primary: #1f7a45;
+            --aj-primary-dark: #145330;
+            --aj-border: #d4dfd7;
+        }
+
+        body {
+            min-height: 100vh;
+            color: var(--aj-text);
+            background:
+                radial-gradient(circle at top left, rgba(31, 122, 69, 0.16), transparent 35%),
+                radial-gradient(circle at bottom right, rgba(155, 186, 109, 0.18), transparent 40%),
+                linear-gradient(180deg, #f9fbf9 0%, var(--aj-bg) 100%);
+        }
+
+        .register-shell {
+            max-width: 1120px;
+        }
+
+        .brand-panel,
+        .register-card {
+            border: 1px solid var(--aj-border);
+            border-radius: 1.5rem;
+            background: var(--aj-panel);
+            box-shadow: 0 22px 50px rgba(18, 37, 24, 0.08);
+        }
+
+        .brand-panel {
+            background:
+                linear-gradient(135deg, rgba(31, 122, 69, 0.96), rgba(19, 83, 48, 0.92)),
+                #1f7a45;
+            color: #fff;
+            overflow: hidden;
+            position: relative;
+        }
+
+        .brand-panel::after {
+            content: "";
+            position: absolute;
+            inset: auto -5rem -5rem auto;
+            width: 14rem;
+            height: 14rem;
+            border-radius: 999px;
+            background: rgba(255, 255, 255, 0.12);
+        }
+
+        .benefit-chip {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+            padding: 0.55rem 0.85rem;
+            border-radius: 999px;
+            background: rgba(255, 255, 255, 0.14);
+            border: 1px solid rgba(255, 255, 255, 0.18);
+        }
+
+        .form-control {
+            border-color: var(--aj-border);
+            padding-top: 0.75rem;
+            padding-bottom: 0.75rem;
+        }
+
+        .form-control:focus {
+            border-color: #83c199;
+            box-shadow: 0 0 0 0.25rem rgba(31, 122, 69, 0.16);
+        }
+
+        .btn-aj {
+            background-color: var(--aj-primary);
+            border-color: var(--aj-primary);
+            color: #fff;
+            font-weight: 700;
+        }
+
+        .btn-aj:hover,
+        .btn-aj:focus {
+            background-color: var(--aj-primary-dark);
+            border-color: var(--aj-primary-dark);
+            color: #fff;
+        }
+
+        .form-message {
+            min-height: 1.5rem;
+        }
+    </style>
+</head>
+<body data-page="register">
+    <main class="container py-4 py-lg-5 register-shell">
+        <div class="row g-4 align-items-stretch">
+            <div class="col-12 col-lg-5">
+                <section class="brand-panel h-100 p-4 p-md-5">
+                    <div class="position-relative">
+                        <p class="small text-uppercase fw-semibold mb-3">AJ Trading LPG</p>
+                        <h1 class="display-6 fw-semibold mb-3">Create your customer account</h1>
+                        <p class="mb-4 text-white-50">Register once to order LPG refills, manage addresses, track orders, and update your account in one place.</p>
+                        <div class="d-flex flex-column gap-3">
+                            <span class="benefit-chip">Fast customer onboarding</span>
+                            <span class="benefit-chip">Order and profile self-service</span>
+                            <span class="benefit-chip">Secure password-based sign-in</span>
+                        </div>
+                    </div>
+                </section>
+            </div>
+            <div class="col-12 col-lg-7">
+                <section class="register-card h-100 p-4 p-md-5">
+                    <div class="mb-4">
+                        <h2 class="h3 mb-2">Register</h2>
+                        <p class="text-secondary mb-0">Complete the fields below. New accounts are created as customers.</p>
+                    </div>
+
+                    <div id="formMessage" class="form-message small mb-3" aria-live="polite"></div>
+
+                    <form id="registerForm" novalidate>
+                        <div class="row g-3">
+                            <div class="col-12">
+                                <label for="name" class="form-label fw-semibold">Full Name</label>
+                                <input id="name" name="name" type="text" class="form-control" autocomplete="name" required />
+                            </div>
+                            <div class="col-12 col-md-6">
+                                <label for="email" class="form-label fw-semibold">Email</label>
+                                <input id="email" name="email" type="email" class="form-control" autocomplete="email" required />
+                            </div>
+                            <div class="col-12 col-md-6">
+                                <label for="contactNumber" class="form-label fw-semibold">Contact Number</label>
+                                <input id="contactNumber" name="contact_number" type="text" class="form-control" autocomplete="tel" />
+                            </div>
+                            <div class="col-12">
+                                <label for="password" class="form-label fw-semibold">Password</label>
+                                <input id="password" name="password" type="password" class="form-control" autocomplete="new-password" required />
+                                <div class="form-text">Use at least 8 characters.</div>
+                            </div>
+                        </div>
+
+                        <button id="submitBtn" type="submit" class="btn btn-aj w-100 py-2 mt-4">Create Account</button>
+                    </form>
+
+                    <p class="small text-center text-secondary mb-0 mt-4">
+                        Already have an account?
+                        <a href="/frontend/pages/auth/login.html" class="fw-semibold link-success text-decoration-none">Back to login</a>
+                    </p>
+                </section>
+            </div>
+        </div>
+    </main>
+
+    <script src="/frontend/assets/js/config.js"></script>
+    <script src="/frontend/assets/js/api.js"></script>
+    <script src="/frontend/assets/js/auth.js"></script>
+    <script src="/frontend/assets/js/ui.js"></script>
+    <script src="/frontend/assets/js/main.js"></script>
+    <script src="/frontend/assets/vendor/bootstrap/bootstrap.bundle.min.js"></script>
+    <script src="/frontend/assets/js/pages/register.js"></script>
+</body>
+</html>

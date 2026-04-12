@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Manage Riders | AJ Trading LPG</title>
+    <link href="/frontend/assets/vendor/bootstrap/bootstrap.min.css" rel="stylesheet" />
+</head>
+<body data-page="admin-users" class="bg-light">
+    <main class="container py-4 py-lg-5">
+        <section class="card border-0 shadow-sm mb-4">
+            <div class="card-body d-flex flex-column flex-lg-row justify-content-between align-items-lg-center gap-3">
+                <div>
+                    <p class="small text-uppercase text-secondary fw-semibold mb-2">Admin</p>
+                    <h1 class="h3 mb-2">Manage Riders</h1>
+                    <p class="text-secondary mb-0">Create rider accounts, review rider records, and update status or availability.</p>
+                </div>
+                <div class="d-flex gap-2 flex-wrap">
+                    <a href="/frontend/pages/admin/dashboard.html" class="btn btn-outline-primary btn-sm">Dashboard</a>
+                    <a href="/frontend/pages/admin/orders.html" class="btn btn-outline-primary btn-sm">Orders</a>
+                    <a href="/frontend/pages/admin/products.html" class="btn btn-outline-primary btn-sm">Products</a>
+                    <a href="/frontend/pages/admin/logs.html" class="btn btn-outline-primary btn-sm">Logs</a>
+                    <a href="/frontend/pages/admin/reports.html" class="btn btn-outline-primary btn-sm">Reports</a>
+                    <a href="/profile.html" class="btn btn-outline-primary btn-sm">Profile</a>
+                    <button id="logoutBtn" type="button" class="btn btn-outline-dark btn-sm">Logout</button>
+                </div>
+            </div>
+        </section>
+
+        <nav class="card border-0 shadow-sm mb-4">
+            <div class="card-body d-flex flex-wrap gap-2">
+                <a href="/frontend/pages/admin/dashboard.html" class="btn btn-outline-primary btn-sm">Dashboard</a>
+                <a href="/frontend/pages/admin/orders.html" class="btn btn-outline-primary btn-sm">Orders</a>
+                <a href="/frontend/pages/admin/users.html" class="btn btn-primary btn-sm">Manage Riders</a>
+                <a href="/frontend/pages/admin/products.html" class="btn btn-outline-primary btn-sm">Products</a>
+                <a href="/frontend/pages/admin/logs.html" class="btn btn-outline-primary btn-sm">Logs</a>
+                <a href="/frontend/pages/admin/reports.html" class="btn btn-outline-primary btn-sm">Reports</a>
+                <a href="/profile.html" class="btn btn-outline-primary btn-sm">Profile</a>
+            </div>
+        </nav>
+
+        <div id="pageMessage" class="alert d-none" role="alert"></div>
+
+        <div class="row g-4">
+            <div class="col-12 col-xl-4">
+                <section class="card border-0 shadow-sm h-100">
+                    <div class="card-body">
+                        <h2 class="h5 mb-2">Add Rider</h2>
+                        <p class="text-secondary small mb-4">This creates a new user with the backend role value `staff`.</p>
+
+                        <form id="addRiderForm" class="row g-3" novalidate>
+                            <div class="col-12">
+                                <label for="riderName" class="form-label fw-semibold">Name</label>
+                                <input id="riderName" name="name" class="form-control" autocomplete="name" required />
+                            </div>
+                            <div class="col-12">
+                                <label for="riderEmail" class="form-label fw-semibold">Email</label>
+                                <input id="riderEmail" name="email" type="email" class="form-control" autocomplete="email" required />
+                            </div>
+                            <div class="col-12">
+                                <label for="riderPassword" class="form-label fw-semibold">Password</label>
+                                <input id="riderPassword" name="password" type="password" class="form-control" autocomplete="new-password" required />
+                                <div class="form-text">Use at least 8 characters.</div>
+                            </div>
+                            <div class="col-12">
+                                <label for="riderContact" class="form-label fw-semibold">Contact Number</label>
+                                <input id="riderContact" name="contact_number" class="form-control" autocomplete="tel" />
+                            </div>
+                            <div class="col-12 d-grid">
+                                <button id="createRiderBtn" type="submit" class="btn btn-primary">Create Rider</button>
+                            </div>
+                        </form>
+                    </div>
+                </section>
+            </div>
+            <div class="col-12 col-xl-8">
+                <section class="card border-0 shadow-sm h-100">
+                    <div class="card-body">
+                        <div class="d-flex flex-column flex-lg-row justify-content-between align-items-lg-center gap-3 mb-3">
+                            <div>
+                                <h2 class="h5 mb-1">Rider Directory</h2>
+                                <p class="text-secondary small mb-0">Status and availability updates use the existing admin endpoints.</p>
+                            </div>
+                            <button id="refreshRidersBtn" type="button" class="btn btn-outline-primary btn-sm">Refresh Riders</button>
+                        </div>
+                        <div id="ridersPanel"></div>
+                    </div>
+                </section>
+            </div>
+        </div>
+    </main>
+
+    <script src="/frontend/assets/js/config.js"></script>
+    <script src="/frontend/assets/js/api.js"></script>
+    <script src="/frontend/assets/js/auth.js"></script>
+    <script src="/frontend/assets/js/ui.js"></script>
+    <script src="/frontend/assets/js/main.js"></script>
+    <script src="/frontend/assets/vendor/bootstrap/bootstrap.bundle.min.js"></script>
+    <script src="/frontend/assets/js/pages/admin-users.js"></script>
+</body>
+</html>

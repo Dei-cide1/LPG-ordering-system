@@ -175,17 +175,17 @@ CREATE INDEX idx_activity_logs_created_id ON activity_logs(created_at, id);
 
 -- ---------------------------------------------------------------------------
 -- Seed data
--- Password hashes below are placeholders generated with bcrypt-style format.
+-- Password hashes below mirror the current local development database seeds.
 -- Replace in production and rotate credentials after first login.
 -- ---------------------------------------------------------------------------
 
 INSERT INTO users (id, name, email, password, role, contact_number, availability, reset_required, token_version, status) VALUES
-(1, 'System Admin', 'admin@ajtrading.local', '$2y$10$Sxv8nWlM4L8H0H6CwAqvFe6SM6V0wG5W8YgA3wzN2y0mR7Qd4F0Ea', 'admin', '09170000001', 'Unavailable', 0, 0, 'active'),
-(2, 'Marco Dela Cruz', 'staff1@ajtrading.local', '$2y$10$9S2lK0y2v2uW2mC8jYfZt.fOVowx6n8IYIhB5f9wXn0Kp8Q2JvWQe', 'staff', '09170000002', 'Available', 0, 0, 'active'),
-(3, 'Ramon Santos', 'staff2@ajtrading.local', '$2y$10$9S2lK0y2v2uW2mC8jYfZt.fOVowx6n8IYIhB5f9wXn0Kp8Q2JvWQe', 'staff', '09170000003', 'Unavailable', 0, 0, 'active'),
-(4, 'Ana Reyes', 'ana@ajtrading.local', '$2y$10$VgZzQ5pWmXoUjM3xGkRk8u0k2W2kq4H4cI2X2gP8lM4jN1tP0xw7W', 'customer', '09170000004', 'Unavailable', 0, 0, 'active'),
-(5, 'Leo Garcia', 'leo@ajtrading.local', '$2y$10$VgZzQ5pWmXoUjM3xGkRk8u0k2W2kq4H4cI2X2gP8lM4jN1tP0xw7W', 'customer', '09170000005', 'Unavailable', 0, 0, 'active'),
-(6, 'Mia Lopez', 'mia@ajtrading.local', '$2y$10$VgZzQ5pWmXoUjM3xGkRk8u0k2W2kq4H4cI2X2gP8lM4jN1tP0xw7W', 'customer', '09170000006', 'Unavailable', 1, 0, 'active');
+(1, 'System Admin', 'admin@gmail.com', '$2y$10$g0tULIsV.CeKIcVB7DrwX.2YNpIpC9URCWnwDB6gWYoCuQg1VYWeS', 'admin', '09170000001', 'Unavailable', 0, 0, 'active'),
+(2, 'Marco Dela Cruz', 'staff1@gmail.com', '$2y$10$lkyn73FSBBIg1SgyNo/ukehFF2xjqDseAjXXEekyyt/gOPRCaWYUe', 'staff', '09170000002', 'Available', 0, 0, 'active'),
+(3, 'Ramon Santos', 'staff2@gmail.com', '$2y$10$lkyn73FSBBIg1SgyNo/ukehFF2xjqDseAjXXEekyyt/gOPRCaWYUe', 'staff', '09170000003', 'Unavailable', 0, 0, 'active'),
+(4, 'Ana Reyes', 'ana@gmail.com', '$2y$10$monywNkXjJYgfwe61Xw6w.RGMr3ltWZLwFKEn66Tw1z4kF5u6Yfvm', 'customer', '09170000004', 'Unavailable', 0, 0, 'active'),
+(5, 'Leo Garcia', 'leo@gmail.com', '$2y$10$monywNkXjJYgfwe61Xw6w.RGMr3ltWZLwFKEn66Tw1z4kF5u6Yfvm', 'customer', '09170000005', 'Unavailable', 0, 0, 'active'),
+(6, 'Mia Lopez', 'mia@gmail.com', '$2y$10$monywNkXjJYgfwe61Xw6w.RGMr3ltWZLwFKEn66Tw1z4kF5u6Yfvm', 'customer', '09170000006', 'Unavailable', 0, 0, 'active');
 
 INSERT INTO service_areas (id, barangay_name, city, status) VALUES
 (1, 'Poblacion', 'Mabalacat City', 'active'),
