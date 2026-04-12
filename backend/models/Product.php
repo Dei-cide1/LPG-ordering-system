@@ -27,25 +27,81 @@ class Product
         return $product ?: null;
     }
 
-    public function getAvailableProducts(): array
+    public function findByName(string $name): ?array
     {
-        $stmt = $this->db->query(
+        $stmt = $this->db->prepare(
+            'SELECT id, name, description, size, price_with_return, price_without_return, stock_quantity, image, status, created_at
+             FROM products
+             WHERE name = :name
+             LIMIT 1'
+        );
+        $stmt->execute(['name' => $name]);
+        $product = $stmt->fetch();
+
+        return $product ?: null;
+    }
+
+    public function getByIds(array $ids): array
+    {
+        $normalized = array_values(array_unique(array_map('intval', $ids)));
+        $normalized = array_values(array_filter($normalized, static fn(int $id): bool => $id > 0));
+
+        if ($normalized === []) {
+            return [];
+        }
+
+        $placeholders = implode(', ', array_fill(0, count($normalized), '?'));
+        $stmt = $this->db->prepare(
             "SELECT id, name, description, size, price_with_return, price_without_return, stock_quantity, image, status, created_at
              FROM products
-             WHERE status = 'available'
-             ORDER BY id DESC"
+             WHERE id IN ($placeholders)"
         );
+        $stmt->execute($normalized);
 
         return $stmt->fetchAll();
     }
 
-    public function getAll(): array
+    public function getAvailableProducts(?int $limit = null, int $offset = 0): array
     {
-        $stmt = $this->db->query(
+        $sql =
+            "SELECT id, name, description, size, price_with_return, price_without_return, stock_quantity, image, status, created_at
+             FROM products
+             WHERE status = 'available'
+             ORDER BY id DESC";
+        $params = [];
+
+        if ($limit !== null) {
+            $sql .= ' LIMIT :limit OFFSET :offset';
+            $params = ['limit' => $limit, 'offset' => $offset];
+        }
+
+        $stmt = $this->db->prepare($sql);
+        foreach ($params as $key => $value) {
+            $stmt->bindValue(':' . $key, $value, PDO::PARAM_INT);
+        }
+        $stmt->execute();
+
+        return $stmt->fetchAll();
+    }
+
+    public function getAll(?int $limit = null, int $offset = 0): array
+    {
+        $sql =
             'SELECT id, name, description, size, price_with_return, price_without_return, stock_quantity, image, status, created_at
              FROM products
-             ORDER BY id DESC'
-        );
+             ORDER BY id DESC';
+        $params = [];
+
+        if ($limit !== null) {
+            $sql .= ' LIMIT :limit OFFSET :offset';
+            $params = ['limit' => $limit, 'offset' => $offset];
+        }
+
+        $stmt = $this->db->prepare($sql);
+        foreach ($params as $key => $value) {
+            $stmt->bindValue(':' . $key, $value, PDO::PARAM_INT);
+        }
+        $stmt->execute();
 
         return $stmt->fetchAll();
     }
@@ -88,6 +144,24 @@ class Product
         $stmt->execute([
             'id' => $productId,
             'status' => $status,
+        ]);
+
+        return $stmt->rowCount() > 0;
+    }
+
+    public function decrementStock(int $productId, int $quantity): bool
+    {
+        $stmt = $this->db->prepare(
+            "UPDATE products
+             SET stock_quantity = stock_quantity - :decrement_quantity
+             WHERE id = :id
+               AND status = 'available'
+               AND stock_quantity >= :required_quantity"
+        );
+        $stmt->execute([
+            'id' => $productId,
+            'decrement_quantity' => $quantity,
+            'required_quantity' => $quantity,
         ]);
 
         return $stmt->rowCount() > 0;

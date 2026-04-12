@@ -47,4 +47,32 @@ class LogService
 
         return $this->activityLogModel->insertLog($action, $description, $actorUserId);
     }
+
+    public function logCustomerOrderAction(int $actorUserId, string $action, int $orderId, string $description): int
+    {
+        if ($actorUserId <= 0 || $orderId <= 0) {
+            throw new RuntimeException('Invalid actor user id or order id for customer order logging.');
+        }
+
+        return $this->activityLogModel->insertLog(
+            $action,
+            sprintf('Order #%d: %s', $orderId, $description),
+            $actorUserId
+        );
+    }
+
+    public function hasRecentCustomerOrderAction(int $actorUserId, string $action, int $orderId, int $cooldownSeconds): bool
+    {
+        if ($actorUserId <= 0 || $orderId <= 0 || $cooldownSeconds <= 0) {
+            return false;
+        }
+
+        $cutoff = date('Y-m-d H:i:s', time() - $cooldownSeconds);
+        return $this->activityLogModel->hasRecentAction($actorUserId, $action, 'Order #' . $orderId . ':', $cutoff);
+    }
+
+    public function listActivityLogs(?int $userId = null, ?string $startDate = null, ?string $endDate = null, ?int $limit = null, int $offset = 0): array
+    {
+        return $this->activityLogModel->getFiltered($userId, $startDate, $endDate, $limit, $offset);
+    }
 }

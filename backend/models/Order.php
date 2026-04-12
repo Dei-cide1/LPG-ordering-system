@@ -46,15 +46,36 @@ class Order
         return $order ?: null;
     }
 
-    public function getByCustomerId(int $customerId): array
+    public function findByIdForUpdate(int $id): ?array
     {
         $stmt = $this->db->prepare(
             'SELECT id, customer_id, address_id, status, time_slot, payment_method, total_amount, created_at, updated_at
              FROM orders
-             WHERE customer_id = :customer_id
-             ORDER BY id DESC'
+             WHERE id = :id
+             LIMIT 1
+             FOR UPDATE'
         );
-        $stmt->execute(['customer_id' => $customerId]);
+        $stmt->execute(['id' => $id]);
+        $order = $stmt->fetch();
+
+        return $order ?: null;
+    }
+
+    public function getByCustomerId(int $customerId, ?int $limit = null, int $offset = 0): array
+    {
+        $sql =
+            'SELECT id, customer_id, address_id, status, time_slot, payment_method, total_amount, created_at, updated_at
+             FROM orders
+             WHERE customer_id = :customer_id
+             ORDER BY id DESC';
+
+        $stmt = $this->db->prepare($limit !== null ? $sql . ' LIMIT :limit OFFSET :offset' : $sql);
+        $stmt->bindValue(':customer_id', $customerId, PDO::PARAM_INT);
+        if ($limit !== null) {
+            $stmt->bindValue(':limit', $limit, PDO::PARAM_INT);
+            $stmt->bindValue(':offset', $offset, PDO::PARAM_INT);
+        }
+        $stmt->execute();
 
         return $stmt->fetchAll();
     }
@@ -87,13 +108,18 @@ class Order
         return (int) ($row['total'] ?? 0);
     }
 
-    public function getAll(): array
+    public function getAll(?int $limit = null, int $offset = 0): array
     {
-        $stmt = $this->db->query(
+        $sql =
             'SELECT id, customer_id, address_id, status, time_slot, payment_method, total_amount, created_at, updated_at
              FROM orders
-             ORDER BY id DESC'
-        );
+             ORDER BY id DESC';
+        $stmt = $this->db->prepare($limit !== null ? $sql . ' LIMIT :limit OFFSET :offset' : $sql);
+        if ($limit !== null) {
+            $stmt->bindValue(':limit', $limit, PDO::PARAM_INT);
+            $stmt->bindValue(':offset', $offset, PDO::PARAM_INT);
+        }
+        $stmt->execute();
 
         return $stmt->fetchAll();
     }

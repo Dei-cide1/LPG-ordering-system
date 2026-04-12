@@ -29,30 +29,40 @@ class Delivery
         return (int) $this->db->lastInsertId();
     }
 
-    public function getByStaff(int $staffId): array
+    public function getByStaff(int $staffId, ?int $limit = null, int $offset = 0): array
     {
-        $stmt = $this->db->prepare(
+        $sql =
             'SELECT d.id, d.order_id, d.staff_id, d.empty_received, d.assigned_at, d.started_at, d.delivered_at, d.notes,
                     o.status AS order_status, o.time_slot, o.total_amount, o.created_at AS order_created_at
              FROM deliveries d
              INNER JOIN orders o ON o.id = d.order_id
              WHERE d.staff_id = :staff_id
-             ORDER BY d.assigned_at ASC'
-        );
-        $stmt->execute(['staff_id' => $staffId]);
+             ORDER BY d.assigned_at ASC';
+        $stmt = $this->db->prepare($limit !== null ? $sql . ' LIMIT :limit OFFSET :offset' : $sql);
+        $stmt->bindValue(':staff_id', $staffId, PDO::PARAM_INT);
+        if ($limit !== null) {
+            $stmt->bindValue(':limit', $limit, PDO::PARAM_INT);
+            $stmt->bindValue(':offset', $offset, PDO::PARAM_INT);
+        }
+        $stmt->execute();
 
         return $stmt->fetchAll();
     }
 
-    public function getAll(): array
+    public function getAll(?int $limit = null, int $offset = 0): array
     {
-        $stmt = $this->db->query(
+        $sql =
             'SELECT d.id, d.order_id, d.staff_id, d.empty_received, d.assigned_at, d.started_at, d.delivered_at, d.notes,
                     o.status AS order_status, o.time_slot, o.total_amount, o.created_at AS order_created_at
              FROM deliveries d
              INNER JOIN orders o ON o.id = d.order_id
-             ORDER BY d.assigned_at DESC, d.id DESC'
-        );
+             ORDER BY d.assigned_at DESC, d.id DESC';
+        $stmt = $this->db->prepare($limit !== null ? $sql . ' LIMIT :limit OFFSET :offset' : $sql);
+        if ($limit !== null) {
+            $stmt->bindValue(':limit', $limit, PDO::PARAM_INT);
+            $stmt->bindValue(':offset', $offset, PDO::PARAM_INT);
+        }
+        $stmt->execute();
 
         return $stmt->fetchAll();
     }

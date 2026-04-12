@@ -28,18 +28,23 @@ class ActivityLog
         return (int) $this->db->lastInsertId();
     }
 
-    public function getAll(): array
+    public function getAll(?int $limit = null, int $offset = 0): array
     {
-        $stmt = $this->db->query(
+        $sql =
             'SELECT id, user_id, action, description, reference_id, reference_type, created_at
              FROM activity_logs
-             ORDER BY id DESC'
-        );
+             ORDER BY id DESC';
+        $stmt = $this->db->prepare($limit !== null ? $sql . ' LIMIT :limit OFFSET :offset' : $sql);
+        if ($limit !== null) {
+            $stmt->bindValue(':limit', $limit, PDO::PARAM_INT);
+            $stmt->bindValue(':offset', $offset, PDO::PARAM_INT);
+        }
+        $stmt->execute();
 
         return $stmt->fetchAll();
     }
 
-    public function getFiltered(?int $userId = null, ?string $startDate = null, ?string $endDate = null): array
+    public function getFiltered(?int $userId = null, ?string $startDate = null, ?string $endDate = null, ?int $limit = null, int $offset = 0): array
     {
         $sql = 'SELECT id, user_id, action, description, reference_id, reference_type, created_at
                 FROM activity_logs';
@@ -66,9 +71,42 @@ class ActivityLog
         }
 
         $sql .= ' ORDER BY id DESC';
+        if ($limit !== null) {
+            $sql .= ' LIMIT :limit OFFSET :offset';
+        }
 
         $stmt = $this->db->prepare($sql);
-        $stmt->execute($params);
+        if ($limit !== null) {
+            $params['limit'] = $limit;
+            $params['offset'] = $offset;
+        }
+        foreach ($params as $key => $value) {
+            $type = in_array($key, ['user_id', 'limit', 'offset'], true) ? PDO::PARAM_INT : PDO::PARAM_STR;
+            $stmt->bindValue(':' . $key, $value, $type);
+        }
+        $stmt->execute();
         return $stmt->fetchAll();
+    }
+
+    public function hasRecentAction(int $userId, string $action, string $descriptionNeedle, string $cutoff): bool
+    {
+        $stmt = $this->db->prepare(
+            'SELECT id
+             FROM activity_logs
+             WHERE user_id = :user_id
+               AND action = :action
+               AND description LIKE :description
+               AND created_at >= :cutoff
+             ORDER BY id DESC
+             LIMIT 1'
+        );
+        $stmt->execute([
+            'user_id' => $userId,
+            'action' => $action,
+            'description' => '%' . $descriptionNeedle . '%',
+            'cutoff' => $cutoff,
+        ]);
+
+        return (bool) $stmt->fetch();
     }
 }

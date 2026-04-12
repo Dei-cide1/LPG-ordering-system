@@ -20,6 +20,24 @@ $staffService = new StaffService();
 $staffId = (int) $authUser['id'];
 $method = strtoupper($_SERVER['REQUEST_METHOD'] ?? '');
 
+$page = isset($_GET['page']) ? sanitize_int_input($_GET['page']) : null;
+$perPage = isset($_GET['per_page']) ? sanitize_int_input($_GET['per_page']) : null;
+$limit = null;
+$offset = 0;
+
+if ($page !== null || $perPage !== null) {
+    if ($page === null || $page <= 0) {
+        error_response('Invalid page.', 422);
+    }
+
+    if ($perPage === null || $perPage <= 0 || $perPage > 100) {
+        error_response('Invalid per_page. Use 1 to 100.', 422);
+    }
+
+    $limit = $perPage;
+    $offset = ($page - 1) * $perPage;
+}
+
 switch ($action) {
     case 'start':
         if ($method !== 'POST') {
@@ -77,7 +95,7 @@ switch ($action) {
         switch ($method) {
             case 'GET':
                 try {
-                    $deliveries = $staffService->getAssignedDeliveries($staffId);
+                    $deliveries = $staffService->getAssignedDeliveries($staffId, $limit, $offset);
                     success_response(['deliveries' => $deliveries], 'Assigned deliveries retrieved successfully.');
                 } catch (RuntimeException $e) {
                     error_response($e->getMessage(), 422);

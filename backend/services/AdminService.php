@@ -122,14 +122,14 @@ class AdminService
         return $this->userModel->findById($staffId) ?: $staff;
     }
 
-    public function listOrders(): array
+    public function listOrders(?int $limit = null, int $offset = 0): array
     {
-        return $this->orderModel->getAll();
+        return $this->orderModel->getAll($limit, $offset);
     }
 
-    public function listDeliveries(): array
+    public function listDeliveries(?int $limit = null, int $offset = 0): array
     {
-        return $this->deliveryModel->getAll();
+        return $this->deliveryModel->getAll($limit, $offset);
     }
 
     public function assignOrderToStaff(int $adminId, int $orderId, int $staffId, ?string $notes = null): void
@@ -156,9 +156,9 @@ class AdminService
         );
     }
 
-    public function listProducts(): array
+    public function listProducts(?int $limit = null, int $offset = 0): array
     {
-        return $this->productService->listAllProducts();
+        return $this->productService->listAllProducts($limit, $offset);
     }
 
     public function createProduct(int $adminId, array $payload): array
@@ -274,12 +274,12 @@ class AdminService
         return $this->reportService->getEmptyTankMonitoring();
     }
 
-    public function listActivityLogs(?int $userId = null, ?string $startDate = null, ?string $endDate = null): array
+    public function listActivityLogs(?int $userId = null, ?string $startDate = null, ?string $endDate = null, ?int $limit = null, int $offset = 0): array
     {
         if ($userId !== null && $userId <= 0) {
             throw new RuntimeException('Invalid user id filter.');
         }
 
-        return $this->activityLogModel->getFiltered($userId, $startDate, $endDate);
+        return $this->logService->listActivityLogs($userId, $startDate, $endDate, $limit, $offset);
     }
 }

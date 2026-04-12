@@ -21,6 +21,24 @@ $adminService = new AdminService();
 $adminId = (int) $authUser['id'];
 $method = strtoupper($_SERVER['REQUEST_METHOD'] ?? '');
 
+$page = isset($_GET['page']) ? sanitize_int_input($_GET['page']) : null;
+$perPage = isset($_GET['per_page']) ? sanitize_int_input($_GET['per_page']) : null;
+$limit = null;
+$offset = 0;
+
+if ($page !== null || $perPage !== null) {
+    if ($page === null || $page <= 0) {
+        error_response('Invalid page.', 422);
+    }
+
+    if ($perPage === null || $perPage <= 0 || $perPage > 100) {
+        error_response('Invalid per_page. Use 1 to 100.', 422);
+    }
+
+    $limit = $perPage;
+    $offset = ($page - 1) * $perPage;
+}
+
 switch ($action) {
     case 'users':
         switch ($method) {
@@ -113,7 +131,7 @@ switch ($action) {
         switch ($method) {
             case 'GET':
                 try {
-                    $orders = $adminService->listOrders();
+                    $orders = $adminService->listOrders($limit, $offset);
                     success_response(['orders' => $orders], 'Orders retrieved successfully.');
                 } catch (RuntimeException $e) {
                     error_response($e->getMessage(), 422);
@@ -166,7 +184,7 @@ switch ($action) {
                 }
 
                 try {
-                    $products = $adminService->listProducts();
+                    $products = $adminService->listProducts($limit, $offset);
                     success_response(['products' => $products], 'Products retrieved successfully.');
                 } catch (RuntimeException $e) {
                     error_response($e->getMessage(), 422);
@@ -386,7 +404,7 @@ switch ($action) {
         }
 
         try {
-            $deliveries = $adminService->listDeliveries();
+            $deliveries = $adminService->listDeliveries($limit, $offset);
             success_response(['deliveries' => $deliveries], 'Deliveries retrieved successfully.');
         } catch (RuntimeException $e) {
             error_response($e->getMessage(), 422);
@@ -418,7 +436,7 @@ switch ($action) {
         }
 
         try {
-            $logs = $adminService->listActivityLogs($userId, $startDate, $endDate);
+            $logs = $adminService->listActivityLogs($userId, $startDate, $endDate, $limit, $offset);
             success_response(['activity_logs' => $logs], 'Activity logs retrieved successfully.');
         } catch (RuntimeException $e) {
             error_response($e->getMessage(), 422);

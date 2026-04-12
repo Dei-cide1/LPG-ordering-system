@@ -2,3 +2,5 @@
 .codex/
 ERD.drawio
 AGENTS.md
+backend/.env
+backend/logs/*.log

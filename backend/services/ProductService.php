@@ -7,7 +7,6 @@ require_once __DIR__ . '/../models/Product.php';
 class ProductService
 {
     private Product $productModel;
-    private const MAX_IMAGE_BYTES = 2097152;
     private const ALLOWED_IMAGE_TYPES = [
         'image/jpeg' => 'jpg',
         'image/png' => 'png',
@@ -18,14 +17,35 @@ class ProductService
         $this->productModel = new Product();
     }
 
-    public function listAvailableProducts(): array
+    public function listAvailableProducts(?int $limit = null, int $offset = 0): array
     {
-        return $this->productModel->getAvailableProducts();
+        return $this->productModel->getAvailableProducts($limit, $offset);
     }
 
-    public function listAllProducts(): array
+    public function listAllProducts(?int $limit = null, int $offset = 0): array
     {
-        return $this->productModel->getAll();
+        return $this->productModel->getAll($limit, $offset);
+    }
+
+    public function getProductByName(string $name): ?array
+    {
+        $normalized = trim($name);
+        if ($normalized === '') {
+            return null;
+        }
+
+        return $this->productModel->findByName($normalized);
+    }
+
+    public function getProductsByIds(array $ids): array
+    {
+        $products = $this->productModel->getByIds($ids);
+        $mapped = [];
+        foreach ($products as $product) {
+            $mapped[(int) $product['id']] = $product;
+        }
+
+        return $mapped;
     }
 
     public function getProductById(int $productId): ?array
@@ -140,7 +160,7 @@ class ProductService
         }
 
         $size = (int) ($file['size'] ?? 0);
-        if ($size <= 0 || $size > self::MAX_IMAGE_BYTES) {
+        if ($size <= 0 || $size > PRODUCT_IMAGE_MAX_BYTES) {
             throw new RuntimeException('Image must be 2MB or smaller.');
         }
 
@@ -149,25 +169,30 @@ class ProductService
             throw new RuntimeException('Invalid uploaded file.');
         }
 
-        $mimeType = (string) mime_content_type($tmpName);
+        $mimeType = $this->detectMimeType($tmpName);
         if (!array_key_exists($mimeType, self::ALLOWED_IMAGE_TYPES)) {
             throw new RuntimeException('Only JPG and PNG images are allowed.');
         }
 
         $extension = self::ALLOWED_IMAGE_TYPES[$mimeType];
-        $uploadDir = dirname(__DIR__) . '/uploads/products';
+        $uploadDir = rtrim(PRODUCT_UPLOAD_DIR, '/\\');
         if (!is_dir($uploadDir) && !mkdir($uploadDir, 0775, true) && !is_dir($uploadDir)) {
             throw new RuntimeException('Unable to prepare product upload directory.');
         }
 
+        @chmod($uploadDir, 0775);
+        if (!is_writable($uploadDir)) {
+            throw new RuntimeException('Product upload directory is not writable.');
+        }
+
         $fileName = sprintf('product-%d-%s.%s', $productId, bin2hex(random_bytes(8)), $extension);
-        $destination = $uploadDir . '/' . $fileName;
+        $destination = $uploadDir . DIRECTORY_SEPARATOR . $fileName;
 
         if (!move_uploaded_file($tmpName, $destination)) {
             throw new RuntimeException('Unable to store uploaded image.');
         }
 
-        $imagePath = '/backend/uploads/products/' . $fileName;
+        $imagePath = PRODUCT_UPLOAD_WEB_PREFIX . '/' . $fileName;
         $updated = $this->productModel->updateImage($productId, $imagePath);
         if (!$updated && $this->productModel->findById($productId) === null) {
             @unlink($destination);
@@ -175,10 +200,10 @@ class ProductService
         }
 
         $previousImage = (string) ($product['image'] ?? '');
-        $managedPrefix = '/backend/uploads/products/';
+        $managedPrefix = PRODUCT_UPLOAD_WEB_PREFIX . '/';
         if ($previousImage !== '' && str_starts_with($previousImage, $managedPrefix)) {
-            $previousPath = dirname(__DIR__) . str_replace('/backend', '', $previousImage);
-            if (is_file($previousPath)) {
+            $previousPath = $uploadDir . DIRECTORY_SEPARATOR . basename($previousImage);
+            if (is_file($previousPath) && $previousPath !== $destination) {
                 @unlink($previousPath);
             }
         }
@@ -217,6 +242,51 @@ class ProductService
         ];
     }
 
+    public function prepareOrderItems(array $items): array
+    {
+        if ($items === []) {
+            return [];
+        }
+
+        $productIds = [];
+        foreach ($items as $item) {
+            $productIds[] = (int) ($item['product_id'] ?? 0);
+        }
+
+        $productsById = $this->getProductsByIds($productIds);
+        $preparedItems = [];
+
+        foreach ($items as $item) {
+            $productId = (int) ($item['product_id'] ?? 0);
+            $quantity = (int) ($item['quantity'] ?? 0);
+            $returnEmpty = !empty($item['return_empty']);
+
+            if ($productId <= 0 || $quantity <= 0) {
+                throw new RuntimeException('Invalid order item payload.');
+            }
+
+            $product = $productsById[$productId] ?? null;
+            if (!$product || $product['status'] !== 'available') {
+                throw new RuntimeException('Product is unavailable: ' . $productId);
+            }
+
+            if ((int) $product['stock_quantity'] < $quantity) {
+                throw new RuntimeException('Insufficient stock for product: ' . $productId);
+            }
+
+            $unitPrice = $returnEmpty ? (float) $product['price_with_return'] : (float) $product['price_without_return'];
+            $preparedItems[] = [
+                'product_id' => $productId,
+                'quantity' => $quantity,
+                'return_empty' => $returnEmpty,
+                'unit_price' => $unitPrice,
+                'subtotal' => $unitPrice * $quantity,
+            ];
+        }
+
+        return $preparedItems;
+    }
+
     public function reduceStock(int $productId, int $quantity): int
     {
         if ($productId <= 0 || $quantity <= 0) {
@@ -233,13 +303,17 @@ class ProductService
             throw new RuntimeException('Insufficient stock for product: ' . $productId);
         }
 
-        $newStock = $currentStock - $quantity;
-        $updated = $this->productModel->updateStock($productId, $newStock);
-
-        if (!$updated && $currentStock !== $newStock) {
+        $updated = $this->productModel->decrementStock($productId, $quantity);
+        if (!$updated) {
             throw new RuntimeException('Unable to update stock for product: ' . $productId);
         }
 
+        $refetched = $this->productModel->findById($productId);
+        if (!$refetched) {
+            throw new RuntimeException('Product not found after stock reduction: ' . $productId);
+        }
+
+        $newStock = (int) $refetched['stock_quantity'];
         if ($newStock === 0) {
             $this->productModel->updateStatus($productId, 'unavailable');
         }
@@ -249,8 +323,42 @@ class ProductService
 
     public function reduceStockForItems(array $items): void
     {
+        $aggregated = [];
         foreach ($items as $item) {
-            $this->reduceStock((int) $item['product_id'], (int) $item['quantity']);
+            $productId = (int) $item['product_id'];
+            $quantity = (int) $item['quantity'];
+            if ($productId <= 0 || $quantity <= 0) {
+                continue;
+            }
+
+            $aggregated[$productId] = ($aggregated[$productId] ?? 0) + $quantity;
         }
+
+        foreach ($aggregated as $productId => $quantity) {
+            $this->reduceStock((int) $productId, (int) $quantity);
+        }
+    }
+
+    private function detectMimeType(string $path): string
+    {
+        if (function_exists('finfo_open')) {
+            $finfo = finfo_open(FILEINFO_MIME_TYPE);
+            if ($finfo !== false) {
+                $mimeType = finfo_file($finfo, $path);
+                finfo_close($finfo);
+                if (is_string($mimeType) && $mimeType !== '') {
+                    return $mimeType;
+                }
+            }
+        }
+
+        if (function_exists('mime_content_type')) {
+            $mimeType = mime_content_type($path);
+            if (is_string($mimeType) && $mimeType !== '') {
+                return $mimeType;
+            }
+        }
+
+        return '';
     }
 }

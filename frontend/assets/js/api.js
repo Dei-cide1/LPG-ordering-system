@@ -1,7 +1,6 @@
 (function (global) {
     'use strict';
 
-    var DEFAULT_BASE_URL = 'http://localhost/LPG-ordering-system/backend/api';
     var TOKEN_STORAGE_KEY = 'jwt_token';
 
     function joinUrl(base, path) {
@@ -15,7 +14,22 @@
             return global.API_CONFIG.baseUrl.trim();
         }
 
-        return DEFAULT_BASE_URL;
+        return deriveBaseUrlFromLocation();
+    }
+
+    function deriveBaseUrlFromLocation() {
+        var location = global.location || {};
+        var origin = typeof location.origin === 'string' ? location.origin : '';
+        var pathname = typeof location.pathname === 'string' ? location.pathname : '/';
+        var normalizedPath = pathname.replace(/\\/g, '/');
+        var markerIndex = normalizedPath.indexOf('/frontend/');
+        var rootPath = markerIndex >= 0 ? normalizedPath.slice(0, markerIndex) : '';
+
+        if (rootPath === '' && normalizedPath.indexOf('/backend/') >= 0) {
+            rootPath = normalizedPath.slice(0, normalizedPath.indexOf('/backend/'));
+        }
+
+        return origin + rootPath.replace(/\/+$/, '') + '/backend/api';
     }
 
     function getToken() {

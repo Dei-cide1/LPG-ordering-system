@@ -162,6 +162,17 @@ CREATE TABLE password_resets (
     CONSTRAINT fk_password_resets_user_id FOREIGN KEY (user_id) REFERENCES users(id)
 );
 
+CREATE INDEX idx_users_role_id ON users(role, id);
+CREATE INDEX idx_customer_addresses_customer_default_id ON customer_addresses(customer_id, is_default, id);
+CREATE INDEX idx_products_status_id ON products(status, id);
+CREATE INDEX idx_products_name ON products(name);
+CREATE INDEX idx_orders_customer_id_id ON orders(customer_id, id);
+CREATE INDEX idx_orders_customer_status_id ON orders(customer_id, status, id);
+CREATE INDEX idx_orders_status_id ON orders(status, id);
+CREATE INDEX idx_deliveries_staff_assigned_id ON deliveries(staff_id, assigned_at, id);
+CREATE INDEX idx_activity_logs_user_action_created_id ON activity_logs(user_id, action, created_at, id);
+CREATE INDEX idx_activity_logs_created_id ON activity_logs(created_at, id);
+
 -- ---------------------------------------------------------------------------
 -- Seed data
 -- Password hashes below are placeholders generated with bcrypt-style format.

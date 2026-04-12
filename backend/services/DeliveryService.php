@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 require_once __DIR__ . '/../config/database.php';
 require_once __DIR__ . '/../models/Delivery.php';
+require_once __DIR__ . '/../models/Order.php';
 require_once __DIR__ . '/EmptyTankService.php';
 require_once __DIR__ . '/OrderService.php';
 require_once __DIR__ . '/TransactionService.php';
@@ -12,6 +13,7 @@ class DeliveryService
 {
     private PDO $db;
     private Delivery $deliveryModel;
+    private Order $orderModel;
     private EmptyTankService $emptyTankService;
     private OrderService $orderService;
     private TransactionService $transactionService;
@@ -20,6 +22,7 @@ class DeliveryService
     {
         $this->db = Database::getConnection();
         $this->deliveryModel = new Delivery();
+        $this->orderModel = new Order();
         $this->emptyTankService = new EmptyTankService();
         $this->orderService = new OrderService();
         $this->transactionService = new TransactionService();
@@ -30,7 +33,11 @@ class DeliveryService
         $this->db->beginTransaction();
 
         try {
-            $order = $this->orderService->getOrderDetails($orderId);
+            $order = $this->orderModel->findByIdForUpdate($orderId);
+            if (!$order) {
+                throw new RuntimeException('Order not found.');
+            }
+
             if ($order['status'] !== 'Pending') {
                 throw new RuntimeException('Only pending orders can be assigned.');
             }
@@ -131,8 +138,8 @@ class DeliveryService
         }
     }
 
-    public function getStaffDeliveryQueue(int $staffId): array
+    public function getStaffDeliveryQueue(int $staffId, ?int $limit = null, int $offset = 0): array
     {
-        return $this->deliveryModel->getByStaff($staffId);
+        return $this->deliveryModel->getByStaff($staffId, $limit, $offset);
     }
 }
