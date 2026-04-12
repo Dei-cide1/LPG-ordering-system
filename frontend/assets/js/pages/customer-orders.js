@@ -6,12 +6,18 @@
     var pageMessage = document.getElementById('pageMessage');
     var ordersList = document.getElementById('ordersList');
     var orderDetailPanel = document.getElementById('orderDetailPanel');
+    var ordersPagination = document.getElementById('ordersPagination');
+    var ordersPageState = {
+        currentPage: UI.getPageFromQuery('orders_page', 1),
+        pageSize: 5
+    };
 
     if (!ordersList || !orderDetailPanel) {
         return;
     }
 
     UI.bindLogout('logoutBtn');
+    UI.bindCustomerHeader();
 
     function setMessage(type, text) {
         UI.setAlert(pageMessage, type, text);
@@ -51,11 +57,17 @@
 
         if (!orders.length) {
             UI.renderEmpty(ordersList, 'No orders yet', 'Place an order from the products page first.');
+            UI.renderPagination(ordersPagination, { currentPage: 1, totalPages: 1 }, 'orders_page');
             renderOrderDetail(null);
             return;
         }
 
-        orders.forEach(function (order) {
+        var pagination = UI.paginate(orders, ordersPageState.currentPage, ordersPageState.pageSize);
+        ordersPageState.currentPage = pagination.currentPage;
+        UI.setPageQuery('orders_page', ordersPageState.currentPage);
+        UI.renderPagination(ordersPagination, pagination, 'orders_page');
+
+        pagination.items.forEach(function (order) {
             var showCancel = UI.canCancelOrder(order.status);
             var showReorder = UI.canReorderOrder(order.status);
             var card = document.createElement('article');
@@ -145,6 +157,18 @@
             UI.setButtonLoading(button, false);
         }
     });
+
+    if (ordersPagination) {
+        ordersPagination.addEventListener('click', function (event) {
+            var button = event.target.closest('button[data-page-target]');
+            if (!button || button.closest('.disabled, .active')) {
+                return;
+            }
+
+            ordersPageState.currentPage = Number(button.getAttribute('data-page-target') || 1);
+            loadOrders();
+        });
+    }
 
     loadOrders();
 })();

@@ -6,12 +6,18 @@
     var pageMessage = document.getElementById('pageMessage');
     var progressCard = document.getElementById('progressCard');
     var historyList = document.getElementById('historyList');
+    var rewardsPagination = document.getElementById('rewardsPagination');
+    var rewardsPageState = {
+        currentPage: UI.getPageFromQuery('rewards_page', 1),
+        pageSize: 5
+    };
 
     if (!progressCard || !historyList) {
         return;
     }
 
     UI.bindLogout('logoutBtn');
+    UI.bindCustomerHeader();
 
     function setMessage(type, text) {
         UI.setAlert(pageMessage, type, text);
@@ -38,10 +44,16 @@
 
             if (!history.length) {
                 UI.renderEmpty(historyList, 'No rewards yet', 'Reward history will appear here after milestone deliveries.');
+                UI.renderPagination(rewardsPagination, { currentPage: 1, totalPages: 1 }, 'rewards_page');
                 return;
             }
 
-            historyList.innerHTML = history.map(function (entry) {
+            var pagination = UI.paginate(history, rewardsPageState.currentPage, rewardsPageState.pageSize);
+            rewardsPageState.currentPage = pagination.currentPage;
+            UI.setPageQuery('rewards_page', rewardsPageState.currentPage);
+            UI.renderPagination(rewardsPagination, pagination, 'rewards_page');
+
+            historyList.innerHTML = pagination.items.map(function (entry) {
                 return '' +
                     '<div class="border rounded-3 p-3 mb-3">' +
                         '<h2 class="h5 mb-2">Reward order #' + entry.reward_order + '</h2>' +
@@ -53,6 +65,18 @@
         } catch (error) {
             setMessage('danger', UI.getErrorMessage(error));
         }
+    }
+
+    if (rewardsPagination) {
+        rewardsPagination.addEventListener('click', function (event) {
+            var button = event.target.closest('button[data-page-target]');
+            if (!button || button.closest('.disabled, .active')) {
+                return;
+            }
+
+            rewardsPageState.currentPage = Number(button.getAttribute('data-page-target') || 1);
+            loadRewards();
+        });
     }
 
     loadRewards();

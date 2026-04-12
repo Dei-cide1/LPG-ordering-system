@@ -9,17 +9,35 @@
     var productGrid = document.getElementById('productGrid');
     var refreshBtn = document.getElementById('refreshBtn');
     var cartCount = document.getElementById('cartCount');
+    var cartCountBadge = document.getElementById('cartCountBadge');
     var cartTotal = document.getElementById('cartTotal');
-    var addressSelect = document.getElementById('addressSelect');
-    var addressHelp = document.getElementById('addressHelp');
-    var timeSlotSelect = document.getElementById('timeSlotSelect');
     var logoutBtn = document.getElementById('logoutBtn');
+    var rewardsRatio = document.getElementById('rewardsRatio');
+    var rewardsNext = document.getElementById('rewardsNext');
+    var rewardsProgressBar = document.getElementById('rewardsProgressBar');
+    var rewardsCompletedLabel = document.getElementById('rewardsCompletedLabel');
+    var rewardsRemainingLabel = document.getElementById('rewardsRemainingLabel');
+    var productModalElement = document.getElementById('productModal');
+    var modalTitle = document.getElementById('productModalTitle');
+    var modalMedia = document.getElementById('productModalMedia');
+    var modalSize = document.getElementById('productModalSize');
+    var modalPrice = document.getElementById('productModalPrice');
+    var modalStock = document.getElementById('productModalStock');
+    var modalDescription = document.getElementById('productModalDescription');
+    var modalQuantity = document.getElementById('modalQuantity');
+    var modalReturnEmpty = document.getElementById('modalReturnEmpty');
+    var modalAddToCartBtn = document.getElementById('modalAddToCartBtn');
+    var modalBuyNowBtn = document.getElementById('modalBuyNowBtn');
+    var productModal = productModalElement ? new bootstrap.Modal(productModalElement) : null;
+    var productMap = {};
+    var activeProductId = null;
 
-    if (!productGrid) {
+    if (!productGrid || !productModal) {
         return;
     }
 
     UI.bindLogout('logoutBtn');
+    UI.bindCustomerHeader();
 
     function setMessage(type, text) {
         UI.setAlert(pageMessage, type, text);
@@ -34,6 +52,10 @@
         }
     }
 
+    function getDisplayPrice(product) {
+        return Number(product.price_with_return || product.price_without_return || 0);
+    }
+
     function renderCartSummary(cart) {
         var items = cart && Array.isArray(cart.items) ? cart.items : [];
         var total = cart && typeof cart.total !== 'undefined' ? cart.total : 0;
@@ -43,24 +65,26 @@
 
         cartCount.textContent = itemCount + (itemCount === 1 ? ' item' : ' items');
         cartTotal.textContent = 'Total: ' + UI.money(total);
+        if (cartCountBadge) {
+            cartCountBadge.textContent = String(itemCount);
+        }
     }
 
-    function renderAddresses(addresses) {
-        addressSelect.innerHTML = '<option value="">Select an address</option>';
+    function renderRewards(progress) {
+        var completed = Number(progress && progress.completed_orders || 0);
+        var ordersLeft = Number(progress && progress.orders_left || 0);
+        var cycleTarget = 5;
+        var cycleProgress = completed > 0 && completed % cycleTarget === 0
+            ? cycleTarget
+            : completed % cycleTarget;
+        var progressPercent = Math.min((cycleProgress / cycleTarget) * 100, 100);
 
-        addresses.forEach(function (address) {
-            var option = document.createElement('option');
-            option.value = address.id;
-            option.textContent = address.label + ' - ' + address.house_street + ', ' + address.city;
-            if (Number(address.is_default) === 1) {
-                option.selected = true;
-            }
-            addressSelect.appendChild(option);
-        });
-
-        addressHelp.textContent = addresses.length
-            ? 'Required for Buy Now.'
-            : 'No saved address found. Add an address before using Buy Now.';
+        rewardsRatio.textContent = cycleProgress + '/' + cycleTarget;
+        rewardsNext.textContent = String(progress && progress.next_reward_at || cycleTarget);
+        rewardsProgressBar.style.width = progressPercent + '%';
+        rewardsProgressBar.parentElement.setAttribute('aria-valuenow', String(cycleProgress));
+        rewardsCompletedLabel.textContent = completed + (completed === 1 ? ' completed order' : ' completed orders');
+        rewardsRemainingLabel.textContent = ordersLeft + (ordersLeft === 1 ? ' left' : ' left');
     }
 
     function createProductCard(product) {
@@ -68,32 +92,24 @@
         col.className = 'col-12 col-md-6 col-xl-4';
 
         var imageMarkup = product.image
-            ? '<img src="' + product.image + '" alt="' + product.name + '">'
-            : '<span class="fw-bold text-success">LPG</span>';
+            ? '<img src="' + product.image + '" alt="' + UI.escapeHtml(product.name) + '">'
+            : '<span class="product-fallback">LPG</span>';
 
         col.innerHTML =
-            '<article class="product-card p-3 p-lg-4" data-product-id="' + product.id + '">' +
-                '<div class="product-media mb-3">' + imageMarkup + '</div>' +
-                '<div class="d-flex justify-content-between align-items-start gap-3 mb-2">' +
-                    '<div>' +
-                        '<h2 class="h5 mb-1">' + product.name + '</h2>' +
-                        '<div class="text-secondary small">' + (product.size || 'Standard size') + '</div>' +
+            '<article class="product-card h-100" data-product-id="' + product.id + '">' +
+                '<button type="button" class="product-card-button h-100" data-action="open-modal">' +
+                    '<div class="product-media">' + imageMarkup + '</div>' +
+                    '<div class="product-body">' +
+                        '<div class="d-flex justify-content-between align-items-start gap-3 mb-2">' +
+                            '<div>' +
+                                '<h2 class="h5 mb-1">' + UI.escapeHtml(product.name) + '</h2>' +
+                                '<div class="product-size">' + UI.escapeHtml(product.size || 'Standard size') + '</div>' +
+                            '</div>' +
+                            '<span class="badge text-bg-light border">' + Number(product.stock_quantity || 0) + '</span>' +
+                        '</div>' +
+                        '<div class="product-price">' + UI.money(getDisplayPrice(product)) + '</div>' +
                     '</div>' +
-                    '<span class="badge text-bg-light border">' + Number(product.stock_quantity || 0) + ' in stock</span>' +
-                '</div>' +
-                '<p class="text-secondary mb-3">' + (product.description || 'No product description available.') + '</p>' +
-                '<div class="row g-2 mb-3">' +
-                    '<div class="col-6"><div class="border rounded-3 p-2 h-100"><div class="price-label">With Empty</div><div class="fw-semibold">' + UI.money(product.price_with_return) + '</div></div></div>' +
-                    '<div class="col-6"><div class="border rounded-3 p-2 h-100"><div class="price-label">Without Return</div><div class="fw-semibold">' + UI.money(product.price_without_return) + '</div></div></div>' +
-                '</div>' +
-                '<div class="row g-3 align-items-end mb-3">' +
-                    '<div class="col-5"><label class="form-label small text-secondary mb-1">Quantity</label><input data-role="quantity" type="number" min="1" value="1" class="form-control"></div>' +
-                    '<div class="col-7"><div class="form-check form-switch mt-4"><input data-role="return-empty" class="form-check-input" type="checkbox" id="return-empty-' + product.id + '"><label class="form-check-label small" for="return-empty-' + product.id + '">Returning empty tank</label></div></div>' +
-                '</div>' +
-                '<div class="d-grid gap-2 d-sm-flex">' +
-                    '<button type="button" class="btn btn-outline-secondary flex-fill" data-action="add-to-cart">Add to Cart</button>' +
-                    '<button type="button" class="btn btn-aj flex-fill" data-action="order-now">Buy Now</button>' +
-                '</div>' +
+                '</button>' +
             '</article>';
 
         return col;
@@ -101,6 +117,7 @@
 
     function renderProducts(products) {
         productGrid.innerHTML = '';
+        productMap = {};
 
         if (!products.length) {
             productGrid.classList.add('d-none');
@@ -112,8 +129,23 @@
         productGrid.classList.remove('d-none');
 
         products.forEach(function (product) {
+            productMap[String(product.id)] = product;
             productGrid.appendChild(createProductCard(product));
         });
+    }
+
+    function populateModal(product) {
+        activeProductId = Number(product.id);
+        modalTitle.textContent = product.name || 'Product';
+        modalSize.textContent = product.size || 'Standard size';
+        modalPrice.textContent = UI.money(getDisplayPrice(product));
+        modalStock.textContent = Number(product.stock_quantity || 0) + ' in stock';
+        modalDescription.textContent = product.description || 'No product description available.';
+        modalQuantity.value = '1';
+        modalReturnEmpty.checked = false;
+        modalMedia.innerHTML = product.image
+            ? '<img src="' + product.image + '" alt="' + UI.escapeHtml(product.name) + '">'
+            : '<span class="product-fallback">LPG</span>';
     }
 
     async function loadProducts() {
@@ -141,13 +173,12 @@
         }
     }
 
-    async function loadAddresses() {
+    async function loadRewardsProgress() {
         try {
-            var response = await API.get('addresses');
-            var payload = UI.payloadOf(response);
-            renderAddresses(Array.isArray(payload.addresses) ? payload.addresses : []);
+            var response = await API.get('customer/rewards/progress');
+            renderRewards(UI.payloadOf(response) || {});
         } catch (error) {
-            renderAddresses([]);
+            renderRewards({});
         }
     }
 
@@ -166,42 +197,38 @@
         }
     }
 
-    async function buyNow(productId, quantity, returnEmpty, button) {
-        var addressId = Number(addressSelect.value || 0);
-        if (!addressId) {
-            throw new Error('Select a delivery address before using Buy Now.');
-        }
+    function redirectToCheckout(productId, quantity, returnEmpty) {
+        var params = new URLSearchParams({
+            product_id: String(productId),
+            quantity: String(quantity),
+            return_empty: returnEmpty ? 'true' : 'false'
+        });
 
-        UI.setButtonLoading(button, true, 'Ordering...');
-
-        try {
-            var response = await API.post('orders/buy-now', {
-                product_id: productId,
-                quantity: quantity,
-                return_empty: returnEmpty,
-                address_id: addressId,
-                payment_method: 'COD',
-                time_slot: String(timeSlotSelect.value || 'Morning')
-            });
-            return UI.payloadOf(response);
-        } finally {
-            UI.setButtonLoading(button, false);
-        }
+        window.location.href = '/frontend/pages/customer/checkout.html?' + params.toString();
     }
 
-    productGrid.addEventListener('click', async function (event) {
-        var actionButton = event.target.closest('button[data-action]');
+    productGrid.addEventListener('click', function (event) {
+        var actionButton = event.target.closest('[data-action="open-modal"]');
         if (!actionButton) {
             return;
         }
 
         var card = actionButton.closest('[data-product-id]');
-        var productId = Number(card.getAttribute('data-product-id'));
-        var productName = card.querySelector('h2').textContent;
-        var quantity = Number(card.querySelector('[data-role="quantity"]').value || 1);
-        var returnEmpty = !!card.querySelector('[data-role="return-empty"]').checked;
+        var product = productMap[String(card.getAttribute('data-product-id'))];
+        if (!product) {
+            return;
+        }
 
-        if (!productId || quantity < 1) {
+        populateModal(product);
+        productModal.show();
+    });
+
+    modalAddToCartBtn.addEventListener('click', async function () {
+        var product = productMap[String(activeProductId)];
+        var quantity = Number(modalQuantity.value || 1);
+        var returnEmpty = !!modalReturnEmpty.checked;
+
+        if (!product || quantity < 1) {
             setMessage('danger', 'Please enter a valid quantity.');
             return;
         }
@@ -209,25 +236,34 @@
         setMessage('', '');
 
         try {
-            if (actionButton.getAttribute('data-action') === 'order-now') {
-                var order = await buyNow(productId, quantity, returnEmpty, actionButton);
-                setMessage('success', productName + ' ordered successfully as order #' + order.order_id + '.');
-            } else {
-                await addToCart(productId, quantity, returnEmpty, actionButton);
-                setMessage('success', productName + ' added to cart successfully.');
-            }
+            await addToCart(activeProductId, quantity, returnEmpty, modalAddToCartBtn);
+            productModal.hide();
+            setMessage('success', (product.name || 'Product') + ' added to cart successfully.');
         } catch (error) {
             setMessage('danger', UI.getErrorMessage(error));
         }
     });
 
+    modalBuyNowBtn.addEventListener('click', function () {
+        var product = productMap[String(activeProductId)];
+        var quantity = Number(modalQuantity.value || 1);
+        var returnEmpty = !!modalReturnEmpty.checked;
+
+        if (!product || quantity < 1) {
+            setMessage('danger', 'Please enter a valid quantity.');
+            return;
+        }
+
+        redirectToCheckout(activeProductId, quantity, returnEmpty);
+    });
+
     refreshBtn.addEventListener('click', function () {
         loadProducts();
         loadCartSummary();
-        loadAddresses();
+        loadRewardsProgress();
     });
 
     loadProducts();
     loadCartSummary();
-    loadAddresses();
+    loadRewardsProgress();
 })();

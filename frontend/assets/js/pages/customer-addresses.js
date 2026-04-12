@@ -10,13 +10,19 @@
     var resetAddressBtn = document.getElementById('resetAddressBtn');
     var areaSelect = document.getElementById('addressBarangayId');
     var cityInput = document.getElementById('addressCity');
+    var addressesPagination = document.getElementById('addressesPagination');
     var serviceAreas = [];
+    var addressesPageState = {
+        currentPage: UI.getPageFromQuery('addresses_page', 1),
+        pageSize: 5
+    };
 
     if (!addressesList || !addressForm || !areaSelect || !cityInput) {
         return;
     }
 
     UI.bindLogout('logoutBtn');
+    UI.bindCustomerHeader();
 
     function setMessage(type, text) {
         UI.setAlert(pageMessage, type, text);
@@ -58,10 +64,16 @@
 
         if (!addresses.length) {
             UI.renderEmpty(addressesList, 'No addresses saved', 'Add a delivery address to use checkout and buy-now actions.');
+            UI.renderPagination(addressesPagination, { currentPage: 1, totalPages: 1 }, 'addresses_page');
             return;
         }
 
-        addresses.forEach(function (address) {
+        var pagination = UI.paginate(addresses, addressesPageState.currentPage, addressesPageState.pageSize);
+        addressesPageState.currentPage = pagination.currentPage;
+        UI.setPageQuery('addresses_page', addressesPageState.currentPage);
+        UI.renderPagination(addressesPagination, pagination, 'addresses_page');
+
+        pagination.items.forEach(function (address) {
             var area = findAreaById(address.barangay_id);
             var areaLabel = area ? (area.barangay_name + ', ' + area.city) : ('Barangay ID: ' + address.barangay_id);
             var card = document.createElement('article');
@@ -176,6 +188,18 @@
             UI.setButtonLoading(button, false);
         }
     });
+
+    if (addressesPagination) {
+        addressesPagination.addEventListener('click', function (event) {
+            var button = event.target.closest('button[data-page-target]');
+            if (!button || button.closest('.disabled, .active')) {
+                return;
+            }
+
+            addressesPageState.currentPage = Number(button.getAttribute('data-page-target') || 1);
+            loadAddresses();
+        });
+    }
 
     Promise.all([loadServiceAreas(), loadAddresses()]).catch(function (error) {
         setMessage('danger', UI.getErrorMessage(error));

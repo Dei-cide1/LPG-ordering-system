@@ -1,0 +1,197 @@
+:root {
+    --aj-bg: #f4f7f5;
+    --aj-panel: #ffffff;
+    --aj-text: #1f2a24;
+    --aj-muted: #5b6a61;
+    --aj-primary: #1f7a45;
+    --aj-primary-dark: #145330;
+    --aj-border: #d7e0da;
+    --aj-soft: #edf7f0;
+}
+
+body.customer-shell-page {
+    background:
+        radial-gradient(circle at top right, rgba(31, 122, 69, 0.12), transparent 25%),
+        linear-gradient(180deg, #edf7f0 0%, var(--aj-bg) 100%);
+    color: var(--aj-text);
+    min-height: 100vh;
+}
+
+.customer-shell {
+    max-width: 1280px;
+}
+
+.customer-header,
+.customer-sidebar-card,
+.customer-panel,
+.customer-helper-card {
+    background: var(--aj-panel);
+    border: 1px solid var(--aj-border);
+    border-radius: 1rem;
+    box-shadow: 0 14px 36px rgba(10, 33, 20, 0.06);
+}
+
+.customer-header {
+    padding: 1.1rem 1.25rem;
+}
+
+.customer-brand-mark {
+    width: 2.9rem;
+    height: 2.9rem;
+    border-radius: 0.9rem;
+    background: linear-gradient(145deg, var(--aj-primary), #2f955c);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    color: #fff;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.24);
+}
+
+.customer-brand-subtitle,
+.customer-page-subtitle,
+.customer-muted {
+    color: var(--aj-muted);
+}
+
+.customer-brand-subtitle {
+    font-size: 0.88rem;
+}
+
+.customer-icon-link {
+    width: 2.65rem;
+    height: 2.65rem;
+    border-radius: 999px;
+    border: 1px solid var(--aj-border);
+    background: #fff;
+    color: var(--aj-text);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+    text-decoration: none;
+}
+
+.customer-icon-link:hover,
+.customer-icon-link:focus {
+    color: var(--aj-primary-dark);
+    border-color: #8fc5a4;
+    background: var(--aj-soft);
+}
+
+.customer-user-name {
+    max-width: 12rem;
+    font-weight: 600;
+    color: var(--aj-text);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.customer-icon-badge {
+    position: absolute;
+    top: -0.2rem;
+    right: -0.1rem;
+    min-width: 1.2rem;
+    height: 1.2rem;
+    border-radius: 999px;
+    background: var(--aj-primary);
+    color: #fff;
+    font-size: 0.7rem;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0 0.25rem;
+}
+
+.customer-sidebar-card,
+.customer-helper-card {
+    padding: 1rem;
+}
+
+.customer-nav-kicker,
+.customer-page-kicker {
+    color: var(--aj-muted);
+    font-size: 0.78rem;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    font-weight: 700;
+}
+
+.customer-nav-link {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    padding: 0.85rem 1rem;
+    border-radius: 0.85rem;
+    text-decoration: none;
+    color: var(--aj-text);
+    border: 1px solid transparent;
+}
+
+.customer-nav-link:hover,
+.customer-nav-link:focus {
+    background: var(--aj-soft);
+    color: var(--aj-primary-dark);
+    border-color: #dbe8df;
+}
+
+.customer-nav-link.active {
+    background: linear-gradient(135deg, #e7f5ec, #f4fbf6);
+    border-color: #b9d9c2;
+    color: var(--aj-primary-dark);
+    font-weight: 700;
+}
+
+.customer-nav-link span:last-child {
+    color: var(--aj-muted);
+    font-size: 0.8rem;
+}
+
+.customer-page-heading {
+    margin-bottom: 0.5rem;
+}
+
+.customer-page-subtitle {
+    margin-bottom: 0;
+}
+
+.customer-panel {
+    padding: 1.25rem;
+}
+
+.customer-empty-state {
+    border: 2px dashed var(--aj-border);
+    border-radius: 1rem;
+    background: rgba(255, 255, 255, 0.7);
+    padding: 3rem 1.5rem;
+    text-align: center;
+}
+
+.btn-aj {
+    background-color: var(--aj-primary);
+    border-color: var(--aj-primary);
+    color: #fff;
+}
+
+.btn-aj:hover,
+.btn-aj:focus {
+    background-color: var(--aj-primary-dark);
+    border-color: var(--aj-primary-dark);
+    color: #fff;
+}
+
+.customer-soft-box {
+    border: 1px solid var(--aj-border);
+    border-radius: 1rem;
+    background: var(--aj-soft);
+    padding: 1rem;
+}
+
+@media (min-width: 992px) {
+    .customer-sidebar-stack {
+        position: sticky;
+        top: 1.5rem;
+    }
+}

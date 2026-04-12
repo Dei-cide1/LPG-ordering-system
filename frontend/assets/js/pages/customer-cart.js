@@ -13,6 +13,7 @@
     }
 
     UI.bindLogout('logoutBtn');
+    UI.bindCustomerHeader();
 
     function setMessage(type, text) {
         UI.setAlert(pageMessage, type, text);

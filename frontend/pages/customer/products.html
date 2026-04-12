@@ -6,42 +6,61 @@
     <title>Products | AJ Trading LPG</title>
     <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%231f7a45'/%3E%3Cpath d='M14 6h4v5h-4zM12 13h8v11h-8z' fill='%23fff'/%3E%3C/svg%3E" />
     <link href="/frontend/assets/vendor/bootstrap/bootstrap.min.css" rel="stylesheet" />
+    <link href="/frontend/assets/css/customer-shell.css" rel="stylesheet" />
     <style>
-        :root {
-            --aj-bg: #f4f7f5;
-            --aj-panel: #ffffff;
-            --aj-text: #1f2a24;
-            --aj-muted: #5b6a61;
-            --aj-primary: #1f7a45;
-            --aj-primary-dark: #145330;
-            --aj-border: #d7e0da;
+        .quick-panel,
+        .rewards-panel {
+            background: var(--aj-panel);
+            border: 1px solid var(--aj-border);
+            border-radius: 1rem;
+            box-shadow: 0 14px 36px rgba(10, 33, 20, 0.06);
         }
 
-        body {
-            background: linear-gradient(180deg, #edf7f0 0%, var(--aj-bg) 100%);
-            color: var(--aj-text);
-            min-height: 100vh;
+        .quick-panel {
+            padding: 1.1rem;
         }
 
-        .shell {
-            max-width: 1180px;
+        .rewards-panel {
+            padding: 1.25rem;
         }
 
-        .panel,
+        .progress {
+            height: 0.8rem;
+            background: #e8f0ea;
+        }
+
+        .progress-bar {
+            background: linear-gradient(90deg, var(--aj-primary), #3ea56a);
+        }
+
         .product-card {
             background: var(--aj-panel);
             border: 1px solid var(--aj-border);
             border-radius: 1rem;
-            box-shadow: 0 12px 30px rgba(10, 33, 20, 0.06);
+            box-shadow: 0 14px 36px rgba(10, 33, 20, 0.06);
+            overflow: hidden;
+            cursor: pointer;
+            transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
         }
 
-        .product-card {
-            height: 100%;
+        .product-card:hover,
+        .product-card:focus-within {
+            transform: translateY(-3px);
+            border-color: #b8d7c1;
+            box-shadow: 0 18px 34px rgba(10, 33, 20, 0.1);
         }
 
-        .product-media {
-            height: 180px;
-            border-radius: 0.85rem;
+        .product-card-button {
+            width: 100%;
+            border: 0;
+            padding: 0;
+            text-align: left;
+            background: transparent;
+            color: inherit;
+        }
+
+        .product-media,
+        .modal-product-media {
             background: radial-gradient(circle at top left, #e5f3ea, #d4e9db 45%, #c7dfd1 100%);
             display: flex;
             align-items: center;
@@ -49,30 +68,41 @@
             overflow: hidden;
         }
 
-        .product-media img {
+        .product-media {
+            height: 220px;
+        }
+
+        .modal-product-media {
+            min-height: 280px;
+            border-radius: 1rem;
+        }
+
+        .product-media img,
+        .modal-product-media img {
             width: 100%;
             height: 100%;
             object-fit: cover;
         }
 
-        .price-label {
+        .product-fallback {
+            color: var(--aj-primary);
+            font-weight: 700;
+            font-size: 1.2rem;
+            letter-spacing: 0.08em;
+        }
+
+        .product-body {
+            padding: 1.15rem;
+        }
+
+        .product-size {
             color: var(--aj-muted);
-            font-size: 0.78rem;
-            text-transform: uppercase;
-            letter-spacing: 0.05em;
+            font-size: 0.88rem;
         }
 
-        .btn-aj {
-            background-color: var(--aj-primary);
-            border-color: var(--aj-primary);
-            color: #fff;
-        }
-
-        .btn-aj:hover,
-        .btn-aj:focus {
-            background-color: var(--aj-primary-dark);
-            border-color: var(--aj-primary-dark);
-            color: #fff;
+        .product-price {
+            font-size: 1.1rem;
+            font-weight: 700;
         }
 
         .empty-state {
@@ -84,73 +114,182 @@
         }
     </style>
 </head>
-<body data-page="customer-products">
-    <main class="container py-4 py-lg-5 shell">
-        <section class="panel p-4 mb-4">
-            <div class="d-flex flex-column flex-lg-row justify-content-between align-items-lg-center gap-3">
-                <div>
-                    <p class="small text-uppercase text-secondary fw-semibold mb-2">Customer</p>
-                    <h1 class="h3 mb-2">Products</h1>
-                    <p class="text-secondary mb-0">Fetch available products, render cards, add items to cart, or create a direct order.</p>
+<body data-page="customer-products" class="customer-shell-page">
+    <main class="container py-4 py-lg-5 customer-shell">
+        <header class="customer-header mb-4">
+            <div class="d-flex flex-column flex-lg-row align-items-lg-center justify-content-between gap-3">
+                <div class="d-flex align-items-center gap-3">
+                    <div class="customer-brand-mark" aria-hidden="true">
+                        <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
+                            <path d="M9 3h6v4H9zM7 9h10v11H7z" fill="currentColor"/>
+                        </svg>
+                    </div>
+                    <div>
+                        <div class="fw-bold fs-5">AJ Tradings</div>
+                        <div class="customer-brand-subtitle">Customer ordering and LPG refill catalog</div>
+                    </div>
                 </div>
-                <div class="text-lg-end">
-                    <div class="small text-secondary">Cart Summary</div>
-                    <div id="cartCount" class="fs-4 fw-bold">0 items</div>
-                    <div id="cartTotal" class="text-secondary">Total: PHP 0.00</div>
-                    <button id="logoutBtn" type="button" class="btn btn-outline-dark btn-sm mt-3">Logout</button>
-                </div>
-            </div>
-        </section>
-
-        <nav class="panel p-3 mb-4">
-            <div class="d-flex flex-wrap gap-2">
-                <a href="/frontend/pages/customer/products.html" class="btn btn-success btn-sm">Products</a>
-                <a href="/frontend/pages/customer/cart.html" class="btn btn-outline-success btn-sm">Cart</a>
-                <a href="/frontend/pages/customer/checkout.html" class="btn btn-outline-success btn-sm">Checkout</a>
-                <a href="/frontend/pages/customer/orders.html" class="btn btn-outline-success btn-sm">Orders</a>
-                <a href="/frontend/pages/customer/rewards.html" class="btn btn-outline-success btn-sm">Rewards</a>
-                <a href="/frontend/pages/customer/addresses.html" class="btn btn-outline-success btn-sm">Addresses</a>
-                <a href="/profile.html" class="btn btn-outline-success btn-sm">Profile</a>
-            </div>
-        </nav>
-
-        <div id="pageMessage" class="alert d-none" role="alert"></div>
-
-        <section class="panel p-4 mb-4">
-            <div class="row g-3 align-items-end">
-                <div class="col-12 col-lg-6">
-                    <label for="addressSelect" class="form-label fw-semibold">Delivery Address</label>
-                    <select id="addressSelect" class="form-select">
-                        <option value="">Select an address</option>
-                    </select>
-                    <div id="addressHelp" class="form-text">Required for Order Now.</div>
-                </div>
-                <div class="col-12 col-md-6 col-lg-3">
-                    <label for="timeSlotSelect" class="form-label fw-semibold">Time Slot</label>
-                    <select id="timeSlotSelect" class="form-select">
-                        <option value="Morning">Morning</option>
-                        <option value="Afternoon">Afternoon</option>
-                        <option value="Evening">Evening</option>
-                    </select>
-                </div>
-                <div class="col-12 col-md-6 col-lg-3 d-grid">
-                    <button id="refreshBtn" type="button" class="btn btn-outline-secondary">Refresh Products</button>
+                <div class="d-flex align-items-center gap-2">
+                    <a href="/frontend/pages/customer/cart.html" class="customer-icon-link" aria-label="Cart">
+                        <span id="cartCountBadge" class="customer-icon-badge">0</span>
+                        <svg width="18" height="18" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+                            <path d="M0 1.5A.5.5 0 0 1 .5 1H2a.5.5 0 0 1 .49.402L2.89 3H14.5a.5.5 0 0 1 .49.598l-1.5 7A.5.5 0 0 1 13 11H4a.5.5 0 0 1-.49-.402L1.61 2H.5A.5.5 0 0 1 0 1.5ZM5 12a1 1 0 1 0 0 2 1 1 0 0 0 0-2Zm6 0a1 1 0 1 0 0 2 1 1 0 0 0 0-2Z"/>
+                        </svg>
+                    </a>
+                    <a href="/profile.html" class="customer-icon-link" aria-label="Profile">
+                        <svg width="18" height="18" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+                            <path d="M8 8a3 3 0 1 0 0-6 3 3 0 0 0 0 6Zm-5 6a5 5 0 0 1 10 0H3Z"/>
+                        </svg>
+                    </a>
+                    <span id="customerHeaderName" class="customer-user-name">Customer</span>
+                    <button id="logoutBtn" type="button" class="btn btn-outline-dark btn-sm">Logout</button>
                 </div>
             </div>
-        </section>
+        </header>
 
-        <section id="loadingState" class="text-center py-5">
-            <div class="spinner-border text-success" role="status" aria-hidden="true"></div>
-            <p class="mt-3 text-secondary mb-0">Loading products...</p>
-        </section>
+        <div class="row g-4">
+            <aside class="col-12 col-lg-3 col-xl-2">
+                <div class="customer-sidebar-stack d-flex flex-column gap-4">
+                    <nav class="customer-sidebar-card">
+                        <div class="customer-nav-kicker mb-3">Customer Nav</div>
+                        <div class="d-grid gap-2">
+                            <a href="/frontend/pages/customer/products.html" class="customer-nav-link active">
+                                <span>Products</span>
+                                <span>Browse</span>
+                            </a>
+                            <a href="/frontend/pages/customer/cart.html" class="customer-nav-link">
+                                <span>Cart</span>
+                                <span>Review</span>
+                            </a>
+                            <a href="/frontend/pages/customer/checkout.html" class="customer-nav-link">
+                                <span>Checkout</span>
+                                <span>Confirm</span>
+                            </a>
+                            <a href="/frontend/pages/customer/orders.html" class="customer-nav-link">
+                                <span>Orders</span>
+                                <span>Track</span>
+                            </a>
+                            <a href="/frontend/pages/customer/rewards.html" class="customer-nav-link">
+                                <span>Rewards</span>
+                                <span>Earn</span>
+                            </a>
+                            <a href="/frontend/pages/customer/addresses.html" class="customer-nav-link">
+                                <span>Addresses</span>
+                                <span>Manage</span>
+                            </a>
+                            <a href="/profile.html" class="customer-nav-link">
+                                <span>Profile</span>
+                                <span>Account</span>
+                            </a>
+                        </div>
+                    </nav>
 
-        <section id="emptyState" class="empty-state d-none">
-            <h2 class="h5 mb-2">No products found</h2>
-            <p class="text-secondary mb-0">The API returned an empty products list.</p>
-        </section>
+                    <section class="quick-panel">
+                        <div class="customer-page-kicker mb-2">Cart Snapshot</div>
+                        <div id="cartCount" class="fs-3 fw-bold">0 items</div>
+                        <div id="cartTotal" class="customer-muted">Total: PHP 0.00</div>
+                        <hr class="my-3">
+                        <div class="customer-page-kicker mb-2">Catalog Tools</div>
+                        <button id="refreshBtn" type="button" class="btn btn-outline-secondary w-100">Refresh Products</button>
+                        <div class="small customer-muted mt-2">Use a product card to open details and start add-to-cart or buy-now actions.</div>
+                    </section>
+                </div>
+            </aside>
 
-        <section id="productGrid" class="row g-4 d-none"></section>
+            <section class="col-12 col-lg-9 col-xl-10">
+                <div id="pageMessage" class="alert d-none" role="alert"></div>
+
+                <section class="rewards-panel mb-4">
+                    <div class="row g-3 align-items-center">
+                        <div class="col-12 col-md-7">
+                            <div class="customer-page-kicker mb-2">Customer Rewards</div>
+                            <h1 class="h3 customer-page-heading">Products</h1>
+                            <p class="customer-page-subtitle mb-3">Browse available LPG products and open any card to view details, adjust quantity, and continue with cart or checkout.</p>
+                            <div class="d-flex flex-wrap align-items-center gap-3">
+                                <div class="fw-semibold">Rewards: <span id="rewardsRatio">0/5</span></div>
+                                <div class="small customer-muted">Next reward at <span id="rewardsNext">5</span> completed orders</div>
+                            </div>
+                        </div>
+                        <div class="col-12 col-md-5">
+                            <div class="small customer-muted mb-2">Progress to next reward</div>
+                            <div class="progress mb-2" role="progressbar" aria-valuemin="0" aria-valuemax="5" aria-valuenow="0">
+                                <div id="rewardsProgressBar" class="progress-bar" style="width: 0%"></div>
+                            </div>
+                            <div class="d-flex justify-content-between small customer-muted">
+                                <span id="rewardsCompletedLabel">0 completed</span>
+                                <span id="rewardsRemainingLabel">5 left</span>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <section id="loadingState" class="text-center py-5">
+                    <div class="spinner-border text-success" role="status" aria-hidden="true"></div>
+                    <p class="mt-3 customer-muted mb-0">Loading products...</p>
+                </section>
+
+                <section id="emptyState" class="empty-state d-none">
+                    <h2 class="h5 mb-2">No products found</h2>
+                    <p class="customer-muted mb-0">The API returned an empty products list.</p>
+                </section>
+
+                <section id="productGrid" class="row g-4 d-none"></section>
+            </section>
+        </div>
     </main>
+
+    <div class="modal fade" id="productModal" tabindex="-1" aria-labelledby="productModalTitle" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered modal-xl">
+            <div class="modal-content border-0 shadow-lg">
+                <div class="modal-header border-0 pb-0">
+                    <div>
+                        <div class="customer-page-kicker mb-2">Product Details</div>
+                        <h2 id="productModalTitle" class="modal-title h3 mb-0">Product</h2>
+                    </div>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body pt-3">
+                    <div class="row g-4 align-items-start">
+                        <div class="col-12 col-lg-6">
+                            <div id="productModalMedia" class="modal-product-media">
+                                <span class="product-fallback">LPG</span>
+                            </div>
+                        </div>
+                        <div class="col-12 col-lg-6">
+                            <div class="d-flex justify-content-between align-items-start gap-3 mb-2">
+                                <div>
+                                    <div id="productModalSize" class="customer-muted mb-2">Standard size</div>
+                                    <div id="productModalPrice" class="product-price mb-2">PHP 0.00</div>
+                                </div>
+                                <span id="productModalStock" class="badge text-bg-light border">0 in stock</span>
+                            </div>
+                            <p id="productModalDescription" class="customer-muted mb-4">No product description available.</p>
+
+                            <div class="row g-3 mb-4">
+                                <div class="col-sm-4">
+                                    <label for="modalQuantity" class="form-label fw-semibold">Quantity</label>
+                                    <input id="modalQuantity" data-role="quantity" type="number" min="1" value="1" class="form-control">
+                                </div>
+                                <div class="col-sm-8">
+                                    <label class="form-label fw-semibold d-block">Tank Return</label>
+                                    <div class="form-check form-switch mt-2">
+                                        <input id="modalReturnEmpty" data-role="return-empty" class="form-check-input" type="checkbox">
+                                        <label class="form-check-label" for="modalReturnEmpty">Returning empty tank</label>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="d-grid gap-2 d-sm-flex">
+                                <button id="modalAddToCartBtn" type="button" class="btn btn-outline-secondary flex-fill" data-action="add-to-cart">Add to Cart</button>
+                                <button id="modalBuyNowBtn" type="button" class="btn btn-aj flex-fill" data-action="buy-now-redirect">Buy Now</button>
+                            </div>
+                            <div class="small customer-muted mt-3">Buy Now opens checkout with this item preloaded as a single-item order.</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
 
     <script src="/frontend/assets/js/config.js"></script>
     <script src="/frontend/assets/js/api.js"></script>

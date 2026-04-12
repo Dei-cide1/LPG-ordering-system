@@ -166,6 +166,96 @@
         });
     }
 
+    function bindCustomerHeader() {
+        var nameNode = document.getElementById('customerHeaderName');
+        if (!nameNode || !global.Auth || typeof global.Auth.getUser !== 'function') {
+            return;
+        }
+
+        var user = global.Auth.getUser() || {};
+        var displayName = user.name || user.email || roleLabel(user.role || 'Customer') || 'Customer';
+        nameNode.textContent = presentationText(displayName);
+    }
+
+    function getPageFromQuery(key, fallback) {
+        var pageFallback = Number(fallback || 1);
+        try {
+            var params = new URLSearchParams(global.location.search);
+            var page = Number(params.get(key) || pageFallback);
+            return page > 0 ? page : pageFallback;
+        } catch (error) {
+            return pageFallback;
+        }
+    }
+
+    function setPageQuery(key, value) {
+        try {
+            var url = new URL(global.location.href);
+            if (Number(value) > 1) {
+                url.searchParams.set(key, String(value));
+            } else {
+                url.searchParams.delete(key);
+            }
+            global.history.replaceState({}, '', url.toString());
+        } catch (error) {
+            // Ignore history update failures.
+        }
+    }
+
+    function paginate(items, currentPage, pageSize) {
+        var source = Array.isArray(items) ? items.slice() : [];
+        var size = Math.max(Number(pageSize || 1), 1);
+        var totalPages = Math.max(Math.ceil(source.length / size), 1);
+        var page = Math.min(Math.max(Number(currentPage || 1), 1), totalPages);
+        var start = (page - 1) * size;
+
+        return {
+            items: source.slice(start, start + size),
+            currentPage: page,
+            totalPages: totalPages,
+            totalItems: source.length,
+            pageSize: size
+        };
+    }
+
+    function renderPagination(container, state, pageKey) {
+        if (!container) {
+            return;
+        }
+
+        var currentPage = Number(state && state.currentPage || 1);
+        var totalPages = Number(state && state.totalPages || 1);
+
+        if (totalPages <= 1) {
+            container.innerHTML = '';
+            container.classList.add('d-none');
+            return;
+        }
+
+        var pages = [];
+        for (var page = 1; page <= totalPages; page += 1) {
+            pages.push(page);
+        }
+
+        container.classList.remove('d-none');
+        container.innerHTML =
+            '<nav aria-label="Pagination">' +
+                '<ul class="pagination pagination-sm flex-wrap mb-0">' +
+                    '<li class="page-item' + (currentPage === 1 ? ' disabled' : '') + '">' +
+                        '<button class="page-link" type="button" data-page-key="' + escapeHtml(pageKey || 'page') + '" data-page-target="' + (currentPage - 1) + '">Previous</button>' +
+                    '</li>' +
+                    pages.map(function (pageNumber) {
+                        return '<li class="page-item' + (pageNumber === currentPage ? ' active' : '') + '">' +
+                            '<button class="page-link" type="button" data-page-key="' + escapeHtml(pageKey || 'page') + '" data-page-target="' + pageNumber + '">' + pageNumber + '</button>' +
+                        '</li>';
+                    }).join('') +
+                    '<li class="page-item' + (currentPage === totalPages ? ' disabled' : '') + '">' +
+                        '<button class="page-link" type="button" data-page-key="' + escapeHtml(pageKey || 'page') + '" data-page-target="' + (currentPage + 1) + '">Next</button>' +
+                    '</li>' +
+                '</ul>' +
+            '</nav>';
+    }
+
     function loadAddresses(selectId, includePlaceholder) {
         var select = document.getElementById(selectId);
         if (!select) {
@@ -231,6 +321,11 @@
         getErrorMessage: getErrorMessage,
         renderEmpty: renderEmpty,
         bindLogout: bindLogout,
+        bindCustomerHeader: bindCustomerHeader,
+        getPageFromQuery: getPageFromQuery,
+        setPageQuery: setPageQuery,
+        paginate: paginate,
+        renderPagination: renderPagination,
         loadAddresses: loadAddresses,
         loadServiceAreas: loadServiceAreas
     };

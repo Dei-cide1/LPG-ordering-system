@@ -5,75 +5,124 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Orders | AJ Trading LPG</title>
     <link href="/frontend/assets/vendor/bootstrap/bootstrap.min.css" rel="stylesheet" />
+    <link href="/frontend/assets/css/customer-shell.css" rel="stylesheet" />
 </head>
-<body data-page="customer-orders" class="bg-light">
-    <main class="container py-4 py-lg-5">
-        <section class="card border-0 shadow-sm mb-4">
-            <div class="card-body d-flex flex-column flex-lg-row justify-content-between align-items-lg-center gap-3">
-                <div>
-                    <p class="small text-uppercase text-secondary fw-semibold mb-2">Customer</p>
-                    <h1 class="h3 mb-2">Orders</h1>
-                    <p class="text-secondary mb-0">Review order history, inspect details, cancel eligible orders, and reorder delivered items.</p>
+<body data-page="customer-orders" class="customer-shell-page">
+    <main class="container py-4 py-lg-5 customer-shell">
+        <header class="customer-header mb-4">
+            <div class="d-flex flex-column flex-lg-row align-items-lg-center justify-content-between gap-3">
+                <div class="d-flex align-items-center gap-3">
+                    <div class="customer-brand-mark" aria-hidden="true">
+                        <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
+                            <path d="M9 3h6v4H9zM7 9h10v11H7z" fill="currentColor"/>
+                        </svg>
+                    </div>
+                    <div>
+                        <div class="fw-bold fs-5">AJ Tradings</div>
+                        <div class="customer-brand-subtitle">Customer ordering and LPG refill catalog</div>
+                    </div>
                 </div>
-                <div class="d-flex gap-2">
+                <div class="d-flex align-items-center gap-2">
+                    <a href="/frontend/pages/customer/cart.html" class="customer-icon-link" aria-label="Cart">
+                        <svg width="18" height="18" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+                            <path d="M0 1.5A.5.5 0 0 1 .5 1H2a.5.5 0 0 1 .49.402L2.89 3H14.5a.5.5 0 0 1 .49.598l-1.5 7A.5.5 0 0 1 13 11H4a.5.5 0 0 1-.49-.402L1.61 2H.5A.5.5 0 0 1 0 1.5ZM5 12a1 1 0 1 0 0 2 1 1 0 0 0 0-2Zm6 0a1 1 0 1 0 0 2 1 1 0 0 0 0-2Z"/>
+                        </svg>
+                    </a>
+                    <a href="/profile.html" class="customer-icon-link" aria-label="Profile">
+                        <svg width="18" height="18" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+                            <path d="M8 8a3 3 0 1 0 0-6 3 3 0 0 0 0 6Zm-5 6a5 5 0 0 1 10 0H3Z"/>
+                        </svg>
+                    </a>
+                    <span id="customerHeaderName" class="customer-user-name">Customer</span>
                     <button id="logoutBtn" type="button" class="btn btn-outline-dark btn-sm">Logout</button>
                 </div>
             </div>
-        </section>
-
-        <nav class="card border-0 shadow-sm mb-4">
-            <div class="card-body d-flex flex-wrap gap-2">
-                <a href="/frontend/pages/customer/products.html" class="btn btn-outline-success btn-sm">Products</a>
-                <a href="/frontend/pages/customer/cart.html" class="btn btn-outline-success btn-sm">Cart</a>
-                <a href="/frontend/pages/customer/checkout.html" class="btn btn-outline-success btn-sm">Checkout</a>
-                <a href="/frontend/pages/customer/orders.html" class="btn btn-success btn-sm">Orders</a>
-                <a href="/frontend/pages/customer/rewards.html" class="btn btn-outline-success btn-sm">Rewards</a>
-                <a href="/frontend/pages/customer/addresses.html" class="btn btn-outline-success btn-sm">Addresses</a>
-                <a href="/profile.html" class="btn btn-outline-success btn-sm">Profile</a>
-            </div>
-        </nav>
-
-        <div id="pageMessage" class="alert d-none" role="alert"></div>
-
-        <section class="card border-0 shadow-sm mb-4">
-            <div class="card-body">
-                <div class="row g-3 align-items-end">
-                    <div class="col-12 col-lg-5">
-                        <label for="reorderAddress" class="form-label fw-semibold">Reorder Address</label>
-                        <select id="reorderAddress" class="form-select">
-                            <option value="">Use original address</option>
-                        </select>
-                    </div>
-                    <div class="col-12 col-lg-3">
-                        <label for="reorderTimeSlot" class="form-label fw-semibold">Reorder Time Slot</label>
-                        <select id="reorderTimeSlot" class="form-select">
-                            <option value="Morning">Morning</option>
-                            <option value="Afternoon">Afternoon</option>
-                            <option value="Evening">Evening</option>
-                        </select>
-                    </div>
-                    <div class="col-12 col-lg-4 text-secondary small">
-                        Reorder uses the selected time slot and optional replacement address.
-                    </div>
-                </div>
-            </div>
-        </section>
+        </header>
 
         <div class="row g-4">
-            <div class="col-12 col-xl-5">
-                <section class="card border-0 shadow-sm h-100">
-                    <div class="card-body">
-                        <div id="ordersList"></div>
+            <aside class="col-12 col-lg-3 col-xl-2">
+                <div class="customer-sidebar-stack d-flex flex-column gap-4">
+                    <nav class="customer-sidebar-card">
+                        <div class="customer-nav-kicker mb-3">Customer Nav</div>
+                        <div class="d-grid gap-2">
+                            <a href="/frontend/pages/customer/products.html" class="customer-nav-link">
+                                <span>Products</span>
+                                <span>Browse</span>
+                            </a>
+                            <a href="/frontend/pages/customer/cart.html" class="customer-nav-link">
+                                <span>Cart</span>
+                                <span>Review</span>
+                            </a>
+                            <a href="/frontend/pages/customer/checkout.html" class="customer-nav-link">
+                                <span>Checkout</span>
+                                <span>Confirm</span>
+                            </a>
+                            <a href="/frontend/pages/customer/orders.html" class="customer-nav-link active">
+                                <span>Orders</span>
+                                <span>Track</span>
+                            </a>
+                            <a href="/frontend/pages/customer/rewards.html" class="customer-nav-link">
+                                <span>Rewards</span>
+                                <span>Earn</span>
+                            </a>
+                            <a href="/frontend/pages/customer/addresses.html" class="customer-nav-link">
+                                <span>Addresses</span>
+                                <span>Manage</span>
+                            </a>
+                            <a href="/profile.html" class="customer-nav-link">
+                                <span>Profile</span>
+                                <span>Account</span>
+                            </a>
+                        </div>
+                    </nav>
+
+                    <section class="customer-helper-card">
+                        <div class="customer-page-kicker mb-2">Customer Orders</div>
+                        <h1 class="h4 customer-page-heading">Orders</h1>
+                        <p class="customer-page-subtitle">Review order history, inspect details, cancel eligible orders, and reorder delivered items.</p>
+                    </section>
+                </div>
+            </aside>
+
+            <section class="col-12 col-lg-9 col-xl-10">
+                <div id="pageMessage" class="alert d-none" role="alert"></div>
+
+                <section class="customer-panel mb-4">
+                    <div class="row g-3 align-items-end">
+                        <div class="col-12 col-lg-5">
+                            <label for="reorderAddress" class="form-label fw-semibold">Reorder Address</label>
+                            <select id="reorderAddress" class="form-select">
+                                <option value="">Use original address</option>
+                            </select>
+                        </div>
+                        <div class="col-12 col-lg-3">
+                            <label for="reorderTimeSlot" class="form-label fw-semibold">Reorder Time Slot</label>
+                            <select id="reorderTimeSlot" class="form-select">
+                                <option value="Morning">Morning</option>
+                                <option value="Afternoon">Afternoon</option>
+                                <option value="Evening">Evening</option>
+                            </select>
+                        </div>
+                        <div class="col-12 col-lg-4 small customer-muted">
+                            Reorder uses the selected time slot and optional replacement address.
+                        </div>
                     </div>
                 </section>
-            </div>
-            <div class="col-12 col-xl-7">
-                <section class="card border-0 shadow-sm h-100">
-                    <div class="card-body">
-                        <div id="orderDetailPanel"></div>
+
+                <div class="row g-4">
+                    <div class="col-12 col-xl-5">
+                        <section class="customer-panel h-100">
+                            <div id="ordersList"></div>
+                            <div id="ordersPagination" class="d-none pt-2"></div>
+                        </section>
                     </div>
-                </section>
-            </div>
+                    <div class="col-12 col-xl-7">
+                        <section class="customer-panel h-100">
+                            <div id="orderDetailPanel"></div>
+                        </section>
+                    </div>
+                </div>
+            </section>
         </div>
     </main>
 
