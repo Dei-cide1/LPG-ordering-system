@@ -6,10 +6,12 @@
     var pageMessage = document.getElementById('pageMessage');
     var addRiderForm = document.getElementById('addRiderForm');
     var ridersPanel = document.getElementById('ridersPanel');
+    var customersPanel = document.getElementById('customersPanel');
     var createRiderBtn = document.getElementById('createRiderBtn');
     var refreshRidersBtn = document.getElementById('refreshRidersBtn');
+    var refreshCustomersBtn = document.getElementById('refreshCustomersBtn');
 
-    if (!addRiderForm || !ridersPanel) {
+    if (!addRiderForm || !ridersPanel || !customersPanel) {
         return;
     }
 
@@ -66,6 +68,36 @@
             '</table></div>';
     }
 
+    function renderCustomers(customers) {
+        if (!customers.length) {
+            UI.renderEmpty(customersPanel, 'No customers found', 'Registered customer accounts will appear here.');
+            return;
+        }
+
+        customersPanel.innerHTML =
+            '<div class="table-responsive"><table class="table align-middle table-sm">' +
+                '<thead><tr><th>Customer</th><th>Contact</th><th>Status</th><th class="text-end">Actions</th></tr></thead>' +
+                '<tbody>' +
+                customers.map(function (customer) {
+                    var nextStatus = customer.status === 'active' ? 'inactive' : 'active';
+
+                    return '' +
+                        '<tr data-customer-id="' + customer.id + '">' +
+                            '<td>' +
+                                '<div class="fw-semibold">' + UI.escapeHtml(customer.name || 'Unknown customer') + '</div>' +
+                                '<div class="small text-secondary">' + UI.escapeHtml(customer.email || 'No email') + '</div>' +
+                            '</td>' +
+                            '<td>' + UI.escapeHtml(customer.contact_number || 'Not set') + '</td>' +
+                            '<td>' + UI.statusBadge(customer.status || 'inactive') + '</td>' +
+                            '<td class="text-end">' +
+                                '<button type="button" class="btn btn-outline-secondary btn-sm" data-action="customer-status" data-status="' + nextStatus + '">Set ' + nextStatus + '</button>' +
+                            '</td>' +
+                        '</tr>';
+                }).join('') +
+                '</tbody>' +
+            '</table></div>';
+    }
+
     async function loadRiders() {
         try {
             var responses = await Promise.all([
@@ -76,6 +108,16 @@
             var users = UI.payloadOf(responses[0]).users || [];
             var staff = UI.payloadOf(responses[1]).staff || [];
             renderRiders(mergeRiders(users, staff));
+        } catch (error) {
+            setMessage('danger', UI.getErrorMessage(error));
+        }
+    }
+
+    async function loadCustomers() {
+        try {
+            var response = await API.get('admin/users?role=customer');
+            var customers = UI.payloadOf(response).users || [];
+            renderCustomers(customers);
         } catch (error) {
             setMessage('danger', UI.getErrorMessage(error));
         }
@@ -131,35 +173,58 @@
         }
     });
 
+    refreshCustomersBtn.addEventListener('click', async function () {
+        setMessage('', '');
+        UI.setButtonLoading(refreshCustomersBtn, true, 'Refreshing...');
+
+        try {
+            await loadCustomers();
+        } finally {
+            UI.setButtonLoading(refreshCustomersBtn, false);
+        }
+    });
+
     document.body.addEventListener('click', async function (event) {
         var button = event.target.closest('button[data-action]');
         if (!button) {
             return;
         }
 
-        var row = button.closest('[data-rider-id]');
-        var riderId = Number(row.getAttribute('data-rider-id'));
         var action = button.getAttribute('data-action');
 
         setMessage('', '');
         UI.setButtonLoading(button, true, 'Saving...');
 
         try {
-            if (action === 'status') {
+            if (action === 'customer-status') {
+                var customerRow = button.closest('[data-customer-id]');
+                var customerId = Number(customerRow.getAttribute('data-customer-id'));
                 await API.patch('admin/users', {
-                    user_id: riderId,
+                    user_id: customerId,
                     status: button.getAttribute('data-status')
                 });
-                setMessage('success', 'Rider status updated successfully.');
+                setMessage('success', 'Customer status updated successfully.');
+                await loadCustomers();
             } else {
-                await API.patch('admin/staff', {
-                    staff_id: riderId,
-                    availability: button.getAttribute('data-availability')
-                });
-                setMessage('success', 'Rider availability updated successfully.');
-            }
+                var row = button.closest('[data-rider-id]');
+                var riderId = Number(row.getAttribute('data-rider-id'));
 
-            await loadRiders();
+                if (action === 'status') {
+                    await API.patch('admin/users', {
+                        user_id: riderId,
+                        status: button.getAttribute('data-status')
+                    });
+                    setMessage('success', 'Rider status updated successfully.');
+                } else {
+                    await API.patch('admin/staff', {
+                        staff_id: riderId,
+                        availability: button.getAttribute('data-availability')
+                    });
+                    setMessage('success', 'Rider availability updated successfully.');
+                }
+
+                await loadRiders();
+            }
         } catch (error) {
             setMessage('danger', UI.getErrorMessage(error));
         } finally {
@@ -168,4 +233,5 @@
     });
 
     loadRiders();
+    loadCustomers();
 })();
