@@ -29,14 +29,14 @@
             '<div class="table-responsive"><table class="table table-sm align-middle"><thead><tr><th>ID</th><th>Name</th><th>Role</th><th>Status</th><th></th></tr></thead><tbody>' +
             users.map(function (user) {
                 var nextStatus = user.status === 'active' ? 'inactive' : 'active';
-                return '<tr data-user-id="' + user.id + '"><td>' + user.id + '</td><td>' + UI.escapeHtml(user.name) + '</td><td>' + UI.escapeHtml(user.role) + '</td><td>' + UI.statusBadge(user.status) + '</td><td><button type="button" class="btn btn-outline-secondary btn-sm" data-action="user-status" data-status="' + nextStatus + '">Set ' + nextStatus + '</button></td></tr>';
+                return '<tr data-user-id="' + user.id + '"><td>' + user.id + '</td><td>' + UI.escapeHtml(user.name) + '</td><td>' + UI.escapeHtml(UI.roleLabel(user.role)) + '</td><td>' + UI.statusBadge(user.status) + '</td><td><button type="button" class="btn btn-outline-secondary btn-sm" data-action="user-status" data-status="' + nextStatus + '">Set ' + nextStatus + '</button></td></tr>';
             }).join('') +
             '</tbody></table></div>';
     }
 
     function renderStaff(staff) {
         if (!staff.length) {
-            UI.renderEmpty(staffPanel, 'No staff', 'Staff records will appear here.');
+            UI.renderEmpty(staffPanel, 'No riders', 'Rider records will appear here.');
             return;
         }
 
@@ -56,7 +56,7 @@
         }
 
         deliveriesPanel.innerHTML =
-            '<div class="table-responsive"><table class="table table-sm align-middle"><thead><tr><th>Order</th><th>Staff</th><th>Status</th><th>Assigned</th><th>Delivered</th></tr></thead><tbody>' +
+            '<div class="table-responsive"><table class="table table-sm align-middle"><thead><tr><th>Order</th><th>Assigned Rider</th><th>Status</th><th>Assigned</th><th>Delivered</th></tr></thead><tbody>' +
             deliveries.map(function (delivery) {
                 return '<tr><td>#' + UI.escapeHtml(delivery.order_id) + '</td><td>' + UI.escapeHtml(delivery.staff_name || delivery.staff_id) + '</td><td>' + UI.statusBadge(delivery.order_status) + '</td><td>' + UI.dateTime(delivery.assigned_at) + '</td><td>' + UI.dateTime(delivery.delivered_at) + '</td></tr>';
             }).join('') +
@@ -113,7 +113,7 @@
                     staff_id: Number(staffRow.getAttribute('data-staff-id')),
                     availability: button.getAttribute('data-availability')
                 });
-                setMessage('success', 'Staff availability updated successfully.');
+                setMessage('success', 'Rider availability updated successfully.');
             }
 
             await loadPage();

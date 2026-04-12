@@ -70,6 +70,22 @@
             .replace(/'/g, '&#39;');
     }
 
+    function roleLabel(role) {
+        var normalized = String(role == null ? '' : role).trim();
+
+        if (normalized === 'staff' || normalized === 'Staff') {
+            return 'Rider';
+        }
+
+        return normalized;
+    }
+
+    function presentationText(text) {
+        return String(text == null ? '' : text)
+            .replace(/\bStaff\b/g, 'Rider')
+            .replace(/\bstaff\b/g, 'rider');
+    }
+
     function statusBadge(status) {
         var map = {
             Pending: 'text-bg-warning text-dark',
@@ -125,10 +141,10 @@
         }
 
         if (error.errors && Array.isArray(error.errors.missing) && error.errors.missing.length) {
-            return (error.message || 'Validation failed.') + ' Missing: ' + error.errors.missing.join(', ');
+            return presentationText((error.message || 'Validation failed.') + ' Missing: ' + error.errors.missing.join(', '));
         }
 
-        return error.message || 'Request failed.';
+        return presentationText(error.message || 'Request failed.');
     }
 
     function renderEmpty(container, title, text) {
@@ -206,6 +222,8 @@
         setAlert: setAlert,
         setButtonLoading: setButtonLoading,
         escapeHtml: escapeHtml,
+        roleLabel: roleLabel,
+        presentationText: presentationText,
         statusBadge: statusBadge,
         orderTimeline: orderTimeline,
         canCancelOrder: canCancelOrder,

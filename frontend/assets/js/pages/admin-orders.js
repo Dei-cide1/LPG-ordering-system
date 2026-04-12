@@ -43,7 +43,7 @@
         }
 
         orders.forEach(function (order) {
-            var options = '<option value="">Select staff</option>' + staffCache.map(function (member) {
+            var options = '<option value="">Select rider</option>' + staffCache.map(function (member) {
                 return '<option value="' + member.id + '">' + UI.escapeHtml(member.name) + ' (' + UI.escapeHtml(member.availability) + ')</option>';
             }).join('');
 
@@ -60,7 +60,7 @@
                         '<div class="fw-semibold">Total: ' + UI.money(order.total_amount) + '</div>' +
                     '</div>' +
                     '<div class="row g-2 align-items-end" style="min-width:320px">' +
-                        '<div class="col-12"><label class="form-label small">Assign staff</label><select data-role="staff" class="form-select form-select-sm">' + options + '</select></div>' +
+                        '<div class="col-12"><label class="form-label small">Assign rider</label><select data-role="staff" class="form-select form-select-sm">' + options + '</select></div>' +
                         '<div class="col-12"><input data-role="notes" type="text" class="form-control form-control-sm" placeholder="Assignment notes"></div>' +
                         '<div class="col-12 d-grid"><button type="button" class="btn btn-primary btn-sm" data-action="assign" ' + (order.status === 'Pending' ? '' : 'disabled') + '>Assign Order</button></div>' +
                     '</div>' +
@@ -99,7 +99,7 @@
 
         try {
             if (!staffId) {
-                throw new Error('Select a staff member first.');
+                throw new Error('Select a rider first.');
             }
 
             await API.post('admin/assign-order', {

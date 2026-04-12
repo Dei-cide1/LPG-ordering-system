@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Staff Dashboard | AJ Trading LPG</title>
+    <title>Rider Dashboard | AJ Trading LPG</title>
     <link href="/frontend/assets/vendor/bootstrap/bootstrap.min.css" rel="stylesheet" />
 </head>
 <body data-page="staff-dashboard" class="bg-light">
@@ -11,8 +11,8 @@
         <section class="card border-0 shadow-sm mb-4">
             <div class="card-body d-flex flex-column flex-lg-row justify-content-between align-items-lg-center gap-3">
                 <div>
-                    <p class="small text-uppercase text-secondary fw-semibold mb-2">Staff</p>
-                    <h1 class="h3 mb-2">Delivery Dashboard</h1>
+                    <p class="small text-uppercase text-secondary fw-semibold mb-2">Rider</p>
+                    <h1 class="h3 mb-2">Rider Dashboard</h1>
                     <p class="text-secondary mb-0">Manage assigned deliveries, start deliveries, complete drops, and update availability.</p>
                 </div>
                 <div class="d-flex gap-2">
@@ -24,8 +24,8 @@
         <nav class="card border-0 shadow-sm mb-4">
             <div class="card-body d-flex flex-wrap gap-2">
                 <a href="/frontend/pages/staff/dashboard.html" class="btn btn-primary btn-sm">Dashboard</a>
-                <a href="#availabilityPanel" class="btn btn-outline-primary btn-sm">Availability</a>
-                <a href="#deliveriesPanel" class="btn btn-outline-primary btn-sm">Deliveries</a>
+                <a href="#availabilityPanel" class="btn btn-outline-primary btn-sm">Rider Availability</a>
+                <a href="#deliveriesPanel" class="btn btn-outline-primary btn-sm">Rider Queue</a>
             </div>
         </nav>
 
@@ -35,7 +35,7 @@
             <div class="col-12 col-lg-4" id="availabilityPanel">
                 <section class="card border-0 shadow-sm">
                     <div class="card-body">
-                        <h2 class="h5 mb-3">Availability</h2>
+                        <h2 class="h5 mb-3">Rider Availability</h2>
                         <div id="availabilityValue" class="fs-4 fw-bold mb-3">Loading...</div>
                         <div class="d-grid">
                             <button id="toggleAvailabilityBtn" type="button" class="btn btn-outline-primary">Toggle Availability</button>
@@ -52,7 +52,7 @@
                 </section>
                 <section class="card border-0 shadow-sm">
                     <div class="card-body">
-                        <h2 class="h5 mb-3">Assigned Queue</h2>
+                        <h2 class="h5 mb-3">Rider Queue</h2>
                         <div id="deliveriesList"></div>
                     </div>
                 </section>
