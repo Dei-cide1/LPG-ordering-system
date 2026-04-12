@@ -73,6 +73,10 @@ switch ($group) {
         require_once __DIR__ . '/../routes/addresses.php';
         break;
 
+    case 'service-areas':
+        require_once __DIR__ . '/../routes/service-areas.php';
+        break;
+
     case 'customer':
         require_once __DIR__ . '/../routes/customer.php';
         break;

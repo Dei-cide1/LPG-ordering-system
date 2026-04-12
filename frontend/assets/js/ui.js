@@ -46,6 +46,79 @@
         node.textContent = message;
     }
 
+    function setButtonLoading(button, isLoading, loadingText) {
+        if (!button) {
+            return;
+        }
+
+        if (!button.dataset.originalText) {
+            button.dataset.originalText = button.innerHTML;
+        }
+
+        button.disabled = !!isLoading;
+        button.innerHTML = isLoading
+            ? '<span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>' + (loadingText || 'Loading...')
+            : button.dataset.originalText;
+    }
+
+    function escapeHtml(value) {
+        return String(value == null ? '' : value)
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;')
+            .replace(/'/g, '&#39;');
+    }
+
+    function statusBadge(status) {
+        var map = {
+            Pending: 'text-bg-warning text-dark',
+            Assigned: 'text-bg-info text-dark',
+            'Out for Delivery': 'text-bg-primary',
+            Delivered: 'text-bg-success',
+            Cancelled: 'text-bg-secondary',
+            active: 'text-bg-success',
+            inactive: 'text-bg-secondary',
+            Available: 'text-bg-success',
+            Unavailable: 'text-bg-secondary',
+            available: 'text-bg-success',
+            unavailable: 'text-bg-secondary',
+            Paid: 'text-bg-success',
+            Unpaid: 'text-bg-warning text-dark'
+        };
+
+        var klass = map[status] || 'text-bg-secondary';
+        return '<span class="badge ' + klass + '">' + escapeHtml(status) + '</span>';
+    }
+
+    function orderTimeline(order) {
+        var status = order && order.status ? String(order.status) : 'Pending';
+        var steps = ['Pending', 'Assigned', 'Out for Delivery', 'Delivered'];
+        var currentIndex = steps.indexOf(status);
+        if (status === 'Cancelled') {
+            currentIndex = 1;
+        }
+
+        return '' +
+            '<div class="d-flex flex-wrap gap-2 align-items-center">' +
+                steps.map(function (step, index) {
+                    var klass = index <= currentIndex && status !== 'Cancelled'
+                        ? 'bg-success-subtle border-success text-success'
+                        : 'bg-light text-secondary';
+                    return '<span class="badge border ' + klass + '">' + escapeHtml(step) + '</span>';
+                }).join('') +
+                (status === 'Cancelled' ? '<span class="badge text-bg-secondary">Cancelled</span>' : '') +
+            '</div>';
+    }
+
+    function canCancelOrder(status) {
+        return status === 'Pending' || status === 'Assigned';
+    }
+
+    function canReorderOrder(status) {
+        return status === 'Delivered';
+    }
+
     function getErrorMessage(error) {
         if (!error) {
             return 'Request failed.';
@@ -103,14 +176,44 @@
         });
     }
 
+    function loadServiceAreas(selectId, includePlaceholder) {
+        var select = document.getElementById(selectId);
+        if (!select) {
+            return Promise.resolve([]);
+        }
+
+        return global.API.get('service-areas').then(function (response) {
+            var areas = payloadOf(response).service_areas || [];
+            select.innerHTML = includePlaceholder === false ? '' : '<option value="">Select a service area</option>';
+
+            areas.forEach(function (area) {
+                var option = document.createElement('option');
+                option.value = area.id;
+                option.textContent = area.barangay_name + ', ' + area.city;
+                option.dataset.city = area.city;
+                option.dataset.barangayName = area.barangay_name;
+                select.appendChild(option);
+            });
+
+            return areas;
+        });
+    }
+
     global.UI = {
         payloadOf: payloadOf,
         money: money,
         dateTime: dateTime,
         setAlert: setAlert,
+        setButtonLoading: setButtonLoading,
+        escapeHtml: escapeHtml,
+        statusBadge: statusBadge,
+        orderTimeline: orderTimeline,
+        canCancelOrder: canCancelOrder,
+        canReorderOrder: canReorderOrder,
         getErrorMessage: getErrorMessage,
         renderEmpty: renderEmpty,
         bindLogout: bindLogout,
-        loadAddresses: loadAddresses
+        loadAddresses: loadAddresses,
+        loadServiceAreas: loadServiceAreas
     };
 })(window);

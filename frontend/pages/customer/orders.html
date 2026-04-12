@@ -28,6 +28,8 @@
                 <a href="/frontend/pages/customer/checkout.html" class="btn btn-outline-success btn-sm">Checkout</a>
                 <a href="/frontend/pages/customer/orders.html" class="btn btn-success btn-sm">Orders</a>
                 <a href="/frontend/pages/customer/rewards.html" class="btn btn-outline-success btn-sm">Rewards</a>
+                <a href="/frontend/pages/customer/addresses.html" class="btn btn-outline-success btn-sm">Addresses</a>
+                <a href="/frontend/pages/customer/profile.html" class="btn btn-outline-success btn-sm">Profile</a>
             </div>
         </nav>
 
@@ -57,11 +59,22 @@
             </div>
         </section>
 
-        <section class="card border-0 shadow-sm">
-            <div class="card-body">
-                <div id="ordersList"></div>
+        <div class="row g-4">
+            <div class="col-12 col-xl-5">
+                <section class="card border-0 shadow-sm h-100">
+                    <div class="card-body">
+                        <div id="ordersList"></div>
+                    </div>
+                </section>
             </div>
-        </section>
+            <div class="col-12 col-xl-7">
+                <section class="card border-0 shadow-sm h-100">
+                    <div class="card-body">
+                        <div id="orderDetailPanel"></div>
+                    </div>
+                </section>
+            </div>
+        </div>
     </main>
 
     <script src="/frontend/assets/js/api.js"></script>

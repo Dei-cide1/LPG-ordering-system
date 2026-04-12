@@ -18,6 +18,7 @@
                 <div class="d-flex gap-2">
                     <a href="/frontend/pages/admin/orders.html" class="btn btn-outline-primary btn-sm">Orders</a>
                     <a href="/frontend/pages/admin/products.html" class="btn btn-outline-primary btn-sm">Products</a>
+                    <a href="/frontend/pages/admin/logs.html" class="btn btn-outline-primary btn-sm">Logs</a>
                     <a href="/frontend/pages/admin/reports.html" class="btn btn-outline-primary btn-sm">Reports</a>
                     <button id="logoutBtn" type="button" class="btn btn-outline-dark btn-sm">Logout</button>
                 </div>
@@ -29,11 +30,47 @@
                 <a href="/frontend/pages/admin/dashboard.html" class="btn btn-primary btn-sm">Dashboard</a>
                 <a href="/frontend/pages/admin/orders.html" class="btn btn-outline-primary btn-sm">Orders</a>
                 <a href="/frontend/pages/admin/products.html" class="btn btn-outline-primary btn-sm">Products</a>
+                <a href="/frontend/pages/admin/logs.html" class="btn btn-outline-primary btn-sm">Logs</a>
                 <a href="/frontend/pages/admin/reports.html" class="btn btn-outline-primary btn-sm">Reports</a>
             </div>
         </nav>
 
-        <div class="alert alert-info">Admin landing page is available. Navigate to Orders, Products, or Reports.</div>
+        <div id="pageMessage" class="alert d-none" role="alert"></div>
+
+        <div class="row g-4">
+            <div class="col-12 col-xxl-6">
+                <section class="card border-0 shadow-sm h-100">
+                    <div class="card-body">
+                        <h2 class="h5 mb-3">Users</h2>
+                        <div id="usersPanel"></div>
+                    </div>
+                </section>
+            </div>
+            <div class="col-12 col-xxl-6">
+                <section class="card border-0 shadow-sm h-100">
+                    <div class="card-body">
+                        <h2 class="h5 mb-3">Staff</h2>
+                        <div id="staffPanel"></div>
+                    </div>
+                </section>
+            </div>
+            <div class="col-12 col-xxl-6">
+                <section class="card border-0 shadow-sm h-100">
+                    <div class="card-body">
+                        <h2 class="h5 mb-3">Deliveries</h2>
+                        <div id="deliveriesPanel"></div>
+                    </div>
+                </section>
+            </div>
+            <div class="col-12 col-xxl-6">
+                <section class="card border-0 shadow-sm h-100">
+                    <div class="card-body">
+                        <h2 class="h5 mb-3">Monitoring</h2>
+                        <div id="monitoringPanel"></div>
+                    </div>
+                </section>
+            </div>
+        </div>
     </main>
 
     <script src="/frontend/assets/js/api.js"></script>

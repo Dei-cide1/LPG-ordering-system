@@ -28,6 +28,8 @@
                 <a href="/frontend/pages/customer/checkout.html" class="btn btn-success btn-sm">Checkout</a>
                 <a href="/frontend/pages/customer/orders.html" class="btn btn-outline-success btn-sm">Orders</a>
                 <a href="/frontend/pages/customer/rewards.html" class="btn btn-outline-success btn-sm">Rewards</a>
+                <a href="/frontend/pages/customer/addresses.html" class="btn btn-outline-success btn-sm">Addresses</a>
+                <a href="/frontend/pages/customer/profile.html" class="btn btn-outline-success btn-sm">Profile</a>
             </div>
         </nav>
 
@@ -35,25 +37,59 @@
 
         <section class="card border-0 shadow-sm">
             <div class="card-body">
-                <div id="checkoutSummary" class="mb-4"></div>
-                <div class="row g-3">
-                    <div class="col-12 col-lg-6">
-                        <label for="addressSelect" class="form-label fw-semibold">Address</label>
-                        <select id="addressSelect" class="form-select">
-                            <option value="">Select an address</option>
-                        </select>
+                <div class="row g-4">
+                    <div class="col-12 col-xl-7">
+                        <div id="checkoutSummary" class="mb-4"></div>
+                        <div class="row g-3">
+                            <div class="col-12 col-lg-6">
+                                <label for="addressSelect" class="form-label fw-semibold">Address</label>
+                                <select id="addressSelect" class="form-select">
+                                    <option value="">Select an address</option>
+                                </select>
+                            </div>
+                            <div class="col-12 col-lg-6">
+                                <label for="timeSlotSelect" class="form-label fw-semibold">Time Slot</label>
+                                <select id="timeSlotSelect" class="form-select">
+                                    <option value="Morning">Morning</option>
+                                    <option value="Afternoon">Afternoon</option>
+                                    <option value="Evening">Evening</option>
+                                </select>
+                            </div>
+                            <div class="col-12 d-flex gap-2">
+                                <button id="submitBtn" type="button" class="btn btn-success">Submit Checkout</button>
+                                <a href="/frontend/pages/customer/cart.html" class="btn btn-outline-secondary">Back to Cart</a>
+                            </div>
+                        </div>
                     </div>
-                    <div class="col-12 col-lg-6">
-                        <label for="timeSlotSelect" class="form-label fw-semibold">Time Slot</label>
-                        <select id="timeSlotSelect" class="form-select">
-                            <option value="Morning">Morning</option>
-                            <option value="Afternoon">Afternoon</option>
-                            <option value="Evening">Evening</option>
-                        </select>
-                    </div>
-                    <div class="col-12 d-flex gap-2">
-                        <button id="submitBtn" type="button" class="btn btn-success">Submit Checkout</button>
-                        <a href="/frontend/pages/customer/cart.html" class="btn btn-outline-secondary">Back to Cart</a>
+                    <div class="col-12 col-xl-5">
+                        <div class="border rounded-3 p-3 bg-light h-100">
+                            <div class="d-flex justify-content-between align-items-center mb-3">
+                                <div>
+                                    <h2 class="h5 mb-1">Add Address Inline</h2>
+                                    <div class="small text-secondary">Choose from active service areas exposed by the backend.</div>
+                                </div>
+                                <a href="/frontend/pages/customer/addresses.html" class="btn btn-outline-secondary btn-sm">Manage Addresses</a>
+                            </div>
+                            <form id="inlineAddressForm" class="row g-3">
+                                <div class="col-12"><input name="label" class="form-control" placeholder="Label" required /></div>
+                                <div class="col-12"><input name="house_street" class="form-control" placeholder="House / Street" required /></div>
+                                <div class="col-6">
+                                    <select id="inlineBarangayId" name="barangay_id" class="form-select" required>
+                                        <option value="">Select service area</option>
+                                    </select>
+                                </div>
+                                <div class="col-6"><input id="inlineCity" name="city" class="form-control" placeholder="City" readonly required /></div>
+                                <div class="col-12">
+                                    <div class="form-check">
+                                        <input id="inlineIsDefault" name="is_default" type="checkbox" class="form-check-input" />
+                                        <label for="inlineIsDefault" class="form-check-label">Set as default</label>
+                                    </div>
+                                </div>
+                                <div class="col-12 d-grid">
+                                    <button id="saveInlineAddressBtn" type="submit" class="btn btn-outline-primary">Save Address</button>
+                                </div>
+                            </form>
+                        </div>
                     </div>
                 </div>
             </div>

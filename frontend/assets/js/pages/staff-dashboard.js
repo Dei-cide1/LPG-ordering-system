@@ -6,9 +6,10 @@
     var pageMessage = document.getElementById('pageMessage');
     var availabilityValue = document.getElementById('availabilityValue');
     var deliveriesList = document.getElementById('deliveriesList');
+    var activeDelivery = document.getElementById('activeDelivery');
     var toggleBtn = document.getElementById('toggleAvailabilityBtn');
 
-    if (!deliveriesList) {
+    if (!deliveriesList || !activeDelivery) {
         return;
     }
 
@@ -18,26 +19,17 @@
         UI.setAlert(pageMessage, type, text);
     }
 
-    function renderDeliveries(deliveries) {
-        deliveriesList.innerHTML = '';
+    function renderDeliveryCard(delivery, disableStart) {
+        var canStart = delivery.order_status === 'Assigned' && !disableStart;
+        var canComplete = delivery.order_status === 'Out for Delivery';
 
-        if (!deliveries.length) {
-            UI.renderEmpty(deliveriesList, 'No assigned deliveries', 'Assigned and active deliveries will appear here.');
-            return;
-        }
-
-        deliveries.forEach(function (delivery) {
-            var canStart = delivery.order_status === 'Assigned';
-            var canComplete = delivery.order_status === 'Out for Delivery';
-            var card = document.createElement('article');
-            card.className = 'border rounded-3 p-3 mb-3';
-            card.setAttribute('data-order-id', delivery.order_id);
-            card.innerHTML =
+        return '' +
+            '<article class="border rounded-3 p-3 mb-3" data-order-id="' + delivery.order_id + '">' +
                 '<div class="d-flex flex-column flex-lg-row justify-content-between gap-3">' +
                     '<div>' +
                         '<h2 class="h5 mb-1">Order #' + delivery.order_id + '</h2>' +
                         '<div class="text-secondary small mb-2">Assigned: ' + UI.dateTime(delivery.assigned_at) + '</div>' +
-                        '<div class="mb-2"><span class="badge text-bg-light border">' + delivery.order_status + '</span></div>' +
+                        '<div class="mb-2">' + UI.statusBadge(delivery.order_status) + '</div>' +
                         '<div class="small text-secondary">Started: ' + UI.dateTime(delivery.started_at) + '</div>' +
                         '<div class="small text-secondary">Delivered: ' + UI.dateTime(delivery.delivered_at) + '</div>' +
                     '</div>' +
@@ -48,30 +40,62 @@
                             '<button type="button" data-action="complete" class="btn btn-success btn-sm" ' + (canComplete ? '' : 'disabled') + '>Complete</button>' +
                         '</div>' +
                     '</div>' +
-                '</div>';
-            deliveriesList.appendChild(card);
+                '</div>' +
+            '</article>';
+    }
+
+    function renderDeliveries(deliveries) {
+        var active = deliveries.find(function (delivery) {
+            return delivery.order_status === 'Out for Delivery';
+        }) || null;
+
+        if (active) {
+            activeDelivery.innerHTML = '<div class="border border-primary rounded-3 p-3 bg-primary-subtle">' + renderDeliveryCard(active, false) + '</div>';
+        } else {
+            UI.renderEmpty(activeDelivery, 'No active delivery', 'Start one assigned order to move it into active delivery.');
+        }
+
+        var queue = deliveries.filter(function (delivery) {
+            return !active || delivery.order_id !== active.order_id;
         });
+
+        deliveriesList.innerHTML = '';
+        if (!queue.length) {
+            UI.renderEmpty(deliveriesList, 'No assigned queue', 'Assigned deliveries will appear here.');
+            return;
+        }
+
+        deliveriesList.innerHTML = queue.map(function (delivery) {
+            return renderDeliveryCard(delivery, !!active);
+        }).join('');
     }
 
     async function loadPage() {
         try {
             var availabilityResponse = await API.get('staff/availability');
             var deliveriesResponse = await API.get('staff/deliveries');
-            availabilityValue.textContent = UI.payloadOf(availabilityResponse).availability || 'Unknown';
+            availabilityValue.innerHTML = UI.statusBadge(UI.payloadOf(availabilityResponse).availability || 'Unknown');
             renderDeliveries(UI.payloadOf(deliveriesResponse).deliveries || []);
         } catch (error) {
             setMessage('danger', UI.getErrorMessage(error));
         }
     }
 
-    deliveriesList.addEventListener('click', async function (event) {
+    function findActionContainer(button) {
+        return button.closest('[data-order-id]');
+    }
+
+    document.body.addEventListener('click', async function (event) {
         var button = event.target.closest('button[data-action]');
         if (!button) {
             return;
         }
 
-        var card = button.closest('[data-order-id]');
+        var card = findActionContainer(button);
         var orderId = Number(card.getAttribute('data-order-id'));
+
+        setMessage('', '');
+        UI.setButtonLoading(button, true, 'Working...');
 
         try {
             if (button.getAttribute('data-action') === 'start') {
@@ -88,16 +112,23 @@
             await loadPage();
         } catch (error) {
             setMessage('danger', UI.getErrorMessage(error));
+        } finally {
+            UI.setButtonLoading(button, false);
         }
     });
 
     toggleBtn.addEventListener('click', async function () {
+        setMessage('', '');
+        UI.setButtonLoading(toggleBtn, true, 'Updating...');
+
         try {
             var response = await API.patch('staff/availability', {});
-            availabilityValue.textContent = UI.payloadOf(response).availability || 'Unknown';
+            availabilityValue.innerHTML = UI.statusBadge(UI.payloadOf(response).availability || 'Unknown');
             setMessage('success', 'Availability updated successfully.');
         } catch (error) {
             setMessage('danger', UI.getErrorMessage(error));
+        } finally {
+            UI.setButtonLoading(toggleBtn, false);
         }
     });
 

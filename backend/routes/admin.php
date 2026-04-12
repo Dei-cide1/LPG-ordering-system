@@ -156,8 +156,15 @@ switch ($action) {
         break;
 
     case 'products':
+        $productIdSegment = $segments[2] ?? null;
+        $subAction = $segments[3] ?? null;
+
         switch ($method) {
             case 'GET':
+                if ($productIdSegment !== null || $subAction !== null) {
+                    error_response('Invalid admin products route.', 404);
+                }
+
                 try {
                     $products = $adminService->listProducts();
                     success_response(['products' => $products], 'Products retrieved successfully.');
@@ -169,6 +176,30 @@ switch ($action) {
                 break;
 
             case 'POST':
+                if ($productIdSegment !== null || $subAction !== null) {
+                    if ($productIdSegment === null || $productIdSegment === '' || $subAction !== 'image') {
+                        error_response('Invalid admin products route.', 404);
+                    }
+
+                    $productId = sanitize_int_input($productIdSegment);
+                    if ($productId <= 0) {
+                        error_response('Invalid product id.', 422);
+                    }
+
+                    if (!isset($_FILES['image']) || !is_array($_FILES['image'])) {
+                        error_response('Missing image upload.', 422);
+                    }
+
+                    try {
+                        $product = $adminService->updateProductImage($adminId, $productId, $_FILES['image']);
+                        success_response(['product' => $product], 'Product image updated successfully.');
+                    } catch (RuntimeException $e) {
+                        error_response($e->getMessage(), 422);
+                    } catch (Throwable $e) {
+                        error_response('Unable to update product image at the moment.', 500);
+                    }
+                }
+
                 $payload = get_json_input();
                 validate_required_fields($payload, ['name', 'price_with_return', 'price_without_return']);
 
@@ -197,7 +228,52 @@ switch ($action) {
                 }
                 break;
 
+            case 'PUT':
+                if ($productIdSegment === null || $productIdSegment === '' || $subAction !== null) {
+                    error_response('Invalid admin products route.', 404);
+                }
+
+                $productId = sanitize_int_input($productIdSegment);
+                if ($productId <= 0) {
+                    error_response('Invalid product id.', 422);
+                }
+
+                $payload = get_json_input();
+                validate_required_fields($payload, ['name', 'price_with_return', 'price_without_return', 'stock_quantity', 'status']);
+
+                $payload['name'] = sanitize_string($payload['name']);
+                $payload['description'] = sanitize_nullable_string($payload['description'] ?? null);
+                $payload['size'] = sanitize_nullable_string($payload['size'] ?? null);
+                $payload['price_with_return'] = (float) $payload['price_with_return'];
+                $payload['price_without_return'] = (float) $payload['price_without_return'];
+                $payload['stock_quantity'] = sanitize_int_input($payload['stock_quantity']);
+                $payload['status'] = sanitize_string($payload['status']);
+
+                if ($payload['price_with_return'] < 0 || $payload['price_without_return'] < 0) {
+                    error_response('Product prices cannot be negative.', 422);
+                }
+
+                if ($payload['stock_quantity'] < 0) {
+                    error_response('Stock quantity cannot be negative.', 422);
+                }
+
+                validate_allowed_value('status', $payload['status'], ['available', 'unavailable']);
+
+                try {
+                    $product = $adminService->updateProduct($adminId, $productId, $payload);
+                    success_response(['product' => $product], 'Product updated successfully.');
+                } catch (RuntimeException $e) {
+                    error_response($e->getMessage(), 422);
+                } catch (Throwable $e) {
+                    error_response('Unable to update product at the moment.', 500);
+                }
+                break;
+
             case 'PATCH':
+                if ($productIdSegment !== null || $subAction !== null) {
+                    error_response('Invalid admin products route.', 404);
+                }
+
                 $payload = get_json_input();
                 validate_required_fields($payload, ['action', 'product_id']);
 
@@ -238,8 +314,28 @@ switch ($action) {
                 }
                 break;
 
+            case 'DELETE':
+                if ($productIdSegment === null || $productIdSegment === '' || $subAction !== null) {
+                    error_response('Invalid admin products route.', 404);
+                }
+
+                $productId = sanitize_int_input($productIdSegment);
+                if ($productId <= 0) {
+                    error_response('Invalid product id.', 422);
+                }
+
+                try {
+                    $product = $adminService->deleteProduct($adminId, $productId);
+                    success_response(['product' => $product], 'Product marked as unavailable successfully.');
+                } catch (RuntimeException $e) {
+                    error_response($e->getMessage(), 422);
+                } catch (Throwable $e) {
+                    error_response('Unable to delete product at the moment.', 500);
+                }
+                break;
+
             default:
-                header('Allow: GET, POST, PATCH');
+                header('Allow: GET, POST, PUT, PATCH, DELETE');
                 error_response('Method not allowed.', 405);
         }
         break;

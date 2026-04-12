@@ -55,6 +55,8 @@
     }
 
     async function loadReports() {
+        setMessage('', '');
+        UI.setButtonLoading(runReportsBtn, true, 'Running...');
         try {
             var query = buildQuery();
             var summaryResponse = await API.get('admin/reports' + query);
@@ -71,6 +73,8 @@
                 '<div class="col-12"><div class="card border-0 shadow-sm"><div class="card-body"><h2 class="h5 mb-3">Empty Tank Monitoring</h2><pre class="mb-0 small">' + JSON.stringify(UI.payloadOf(emptyResponse).monitoring || {}, null, 2) + '</pre></div></div></div>';
         } catch (error) {
             setMessage('danger', UI.getErrorMessage(error));
+        } finally {
+            UI.setButtonLoading(runReportsBtn, false);
         }
     }
 

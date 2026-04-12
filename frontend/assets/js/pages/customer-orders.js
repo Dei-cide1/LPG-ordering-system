@@ -5,8 +5,9 @@
 
     var pageMessage = document.getElementById('pageMessage');
     var ordersList = document.getElementById('ordersList');
+    var orderDetailPanel = document.getElementById('orderDetailPanel');
 
-    if (!ordersList) {
+    if (!ordersList || !orderDetailPanel) {
         return;
     }
 
@@ -16,46 +17,87 @@
         UI.setAlert(pageMessage, type, text);
     }
 
+    function renderOrderDetail(order) {
+        if (!order || !order.id) {
+            UI.renderEmpty(orderDetailPanel, 'Select an order', 'Order details, items, timestamps, and actions appear here.');
+            return;
+        }
+
+        var items = Array.isArray(order.items) ? order.items : [];
+        orderDetailPanel.innerHTML =
+            '<div class="d-flex justify-content-between align-items-start gap-3 mb-3">' +
+                '<div><h2 class="h4 mb-1">Order #' + order.id + '</h2><div class="text-secondary">' + UI.statusBadge(order.status) + '</div></div>' +
+                '<div class="text-end"><div class="small text-secondary">Total</div><div class="fw-semibold">' + UI.money(order.total_amount) + '</div></div>' +
+            '</div>' +
+            '<div class="mb-3">' + UI.orderTimeline(order) + '</div>' +
+            '<div class="row g-3 mb-3">' +
+                '<div class="col-12 col-md-6"><div class="border rounded-3 p-3 h-100"><div class="small text-secondary">Created</div><div class="fw-semibold">' + UI.dateTime(order.created_at) + '</div></div></div>' +
+                '<div class="col-12 col-md-6"><div class="border rounded-3 p-3 h-100"><div class="small text-secondary">Updated</div><div class="fw-semibold">' + UI.dateTime(order.updated_at) + '</div></div></div>' +
+                '<div class="col-12 col-md-6"><div class="border rounded-3 p-3 h-100"><div class="small text-secondary">Time Slot</div><div class="fw-semibold">' + UI.escapeHtml(order.time_slot || 'Not available') + '</div></div></div>' +
+                '<div class="col-12 col-md-6"><div class="border rounded-3 p-3 h-100"><div class="small text-secondary">Payment Method</div><div class="fw-semibold">' + UI.escapeHtml(order.payment_method || 'COD') + '</div></div></div>' +
+            '</div>' +
+            '<h3 class="h5 mb-3">Items</h3>' +
+            (items.length
+                ? '<div class="table-responsive"><table class="table table-sm align-middle"><thead><tr><th>Product</th><th>Qty</th><th>Subtotal</th></tr></thead><tbody>' +
+                    items.map(function (item) {
+                        return '<tr><td>' + UI.escapeHtml(item.product_name || ('Product #' + item.product_id)) + '</td><td>' + Number(item.quantity || 0) + '</td><td>' + UI.money(item.subtotal) + '</td></tr>';
+                    }).join('') +
+                  '</tbody></table></div>'
+                : '<p class="text-secondary mb-0">No item breakdown returned by the backend.</p>');
+    }
+
     function renderOrders(orders) {
         ordersList.innerHTML = '';
 
         if (!orders.length) {
             UI.renderEmpty(ordersList, 'No orders yet', 'Place an order from the products page first.');
+            renderOrderDetail(null);
             return;
         }
 
         orders.forEach(function (order) {
+            var showCancel = UI.canCancelOrder(order.status);
+            var showReorder = UI.canReorderOrder(order.status);
             var card = document.createElement('article');
             card.className = 'border rounded-3 p-3 mb-3';
             card.setAttribute('data-order-id', order.id);
             card.innerHTML =
-                '<div class="d-flex flex-column flex-lg-row justify-content-between gap-3">' +
-                    '<div>' +
-                        '<h2 class="h5 mb-1">Order #' + order.id + '</h2>' +
-                        '<div class="text-secondary small mb-2">' + UI.dateTime(order.created_at) + '</div>' +
-                        '<div class="mb-2"><span class="badge text-bg-light border">' + order.status + '</span></div>' +
-                        '<div class="small text-secondary">Time slot: ' + order.time_slot + '</div>' +
-                        '<div class="fw-semibold">Total: ' + UI.money(order.total_amount) + '</div>' +
+                '<div class="d-flex flex-column gap-2">' +
+                    '<div class="d-flex justify-content-between gap-3 align-items-start">' +
+                        '<div><h2 class="h5 mb-1">Order #' + order.id + '</h2><div class="small text-secondary">' + UI.dateTime(order.created_at) + '</div></div>' +
+                        '<div>' + UI.statusBadge(order.status) + '</div>' +
                     '</div>' +
-                    '<div class="d-flex flex-wrap gap-2 align-items-start">' +
+                    '<div class="small text-secondary">Time slot: ' + UI.escapeHtml(order.time_slot || 'Not available') + '</div>' +
+                    '<div class="fw-semibold">Total: ' + UI.money(order.total_amount) + '</div>' +
+                    '<div class="d-flex flex-wrap gap-2 pt-1">' +
                         '<button type="button" class="btn btn-outline-secondary btn-sm" data-action="details">View Details</button>' +
-                        '<button type="button" class="btn btn-outline-danger btn-sm" data-action="cancel">Cancel</button>' +
-                        '<button type="button" class="btn btn-success btn-sm" data-action="reorder">Reorder</button>' +
+                        (showCancel ? '<button type="button" class="btn btn-outline-danger btn-sm" data-action="cancel">Cancel</button>' : '') +
+                        (showReorder ? '<button type="button" class="btn btn-success btn-sm" data-action="reorder">Reorder</button>' : '') +
                     '</div>' +
-                '</div>' +
-                '<div class="mt-3 d-none" data-role="details"></div>';
+                '</div>';
             ordersList.appendChild(card);
         });
     }
 
-    async function loadOrders() {
+    async function loadOrders(selectedOrderId) {
         try {
             await UI.loadAddresses('reorderAddress', true);
             var response = await API.get('orders');
-            renderOrders(UI.payloadOf(response).orders || []);
+            var orders = UI.payloadOf(response).orders || [];
+            renderOrders(orders);
+            if (selectedOrderId) {
+                await loadOrderDetail(selectedOrderId);
+            } else {
+                renderOrderDetail(null);
+            }
         } catch (error) {
             setMessage('danger', UI.getErrorMessage(error));
         }
+    }
+
+    async function loadOrderDetail(orderId) {
+        var response = await API.get('orders/' + orderId);
+        renderOrderDetail(UI.payloadOf(response).order || {});
     }
 
     ordersList.addEventListener('click', async function (event) {
@@ -67,31 +109,20 @@
         var card = button.closest('[data-order-id]');
         var orderId = Number(card.getAttribute('data-order-id'));
         var action = button.getAttribute('data-action');
-        var detailBox = card.querySelector('[data-role="details"]');
+
+        setMessage('', '');
+        UI.setButtonLoading(button, true, 'Working...');
 
         try {
             if (action === 'details') {
-                var detailResponse = await API.get('orders/' + orderId);
-                var order = UI.payloadOf(detailResponse).order || {};
-                var items = Array.isArray(order.items) ? order.items : [];
-
-                detailBox.classList.remove('d-none');
-                detailBox.innerHTML =
-                    '<div class="border-top pt-3">' +
-                        '<div class="small text-secondary mb-2">Payment method: ' + (order.payment_method || 'Cash on Delivery') + '</div>' +
-                        '<ul class="mb-0">' +
-                            items.map(function (item) {
-                                return '<li>Product #' + item.product_id + ' x ' + item.quantity + ' <span class="text-secondary">(' + UI.money(item.subtotal) + ')</span></li>';
-                            }).join('') +
-                        '</ul>' +
-                    '</div>';
+                await loadOrderDetail(orderId);
                 return;
             }
 
             if (action === 'cancel') {
                 await API.post('orders/' + orderId + '/cancel', {});
                 setMessage('success', 'Order cancelled successfully.');
-                await loadOrders();
+                await loadOrders(orderId);
                 return;
             }
 
@@ -107,9 +138,11 @@
             var reorderResponse = await API.post('orders/' + orderId + '/reorder', reorderPayload);
             var reorderData = UI.payloadOf(reorderResponse);
             setMessage('success', 'Reorder created successfully as order #' + reorderData.order_id + '.');
-            await loadOrders();
+            await loadOrders(reorderData.order_id);
         } catch (error) {
             setMessage('danger', UI.getErrorMessage(error));
+        } finally {
+            UI.setButtonLoading(button, false);
         }
     });
 

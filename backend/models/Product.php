@@ -92,4 +92,42 @@ class Product
 
         return $stmt->rowCount() > 0;
     }
+
+    public function updateProduct(int $productId, array $data): bool
+    {
+        $stmt = $this->db->prepare(
+            'UPDATE products
+             SET name = :name,
+                 description = :description,
+                 size = :size,
+                 price_with_return = :price_with_return,
+                 price_without_return = :price_without_return,
+                 stock_quantity = :stock_quantity,
+                 status = :status
+             WHERE id = :id'
+        );
+        $stmt->execute([
+            'id' => $productId,
+            'name' => $data['name'],
+            'description' => $data['description'] ?? null,
+            'size' => $data['size'] ?? null,
+            'price_with_return' => $data['price_with_return'],
+            'price_without_return' => $data['price_without_return'],
+            'stock_quantity' => $data['stock_quantity'],
+            'status' => $data['status'],
+        ]);
+
+        return $stmt->rowCount() > 0;
+    }
+
+    public function updateImage(int $productId, string $imagePath): bool
+    {
+        $stmt = $this->db->prepare('UPDATE products SET image = :image WHERE id = :id');
+        $stmt->execute([
+            'id' => $productId,
+            'image' => $imagePath,
+        ]);
+
+        return $stmt->rowCount() > 0;
+    }
 }

@@ -74,6 +74,7 @@
         var returnEmpty = !!row.querySelector('[data-role="return-empty"]').checked;
 
         try {
+            UI.setButtonLoading(button, true, 'Saving...');
             if (button.getAttribute('data-action') === 'remove') {
                 var deleteResponse = await API.del('cart', { product_id: productId });
                 renderCart(UI.payloadOf(deleteResponse));
@@ -90,11 +91,14 @@
             setMessage('success', 'Cart updated successfully.');
         } catch (error) {
             setMessage('danger', UI.getErrorMessage(error));
+        } finally {
+            UI.setButtonLoading(button, false);
         }
     });
 
     checkoutBtn.addEventListener('click', async function () {
         try {
+            UI.setButtonLoading(checkoutBtn, true, 'Placing...');
             var addressId = Number(document.getElementById('checkoutAddress').value || 0);
             if (!addressId) {
                 throw new Error('Select an address before checkout.');
@@ -110,6 +114,8 @@
             await loadCart();
         } catch (error) {
             setMessage('danger', UI.getErrorMessage(error));
+        } finally {
+            UI.setButtonLoading(checkoutBtn, false);
         }
     });
 

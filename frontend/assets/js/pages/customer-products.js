@@ -152,7 +152,7 @@
     }
 
     async function addToCart(productId, quantity, returnEmpty, button) {
-        button.disabled = true;
+        UI.setButtonLoading(button, true, 'Adding...');
 
         try {
             var response = await API.post('cart', {
@@ -162,7 +162,7 @@
             });
             renderCartSummary(UI.payloadOf(response) || { items: [], total: 0 });
         } finally {
-            button.disabled = false;
+            UI.setButtonLoading(button, false);
         }
     }
 
@@ -172,7 +172,7 @@
             throw new Error('Select a delivery address before using Buy Now.');
         }
 
-        button.disabled = true;
+        UI.setButtonLoading(button, true, 'Ordering...');
 
         try {
             var response = await API.post('orders/buy-now', {
@@ -185,7 +185,7 @@
             });
             return UI.payloadOf(response);
         } finally {
-            button.disabled = false;
+            UI.setButtonLoading(button, false);
         }
     }
 

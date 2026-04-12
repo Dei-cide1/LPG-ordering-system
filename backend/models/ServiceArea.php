@@ -25,6 +25,18 @@ class ServiceArea
         return $stmt->fetchAll();
     }
 
+    public function getActiveAreas(): array
+    {
+        $stmt = $this->db->query(
+            "SELECT id, barangay_name, city
+             FROM service_areas
+             WHERE status = 'active'
+             ORDER BY barangay_name ASC"
+        );
+
+        return $stmt->fetchAll();
+    }
+
     public function validateBarangay(int $id): bool
     {
         $stmt = $this->db->prepare(

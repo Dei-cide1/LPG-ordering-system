@@ -215,6 +215,60 @@ class AdminService
         return $product;
     }
 
+    public function updateProduct(int $adminId, int $productId, array $payload): array
+    {
+        $this->productService->updateProduct($productId, $payload);
+
+        $this->logService->logAdminAction(
+            $adminId,
+            'UPDATE_PRODUCT',
+            sprintf('Admin updated product #%d.', $productId)
+        );
+
+        $product = $this->productService->getProductById($productId);
+        if (!$product) {
+            throw new RuntimeException('Product not found after update.');
+        }
+
+        return $product;
+    }
+
+    public function deleteProduct(int $adminId, int $productId): array
+    {
+        $this->productService->deleteProduct($productId);
+
+        $this->logService->logAdminAction(
+            $adminId,
+            'DELETE_PRODUCT',
+            sprintf('Admin marked product #%d as unavailable.', $productId)
+        );
+
+        $product = $this->productService->getProductById($productId);
+        if (!$product) {
+            throw new RuntimeException('Product not found after delete operation.');
+        }
+
+        return $product;
+    }
+
+    public function updateProductImage(int $adminId, int $productId, array $file): array
+    {
+        $imagePath = $this->productService->updateImage($productId, $file);
+
+        $this->logService->logAdminAction(
+            $adminId,
+            'UPDATE_PRODUCT_IMAGE',
+            sprintf('Admin updated image for product #%d to %s.', $productId, $imagePath)
+        );
+
+        $product = $this->productService->getProductById($productId);
+        if (!$product) {
+            throw new RuntimeException('Product not found after image update.');
+        }
+
+        return $product;
+    }
+
     public function getEmptyTankMonitoring(): array
     {
         return $this->reportService->getEmptyTankMonitoring();

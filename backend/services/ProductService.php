@@ -7,6 +7,11 @@ require_once __DIR__ . '/../models/Product.php';
 class ProductService
 {
     private Product $productModel;
+    private const MAX_IMAGE_BYTES = 2097152;
+    private const ALLOWED_IMAGE_TYPES = [
+        'image/jpeg' => 'jpg',
+        'image/png' => 'png',
+    ];
 
     public function __construct()
     {
@@ -62,6 +67,123 @@ class ProductService
         if (!$updated) {
             throw new RuntimeException('Product not found or status unchanged.');
         }
+    }
+
+    public function updateProduct(int $productId, array $data): void
+    {
+        $product = $this->productModel->findById($productId);
+        if (!$product) {
+            throw new RuntimeException('Product not found.');
+        }
+
+        $required = ['name', 'price_with_return', 'price_without_return', 'stock_quantity', 'status'];
+        foreach ($required as $field) {
+            if (!array_key_exists($field, $data) || $data[$field] === '' || $data[$field] === null) {
+                throw new RuntimeException('Missing product field: ' . $field);
+            }
+        }
+
+        $priceWithReturn = (float) $data['price_with_return'];
+        $priceWithoutReturn = (float) $data['price_without_return'];
+        $stockQuantity = (int) $data['stock_quantity'];
+        $status = (string) $data['status'];
+
+        if ($priceWithReturn < 0 || $priceWithoutReturn < 0) {
+            throw new RuntimeException('Product prices cannot be negative.');
+        }
+
+        if ($stockQuantity < 0) {
+            throw new RuntimeException('Stock quantity cannot be negative.');
+        }
+
+        if (!in_array($status, ['available', 'unavailable'], true)) {
+            throw new RuntimeException('Invalid product status.');
+        }
+
+        $updated = $this->productModel->updateProduct($productId, [
+            'name' => (string) $data['name'],
+            'description' => $data['description'] ?? null,
+            'size' => $data['size'] ?? null,
+            'price_with_return' => $priceWithReturn,
+            'price_without_return' => $priceWithoutReturn,
+            'stock_quantity' => $stockQuantity,
+            'status' => $status,
+        ]);
+
+        if (!$updated && $this->productModel->findById($productId) === null) {
+            throw new RuntimeException('Product not found.');
+        }
+    }
+
+    public function deleteProduct(int $productId): void
+    {
+        $product = $this->productModel->findById($productId);
+        if (!$product) {
+            throw new RuntimeException('Product not found.');
+        }
+
+        $updated = $this->productModel->updateStatus($productId, 'unavailable');
+        if (!$updated && (string) $product['status'] !== 'unavailable') {
+            throw new RuntimeException('Unable to mark product as unavailable.');
+        }
+    }
+
+    public function updateImage(int $productId, array $file): string
+    {
+        $product = $this->productModel->findById($productId);
+        if (!$product) {
+            throw new RuntimeException('Product not found.');
+        }
+
+        if (!isset($file['error']) || (int) $file['error'] !== UPLOAD_ERR_OK) {
+            throw new RuntimeException('Image upload failed.');
+        }
+
+        $size = (int) ($file['size'] ?? 0);
+        if ($size <= 0 || $size > self::MAX_IMAGE_BYTES) {
+            throw new RuntimeException('Image must be 2MB or smaller.');
+        }
+
+        $tmpName = (string) ($file['tmp_name'] ?? '');
+        if ($tmpName === '' || !is_uploaded_file($tmpName)) {
+            throw new RuntimeException('Invalid uploaded file.');
+        }
+
+        $mimeType = (string) mime_content_type($tmpName);
+        if (!array_key_exists($mimeType, self::ALLOWED_IMAGE_TYPES)) {
+            throw new RuntimeException('Only JPG and PNG images are allowed.');
+        }
+
+        $extension = self::ALLOWED_IMAGE_TYPES[$mimeType];
+        $uploadDir = dirname(__DIR__) . '/uploads/products';
+        if (!is_dir($uploadDir) && !mkdir($uploadDir, 0775, true) && !is_dir($uploadDir)) {
+            throw new RuntimeException('Unable to prepare product upload directory.');
+        }
+
+        $fileName = sprintf('product-%d-%s.%s', $productId, bin2hex(random_bytes(8)), $extension);
+        $destination = $uploadDir . '/' . $fileName;
+
+        if (!move_uploaded_file($tmpName, $destination)) {
+            throw new RuntimeException('Unable to store uploaded image.');
+        }
+
+        $imagePath = '/backend/uploads/products/' . $fileName;
+        $updated = $this->productModel->updateImage($productId, $imagePath);
+        if (!$updated && $this->productModel->findById($productId) === null) {
+            @unlink($destination);
+            throw new RuntimeException('Product not found.');
+        }
+
+        $previousImage = (string) ($product['image'] ?? '');
+        $managedPrefix = '/backend/uploads/products/';
+        if ($previousImage !== '' && str_starts_with($previousImage, $managedPrefix)) {
+            $previousPath = dirname(__DIR__) . str_replace('/backend', '', $previousImage);
+            if (is_file($previousPath)) {
+                @unlink($previousPath);
+            }
+        }
+
+        return $imagePath;
     }
 
     public function prepareOrderItem(array $item): array
