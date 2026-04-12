@@ -43,10 +43,7 @@ try {
             error_response('Invalid product id.', 422);
         }
 
-        $product = $productService->getProductById($productId);
-        if (!$product || (string) $product['status'] !== 'available') {
-            error_response('Product not found.', 404);
-        }
+        $product = $productService->getAvailableProductById($productId);
 
         success_response(['product' => $product], 'Product retrieved successfully.');
     }

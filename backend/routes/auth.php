@@ -58,24 +58,16 @@ switch ($action) {
         $name = sanitize_string($payload['name']);
         $email = sanitize_email_input($payload['email']);
         $password = (string) $payload['password'];
-        $requestedRole = sanitize_string($payload['role'] ?? 'customer');
         $contactNumber = sanitize_nullable_string($payload['contact_number'] ?? null);
 
         validate_email_field($email);
-        validate_allowed_value('role', $requestedRole, ['customer', 'staff', 'admin']);
-
-        if (strlen($password) < 8) {
-            error_response('Password must be at least 8 characters.', 422);
-        }
-
-        $role = $requestedRole === 'admin' ? 'customer' : $requestedRole;
 
         try {
             $result = $authService->register([
                 'name' => $name,
                 'email' => $email,
                 'password' => $password,
-                'role' => $role,
+                'role' => sanitize_string($payload['role'] ?? 'customer'),
                 'contact_number' => $contactNumber,
             ]);
 

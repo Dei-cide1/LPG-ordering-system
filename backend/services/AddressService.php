@@ -2,16 +2,19 @@
 
 declare(strict_types=1);
 
+require_once __DIR__ . '/../config/database.php';
 require_once __DIR__ . '/../models/Address.php';
 require_once __DIR__ . '/../models/ServiceArea.php';
 
 class AddressService
 {
+    private PDO $db;
     private Address $addressModel;
     private ServiceArea $serviceAreaModel;
 
     public function __construct()
     {
+        $this->db = Database::getConnection();
         $this->addressModel = new Address();
         $this->serviceAreaModel = new ServiceArea();
     }
@@ -44,7 +47,7 @@ class AddressService
         ]);
 
         if ($shouldSetDefault) {
-            $this->addressModel->setDefault($addressId);
+            $this->applyDefaultAddress($addressId);
         }
 
         $created = $this->addressModel->findById($addressId);
@@ -83,7 +86,7 @@ class AddressService
             }
 
             if (!empty($data['is_default'])) {
-                $this->addressModel->setDefault($addressId);
+                $this->applyDefaultAddress($addressId);
                 $refetched = $this->addressModel->findById($addressId) ?: $refetched;
             }
 
@@ -91,7 +94,7 @@ class AddressService
         }
 
         if (!empty($data['is_default'])) {
-            $this->addressModel->setDefault($addressId);
+            $this->applyDefaultAddress($addressId);
         }
 
         $result = $this->addressModel->findById($addressId);
@@ -140,7 +143,7 @@ class AddressService
         if ($wasDefault) {
             $remaining = $this->addressModel->getByCustomer($customerId);
             if ($remaining !== []) {
-                $this->addressModel->setDefault((int) $remaining[0]['id']);
+                $this->applyDefaultAddress((int) $remaining[0]['id']);
             }
         }
     }
@@ -156,7 +159,7 @@ class AddressService
             throw new RuntimeException('Address not found.');
         }
 
-        $updated = $this->addressModel->setDefault($addressId);
+        $updated = $this->applyDefaultAddress($addressId);
         if (!$updated) {
             throw new RuntimeException('Unable to set default address.');
         }
@@ -176,6 +179,41 @@ class AddressService
             if (!array_key_exists($field, $data) || $data[$field] === '' || $data[$field] === null) {
                 throw new RuntimeException('Missing address field: ' . $field);
             }
+        }
+    }
+
+    private function applyDefaultAddress(int $addressId): bool
+    {
+        $ownsTransaction = !$this->db->inTransaction();
+        if ($ownsTransaction) {
+            $this->db->beginTransaction();
+        }
+
+        try {
+            $owner = $this->addressModel->findOwnerForUpdate($addressId);
+            if (!$owner) {
+                if ($ownsTransaction && $this->db->inTransaction()) {
+                    $this->db->rollBack();
+                }
+
+                return false;
+            }
+
+            $customerId = (int) $owner['customer_id'];
+            $this->addressModel->clearDefaultByCustomer($customerId);
+            $updated = $this->addressModel->markDefault($addressId);
+
+            if ($ownsTransaction) {
+                $this->db->commit();
+            }
+
+            return $updated;
+        } catch (Throwable $e) {
+            if ($ownsTransaction && $this->db->inTransaction()) {
+                $this->db->rollBack();
+            }
+
+            throw $e;
         }
     }
 }

@@ -53,6 +53,16 @@ class ProductService
         return $this->productModel->findById($productId);
     }
 
+    public function getAvailableProductById(int $productId): array
+    {
+        $product = $this->productModel->findById($productId);
+        if (!$product || (string) $product['status'] !== 'available') {
+            throw new RuntimeException('Product not found.');
+        }
+
+        return $product;
+    }
+
     public function createProduct(array $data): int
     {
         $required = ['name', 'price_with_return', 'price_without_return'];

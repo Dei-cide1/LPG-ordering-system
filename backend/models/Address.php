@@ -126,50 +126,40 @@ class Address
         return (bool) $stmt->fetch();
     }
 
-    public function setDefault(int $addressId): bool
+    public function findOwnerForUpdate(int $addressId): ?array
     {
-        $this->db->beginTransaction();
+        $stmt = $this->db->prepare(
+            'SELECT customer_id
+             FROM customer_addresses
+             WHERE id = :id
+             LIMIT 1
+             FOR UPDATE'
+        );
+        $stmt->execute(['id' => $addressId]);
+        $row = $stmt->fetch();
 
-        try {
-            $ownerStmt = $this->db->prepare(
-                'SELECT customer_id
-                 FROM customer_addresses
-                 WHERE id = :id
-                 LIMIT 1
-                 FOR UPDATE'
-            );
-            $ownerStmt->execute(['id' => $addressId]);
-            $row = $ownerStmt->fetch();
+        return $row ?: null;
+    }
 
-            if (!$row) {
-                $this->db->rollBack();
-                return false;
-            }
+    public function clearDefaultByCustomer(int $customerId): void
+    {
+        $stmt = $this->db->prepare(
+            'UPDATE customer_addresses
+             SET is_default = 0
+             WHERE customer_id = :customer_id'
+        );
+        $stmt->execute(['customer_id' => $customerId]);
+    }
 
-            $customerId = (int) $row['customer_id'];
+    public function markDefault(int $addressId): bool
+    {
+        $stmt = $this->db->prepare(
+            'UPDATE customer_addresses
+             SET is_default = 1
+             WHERE id = :id'
+        );
+        $stmt->execute(['id' => $addressId]);
 
-            $clearStmt = $this->db->prepare(
-                'UPDATE customer_addresses
-                 SET is_default = 0
-                 WHERE customer_id = :customer_id'
-            );
-            $clearStmt->execute(['customer_id' => $customerId]);
-
-            $setStmt = $this->db->prepare(
-                'UPDATE customer_addresses
-                 SET is_default = 1
-                 WHERE id = :id'
-            );
-            $setStmt->execute(['id' => $addressId]);
-
-            $this->db->commit();
-            return $setStmt->rowCount() > 0;
-        } catch (Throwable $e) {
-            if ($this->db->inTransaction()) {
-                $this->db->rollBack();
-            }
-
-            throw $e;
-        }
+        return $stmt->rowCount() > 0;
     }
 }

@@ -25,18 +25,28 @@ class AuthService
 
     public function register(array $data): array
     {
+        $requestedRole = trim((string) ($data['role'] ?? 'customer'));
+        if (!in_array($requestedRole, ['customer', 'staff', 'admin'], true)) {
+            throw new RuntimeException('Invalid role.');
+        }
+
+        $password = (string) ($data['password'] ?? '');
+        if (strlen($password) < 8) {
+            throw new RuntimeException('Password must be at least 8 characters.');
+        }
+
         $email = strtolower((string) $data['email']);
         $existingUser = $this->userModel->findByEmail($email);
         if ($existingUser) {
             throw new RuntimeException('Email is already registered.');
         }
 
-        $passwordHash = password_hash($data['password'], PASSWORD_DEFAULT);
+        $passwordHash = password_hash($password, PASSWORD_DEFAULT);
         $userId = $this->userModel->createUser([
             'name' => $data['name'],
             'email' => $email,
             'password' => $passwordHash,
-            'role' => $data['role'] ?? 'customer',
+            'role' => $requestedRole === 'admin' ? 'customer' : $requestedRole,
             'contact_number' => $data['contact_number'] ?? null,
             'availability' => 'Unavailable',
             'reset_required' => 0,

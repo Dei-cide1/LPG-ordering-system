@@ -144,7 +144,7 @@ class AdminService
         }
 
         if ($staff['availability'] !== 'Available') {
-            error_response('Staff must be available to be assigned an order.', 422);
+            throw new RuntimeException('Staff must be available to be assigned an order.');
         }
 
         $this->deliveryService->assignOrderToStaff($orderId, $staffId, $notes);
