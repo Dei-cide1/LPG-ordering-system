@@ -138,8 +138,88 @@ class DeliveryService
         }
     }
 
-    public function getStaffDeliveryQueue(int $staffId, ?int $limit = null, int $offset = 0): array
+    public function normalizeStaffDeliveryStatusFilter(?string $status): ?array
     {
-        return $this->deliveryModel->getByStaff($staffId, $limit, $offset);
+        if ($status === null) {
+            return null;
+        }
+
+        $normalized = trim($status);
+        if ($normalized === '') {
+            return null;
+        }
+
+        $aliases = [
+            'active' => ['Assigned', 'Out for Delivery'],
+            'out for delivery' => ['Out for Delivery'],
+            'delivered' => ['Delivered'],
+            'cancelled' => ['Cancelled'],
+            'canceled' => ['Cancelled'],
+            'assigned' => ['Assigned'],
+        ];
+
+        $lookup = strtolower($normalized);
+        if (array_key_exists($lookup, $aliases)) {
+            return $aliases[$lookup];
+        }
+
+        if (in_array($normalized, ['Assigned', 'Out for Delivery', 'Delivered', 'Cancelled'], true)) {
+            return [$normalized];
+        }
+
+        throw new RuntimeException('Invalid delivery status filter.');
+    }
+
+    public function getStaffDeliveryQueue(int $staffId, ?array $statuses = null, ?int $limit = null, int $offset = 0): array
+    {
+        $rows = $this->deliveryModel->getByStaff($staffId, $statuses, $limit, $offset);
+        $deliveries = [];
+
+        foreach ($rows as $row) {
+            $deliveryId = (int) $row['id'];
+
+            if (!array_key_exists($deliveryId, $deliveries)) {
+                $fullAddressParts = array_filter([
+                    trim((string) ($row['address_label'] ?? '')),
+                    trim((string) ($row['house_street'] ?? '')),
+                    trim((string) ($row['city'] ?? '')),
+                ], static fn(string $value): bool => $value !== '');
+
+                $deliveries[$deliveryId] = [
+                    'id' => $deliveryId,
+                    'order_id' => (int) $row['order_id'],
+                    'staff_id' => (int) $row['staff_id'],
+                    'empty_received' => (int) $row['empty_received'],
+                    'assigned_at' => $row['assigned_at'],
+                    'started_at' => $row['started_at'],
+                    'delivered_at' => $row['delivered_at'],
+                    'notes' => $row['notes'],
+                    'order_status' => $row['order_status'],
+                    'time_slot' => $row['time_slot'],
+                    'total_amount' => $row['total_amount'],
+                    'order_created_at' => $row['order_created_at'],
+                    'customer_name' => $row['customer_name'],
+                    'contact_number' => $row['contact_number'],
+                    'full_address' => implode(', ', $fullAddressParts),
+                    'payment_status' => $row['payment_status'],
+                    'cancellation_reason' => $row['cancellation_reason'],
+                    'items' => [],
+                ];
+            }
+
+            if ($row['order_item_id'] !== null) {
+                $deliveries[$deliveryId]['items'][] = [
+                    'id' => (int) $row['order_item_id'],
+                    'product_id' => (int) $row['product_id'],
+                    'product_name' => (string) $row['product_name'],
+                    'quantity' => (int) $row['quantity'],
+                    'return_empty' => (int) $row['return_empty'],
+                    'unit_price' => $row['unit_price'],
+                    'subtotal' => $row['subtotal'],
+                ];
+            }
+        }
+
+        return array_values($deliveries);
     }
 }

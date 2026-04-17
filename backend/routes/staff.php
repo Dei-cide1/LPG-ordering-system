@@ -22,6 +22,7 @@ $method = strtoupper($_SERVER['REQUEST_METHOD'] ?? '');
 
 $page = isset($_GET['page']) ? sanitize_int_input($_GET['page']) : null;
 $perPage = isset($_GET['per_page']) ? sanitize_int_input($_GET['per_page']) : null;
+$statusFilter = isset($_GET['status']) ? sanitize_string($_GET['status']) : null;
 $limit = null;
 $offset = 0;
 
@@ -95,7 +96,7 @@ switch ($action) {
         switch ($method) {
             case 'GET':
                 try {
-                    $deliveries = $staffService->getAssignedDeliveries($staffId, $limit, $offset);
+                    $deliveries = $staffService->getAssignedDeliveries($staffId, $statusFilter, $limit, $offset);
                     success_response(['deliveries' => $deliveries], 'Assigned deliveries retrieved successfully.');
                 } catch (RuntimeException $e) {
                     error_response($e->getMessage(), 422);

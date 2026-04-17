@@ -10,7 +10,7 @@
         customer: '/frontend/pages/customer/products.html',
         staff: '/frontend/pages/staff/dashboard.html',
         admin: '/frontend/pages/admin/dashboard.html',
-        profile: '/profile.html'
+        profile: '/frontend/pages/customer/profile.html'
     };
 
     function getConfigPath(key) {

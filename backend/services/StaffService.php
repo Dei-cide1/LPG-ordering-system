@@ -16,11 +16,13 @@ class StaffService
         $this->userModel = new User();
     }
 
-    public function getAssignedDeliveries(int $staffId, ?int $limit = null, int $offset = 0): array
+    public function getAssignedDeliveries(int $staffId, ?string $status = null, ?int $limit = null, int $offset = 0): array
     {
         $this->assertStaffUser($staffId);
 
-        return $this->deliveryService->getStaffDeliveryQueue($staffId, $limit, $offset);
+        $normalizedStatuses = $this->deliveryService->normalizeStaffDeliveryStatusFilter($status);
+
+        return $this->deliveryService->getStaffDeliveryQueue($staffId, $normalizedStatuses, $limit, $offset);
     }
 
     public function startDelivery(int $staffId, int $orderId): void

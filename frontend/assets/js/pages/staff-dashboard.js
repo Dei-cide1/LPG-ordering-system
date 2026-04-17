@@ -1,119 +1,237 @@
 (function () {
     'use strict';
 
-    Auth.requireAuth(['staff']);
-
+    var user = Auth.requireAuth(['staff']);
     var pageMessage = document.getElementById('pageMessage');
-    var availabilityValue = document.getElementById('availabilityValue');
-    var deliveriesList = document.getElementById('deliveriesList');
-    var activeDelivery = document.getElementById('activeDelivery');
+    var activeDeliveryPanel = document.getElementById('activeDeliveryPanel');
+    var assignedQueuePanel = document.getElementById('assignedQueuePanel');
+    var operationsWrap = document.getElementById('operationsWrap');
+    var offlineNotice = document.getElementById('offlineNotice');
     var toggleBtn = document.getElementById('toggleAvailabilityBtn');
+    var modalElement = document.getElementById('deliveryModal');
+    var modalBody = document.getElementById('deliveryModalBody');
+    var modalTitle = document.getElementById('deliveryModalTitle');
+    var modalKicker = document.getElementById('deliveryModalKicker');
+    var modalActionBtn = document.getElementById('deliveryModalActionBtn');
+    var modalEmptyWrap = document.getElementById('deliveryModalEmptyWrap');
+    var modalEmptyCheckbox = document.getElementById('deliveryModalEmptyReceived');
+    var deliveryModal = modalElement ? new bootstrap.Modal(modalElement) : null;
+    var pageRunId = 0;
+    var deliveriesRequestId = 0;
+    var dashboardState = {
+        profile: null,
+        availability: null,
+        deliveries: [],
+        selectedDelivery: null
+    };
 
-    if (!deliveriesList || !activeDelivery) {
+    if (!user || !activeDeliveryPanel || !assignedQueuePanel || !toggleBtn) {
         return;
     }
 
     UI.bindLogout('logoutBtn');
+    var availabilityWrap = toggleBtn.parentElement;
+    var statusWrap = document.getElementById('riderAvailabilityBadge');
+    statusWrap = statusWrap ? statusWrap.parentElement : null;
+    var gatedNodes = [operationsWrap, offlineNotice, availabilityWrap, statusWrap];
 
     function setMessage(type, text) {
         UI.setAlert(pageMessage, type, text);
     }
 
-    function renderDeliveryCard(delivery, disableStart) {
-        var canStart = delivery.order_status === 'Assigned' && !disableStart;
-        var canComplete = delivery.order_status === 'Out for Delivery';
+    function applyOfflineState() {
+        var offline = RiderUI.isOffline(dashboardState.availability);
 
-        return '' +
-            '<article class="border rounded-3 p-3 mb-3" data-order-id="' + delivery.order_id + '">' +
-                '<div class="d-flex flex-column flex-lg-row justify-content-between gap-3">' +
-                    '<div>' +
-                        '<h2 class="h5 mb-1">Order #' + delivery.order_id + '</h2>' +
-                        '<div class="text-secondary small mb-2">Assigned: ' + UI.dateTime(delivery.assigned_at) + '</div>' +
-                        '<div class="mb-2">' + UI.statusBadge(delivery.order_status) + '</div>' +
-                        '<div class="small text-secondary">Started: ' + UI.dateTime(delivery.started_at) + '</div>' +
-                        '<div class="small text-secondary">Delivered: ' + UI.dateTime(delivery.delivered_at) + '</div>' +
-                    '</div>' +
-                    '<div class="d-flex flex-column align-items-lg-end gap-2">' +
-                        '<div class="form-check"><input class="form-check-input" data-role="empty-received" type="checkbox" id="empty-' + delivery.order_id + '"><label class="form-check-label small" for="empty-' + delivery.order_id + '">Empty tank received</label></div>' +
-                        '<div class="d-flex gap-2">' +
-                            '<button type="button" data-action="start" class="btn btn-outline-primary btn-sm" ' + (canStart ? '' : 'disabled') + '>Start</button>' +
-                            '<button type="button" data-action="complete" class="btn btn-success btn-sm" ' + (canComplete ? '' : 'disabled') + '>Complete</button>' +
-                        '</div>' +
-                    '</div>' +
-                '</div>' +
-            '</article>';
-    }
-
-    function renderDeliveries(deliveries) {
-        var active = deliveries.find(function (delivery) {
-            return delivery.order_status === 'Out for Delivery';
-        }) || null;
-
-        if (active) {
-            activeDelivery.innerHTML = '<div class="border border-primary rounded-3 p-3 bg-primary-subtle">' + renderDeliveryCard(active, false) + '</div>';
-        } else {
-            UI.renderEmpty(activeDelivery, 'No active delivery', 'Start one assigned order to move it into active delivery.');
+        if (operationsWrap) {
+            operationsWrap.classList.toggle('rider-section-disabled', offline);
         }
 
-        var queue = deliveries.filter(function (delivery) {
-            return !active || delivery.order_id !== active.order_id;
-        });
+        if (offlineNotice) {
+            offlineNotice.classList.toggle('d-none', !offline);
+        }
 
-        deliveriesList.innerHTML = '';
-        if (!queue.length) {
-            UI.renderEmpty(deliveriesList, 'No assigned queue', 'Assigned deliveries will appear here.');
+        toggleBtn.textContent = offline ? 'Go Online' : 'Go Offline';
+    }
+
+    function renderPanels() {
+        var grouped = RiderUI.groupDeliveries(dashboardState.deliveries);
+        var offline = RiderUI.isOffline(dashboardState.availability);
+
+        if (grouped.active) {
+            activeDeliveryPanel.innerHTML = RiderUI.deliveryCard(grouped.active, {
+                action: 'complete',
+                actionLabel: 'Mark as Delivered',
+                canComplete: true,
+                disabled: offline
+            });
+        } else {
+            UI.renderEmpty(activeDeliveryPanel, 'No active delivery', 'Your current Out for Delivery assignment will appear here.');
+        }
+
+        if (!grouped.assigned.length) {
+            UI.renderEmpty(assignedQueuePanel, 'No assigned queue', 'Assigned deliveries will appear here when dispatch is available.');
             return;
         }
 
-        deliveriesList.innerHTML = queue.map(function (delivery) {
-            return renderDeliveryCard(delivery, !!active);
+        assignedQueuePanel.innerHTML = grouped.assigned.map(function (delivery) {
+            return RiderUI.deliveryCard(delivery, {
+                action: 'start',
+                actionLabel: 'Start Delivery',
+                canStart: !grouped.active,
+                disabled: offline || !!grouped.active
+            });
         }).join('');
     }
 
-    async function loadPage() {
-        try {
-            var availabilityResponse = await API.get('staff/availability');
-            var deliveriesResponse = await API.get('staff/deliveries');
-            availabilityValue.innerHTML = UI.statusBadge(UI.payloadOf(availabilityResponse).availability || 'Unknown');
-            renderDeliveries(UI.payloadOf(deliveriesResponse).deliveries || []);
-        } catch (error) {
-            setMessage('danger', UI.getErrorMessage(error));
+    function openDeliveryModal(delivery, mode) {
+        var grouped = RiderUI.groupDeliveries(dashboardState.deliveries);
+        var offline = RiderUI.isOffline(dashboardState.availability);
+        var disableStart = mode === 'start' && (!!grouped.active || offline);
+        var disableComplete = mode === 'complete' && offline;
+
+        dashboardState.selectedDelivery = delivery;
+        modalTitle.textContent = 'Order #' + delivery.order_id;
+        modalKicker.textContent = mode === 'complete' ? 'Active Delivery' : 'Assigned Order';
+        modalBody.innerHTML = RiderUI.deliveryModalBody(delivery);
+
+        if (mode === 'complete') {
+            modalActionBtn.classList.remove('d-none');
+            modalActionBtn.dataset.action = 'complete';
+            modalActionBtn.textContent = 'Mark as Delivered';
+            modalActionBtn.disabled = disableComplete;
+            modalEmptyWrap.classList.remove('d-none');
+        } else if (mode === 'start') {
+            modalActionBtn.classList.remove('d-none');
+            modalActionBtn.dataset.action = 'start';
+            modalActionBtn.textContent = 'Start Delivery';
+            modalActionBtn.disabled = disableStart;
+            modalEmptyWrap.classList.add('d-none');
+        } else {
+            modalActionBtn.classList.add('d-none');
+            modalActionBtn.dataset.action = '';
+            modalActionBtn.disabled = false;
+            modalEmptyWrap.classList.add('d-none');
+        }
+
+        modalEmptyCheckbox.checked = !!delivery.empty_received;
+        deliveryModal.show();
+    }
+
+    async function loadDeliveries(runId) {
+        var requestId = deliveriesRequestId + 1;
+        activeDeliveryPanel.innerHTML = 'Loading...';
+        assignedQueuePanel.innerHTML = 'Loading...';
+        deliveriesRequestId = requestId;
+
+        var deliveriesResponse = await API.get('staff/deliveries');
+        if (runId !== pageRunId || requestId !== deliveriesRequestId) {
+            return;
+        }
+
+        dashboardState.deliveries = UI.payloadOf(deliveriesResponse).deliveries || [];
+        applyOfflineState();
+        renderPanels();
+    }
+
+    async function startPage() {
+        var runId = pageRunId + 1;
+        pageRunId = runId;
+
+        var context = await RiderUI.initializePage({
+            activeKey: 'home',
+            loadingNode: pageMessage,
+            gatedNodes: gatedNodes,
+            onRetry: startPage,
+            onReady: function (context) {
+                if (runId !== pageRunId) {
+                    return;
+                }
+
+                dashboardState.profile = Object.assign({}, context.authUser);
+                dashboardState.availability = context.availability;
+            },
+            onProfile: function (profile, context) {
+                if (runId !== pageRunId) {
+                    return;
+                }
+
+                dashboardState.profile = Object.assign({}, context.authUser, profile || {});
+                RiderUI.syncShell(context.authUser, profile || {}, dashboardState.availability);
+            }
+        });
+
+        if (!context || runId !== pageRunId) {
+            return;
+        }
+
+        await loadDeliveries(runId);
+    }
+
+    async function runAction(action, delivery) {
+        if (!delivery) {
+            return;
+        }
+
+        if (action === 'start') {
+            await API.post('staff/start', { order_id: Number(delivery.order_id) });
+            setMessage('success', 'Delivery started successfully.');
+            return;
+        }
+
+        if (action === 'complete') {
+            await API.post('staff/complete', {
+                order_id: Number(delivery.order_id),
+                empty_received: !!modalEmptyCheckbox.checked
+            });
+            setMessage('success', 'Delivery completed successfully.');
         }
     }
 
-    function findActionContainer(button) {
-        return button.closest('[data-order-id]');
-    }
-
-    document.body.addEventListener('click', async function (event) {
+    document.body.addEventListener('click', function (event) {
         var button = event.target.closest('button[data-action]');
         if (!button) {
             return;
         }
 
-        var card = findActionContainer(button);
-        var orderId = Number(card.getAttribute('data-order-id'));
+        var card = button.closest('[data-order-id]');
+        var orderId = Number(card && card.getAttribute('data-order-id'));
+        var delivery = dashboardState.deliveries.find(function (item) {
+            return Number(item.order_id) === orderId;
+        });
+
+        if (!delivery) {
+            return;
+        }
+
+        if (button.getAttribute('data-action') === 'view') {
+            openDeliveryModal(delivery, delivery.order_status === 'Out for Delivery' ? 'complete' : 'start');
+            return;
+        }
+
+        openDeliveryModal(delivery, button.getAttribute('data-action'));
+    });
+
+    modalActionBtn.addEventListener('click', async function () {
+        var action = modalActionBtn.dataset.action || '';
+        if (!action || !dashboardState.selectedDelivery) {
+            return;
+        }
+
+        if (modalActionBtn.disabled) {
+            return;
+        }
 
         setMessage('', '');
-        UI.setButtonLoading(button, true, 'Working...');
+        UI.setButtonLoading(modalActionBtn, true, action === 'complete' ? 'Completing...' : 'Starting...');
 
         try {
-            if (button.getAttribute('data-action') === 'start') {
-                await API.post('staff/start', { order_id: orderId });
-                setMessage('success', 'Delivery started successfully.');
-            } else {
-                await API.post('staff/complete', {
-                    order_id: orderId,
-                    empty_received: !!card.querySelector('[data-role="empty-received"]').checked
-                });
-                setMessage('success', 'Delivery completed successfully.');
-            }
-
-            await loadPage();
+            await runAction(action, dashboardState.selectedDelivery);
+            deliveryModal.hide();
+            await loadDeliveries(pageRunId);
         } catch (error) {
             setMessage('danger', UI.getErrorMessage(error));
         } finally {
-            UI.setButtonLoading(button, false);
+            UI.setButtonLoading(modalActionBtn, false);
         }
     });
 
@@ -122,8 +240,13 @@
         UI.setButtonLoading(toggleBtn, true, 'Updating...');
 
         try {
-            var response = await API.patch('staff/availability', {});
-            availabilityValue.innerHTML = UI.statusBadge(UI.payloadOf(response).availability || 'Unknown');
+            var requestedAvailability = RiderUI.isOffline(dashboardState.availability) ? 'Available' : 'Unavailable';
+            var response = await API.patch('staff/availability', {
+                availability: requestedAvailability
+            });
+            dashboardState.availability = UI.payloadOf(response).availability || requestedAvailability;
+            RiderUI.syncShell(user, dashboardState.profile, dashboardState.availability);
+            applyOfflineState();
             setMessage('success', 'Availability updated successfully.');
         } catch (error) {
             setMessage('danger', UI.getErrorMessage(error));
@@ -132,5 +255,13 @@
         }
     });
 
-    loadPage();
+    startPage().catch(function (error) {
+        if (RiderUI.isStaleInitError && RiderUI.isStaleInitError(error)) {
+            return;
+        }
+
+        if (dashboardState.availability !== null) {
+            setMessage('danger', UI.getErrorMessage(error));
+        }
+    });
 })();

@@ -39,6 +39,18 @@
         return '/frontend/pages/customer/products.html';
     }
 
+    function getRoleProfilePath(role) {
+        if (role === 'admin') {
+            return '/frontend/pages/admin/profile.html';
+        }
+
+        if (role === 'staff') {
+            return '/frontend/pages/staff/profile.html';
+        }
+
+        return '/frontend/pages/customer/profile.html';
+    }
+
     function getNavLinks(role) {
         if (role === 'admin') {
             return [
@@ -48,14 +60,15 @@
                 { href: '/frontend/pages/admin/products.html', label: 'Products' },
                 { href: '/frontend/pages/admin/logs.html', label: 'Logs' },
                 { href: '/frontend/pages/admin/reports.html', label: 'Reports' },
-                { href: '/profile.html', label: 'Profile', active: true }
+                { href: getRoleProfilePath(role), label: 'Profile', active: true }
             ];
         }
 
         if (role === 'staff') {
             return [
                 { href: '/frontend/pages/staff/dashboard.html', label: 'Dashboard' },
-                { href: '/profile.html', label: 'Profile', active: true }
+                { href: '/frontend/pages/staff/deliveries.html', label: 'Deliveries' },
+                { href: getRoleProfilePath(role), label: 'Profile', active: true }
             ];
         }
 
@@ -66,12 +79,31 @@
             { href: '/frontend/pages/customer/orders.html', label: 'Orders' },
             { href: '/frontend/pages/customer/rewards.html', label: 'Rewards' },
             { href: '/frontend/pages/customer/addresses.html', label: 'Addresses' },
-            { href: '/profile.html', label: 'Profile', active: true }
+            { href: getRoleProfilePath(role), label: 'Profile', active: true }
         ];
     }
 
     function renderNav(role) {
         var links = getNavLinks(role);
+        var shellNav = document.body.classList.contains('customer-shell-page');
+
+        if (shellNav) {
+            profileNav.innerHTML = links.map(function (link) {
+                if (link.active) {
+                    return '<span class="customer-nav-link active" aria-current="page">' +
+                        '<span>' + UI.escapeHtml(link.label) + '</span>' +
+                        '<span>Current</span>' +
+                    '</span>';
+                }
+
+                return '<a href="' + link.href + '" class="customer-nav-link">' +
+                    '<span>' + UI.escapeHtml(link.label) + '</span>' +
+                    '<span>Open</span>' +
+                '</a>';
+            }).join('');
+            return;
+        }
+
         profileNav.innerHTML = links.map(function (link) {
             var classes = link.active ? 'btn btn-success btn-sm' : 'btn btn-outline-success btn-sm';
             if (role === 'admin' || role === 'staff') {
@@ -111,13 +143,19 @@
 
     function renderProfile(authUser, profile) {
         var merged = Object.assign({}, authUser || {}, profile || {});
-        var roleLabel = UI.roleLabel(merged.role || user.role || 'customer');
+        var resolvedRole = merged.role || user.role || 'customer';
+        var roleLabel = UI.roleLabel(resolvedRole);
+        var customerHeaderName = document.getElementById('customerHeaderName');
 
         profileEyebrow.textContent = roleLabel + ' Account';
-        homeLink.href = getRoleHome(merged.role || user.role || 'customer');
-        homeLink.textContent = merged.role === 'admin' ? 'Admin Home' : (merged.role === 'staff' ? 'Rider Home' : 'Customer Home');
+        homeLink.href = getRoleHome(resolvedRole);
+        homeLink.textContent = resolvedRole === 'admin' ? 'Admin Home' : (resolvedRole === 'staff' ? 'Rider Home' : 'Customer Home');
 
-        renderNav(merged.role || user.role || 'customer');
+        if (customerHeaderName) {
+            customerHeaderName.textContent = merged.name || roleLabel;
+        }
+
+        renderNav(resolvedRole);
 
         snapshotGrid.innerHTML = [
             buildSnapshotItem('Name', UI.escapeHtml(merged.name || 'Not available')),
