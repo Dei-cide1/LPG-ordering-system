@@ -1,0 +1,102 @@
+(function (global) {
+    'use strict';
+
+    function buildNav(activeKey) {
+        var links = [
+            { key: 'products', href: '/frontend/pages/customer/products.html', primary: 'Products', secondary: 'Browse' },
+            { key: 'cart', href: '/frontend/pages/customer/cart.html', primary: 'Cart', secondary: 'Review' },
+            { key: 'checkout', href: '/frontend/pages/customer/checkout.html', primary: 'Checkout', secondary: 'Confirm' },
+            { key: 'orders', href: '/frontend/pages/customer/orders.html', primary: 'Orders', secondary: 'Track' },
+            { key: 'rewards', href: '/frontend/pages/customer/rewards.html', primary: 'Rewards', secondary: 'Earn' },
+            { key: 'addresses', href: '/frontend/pages/customer/addresses.html', primary: 'Addresses', secondary: 'Manage' },
+            { key: 'profile', href: '/frontend/pages/customer/profile.html', primary: 'Profile', secondary: 'Account' }
+        ];
+
+        return links.map(function (link) {
+            var classes = 'customer-nav-link' + (link.key === activeKey ? ' active' : '');
+            if (link.key === activeKey) {
+                return '<span class="' + classes + '" aria-current="page">' +
+                    '<span>' + UI.escapeHtml(link.primary) + '</span>' +
+                    '<span>' + UI.escapeHtml(link.secondary) + '</span>' +
+                '</span>';
+            }
+
+            return '<a href="' + link.href + '" class="' + classes + '">' +
+                '<span>' + UI.escapeHtml(link.primary) + '</span>' +
+                '<span>' + UI.escapeHtml(link.secondary) + '</span>' +
+            '</a>';
+        }).join('');
+    }
+
+    function templateHtml(id) {
+        var template = document.getElementById(id);
+        return template ? template.innerHTML : '';
+    }
+
+    function render() {
+        var root = document.getElementById('customerLayoutRoot');
+        if (!root || root.dataset.layoutReady === '1') {
+            return;
+        }
+
+        var activeKey = document.body.dataset.customerActive || '';
+        var brandSubtitle = document.body.dataset.customerBrandSubtitle || 'Customer ordering and LPG refill catalog';
+        var showCartBadge = document.body.dataset.customerShowCartBadge === '1';
+        var sidebarExtra = templateHtml('customerSidebarTemplate');
+        var pageContent = templateHtml('customerPageContentTemplate');
+        var profileActiveClass = activeKey === 'profile' ? ' active' : '';
+        var cartBadgeClass = showCartBadge ? 'customer-icon-badge' : 'customer-icon-badge d-none';
+
+        root.innerHTML = '' +
+            '<header class="customer-header mb-4">' +
+                '<div class="d-flex flex-column flex-lg-row align-items-lg-center justify-content-between gap-3">' +
+                    '<div class="d-flex align-items-center gap-3">' +
+                        '<div class="customer-brand-mark" aria-hidden="true">' +
+                            '<svg width="24" height="24" viewBox="0 0 24 24" fill="none">' +
+                                '<path d="M9 3h6v4H9zM7 9h10v11H7z" fill="currentColor"/>' +
+                            '</svg>' +
+                        '</div>' +
+                        '<div>' +
+                            '<div class="fw-bold fs-5">AJ Tradings</div>' +
+                            '<div class="customer-brand-subtitle">' + UI.escapeHtml(brandSubtitle) + '</div>' +
+                        '</div>' +
+                    '</div>' +
+                    '<div class="d-flex align-items-center gap-2">' +
+                        '<a href="/frontend/pages/customer/cart.html" class="customer-icon-link" aria-label="Cart">' +
+                            '<span id="cartCountBadge" class="' + cartBadgeClass + '">0</span>' +
+                            '<svg width="18" height="18" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">' +
+                                '<path d="M0 1.5A.5.5 0 0 1 .5 1H2a.5.5 0 0 1 .49.402L2.89 3H14.5a.5.5 0 0 1 .49.598l-1.5 7A.5.5 0 0 1 13 11H4a.5.5 0 0 1-.49-.402L1.61 2H.5A.5.5 0 0 1 0 1.5ZM5 12a1 1 0 1 0 0 2 1 1 0 0 0 0-2Zm6 0a1 1 0 1 0 0 2 1 1 0 0 0 0-2Z"/>' +
+                            '</svg>' +
+                        '</a>' +
+                        '<a href="/frontend/pages/customer/profile.html" class="customer-icon-link' + profileActiveClass + '" aria-label="Profile">' +
+                            '<svg width="18" height="18" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">' +
+                                '<path d="M8 8a3 3 0 1 0 0-6 3 3 0 0 0 0 6Zm-5 6a5 5 0 0 1 10 0H3Z"/>' +
+                            '</svg>' +
+                        '</a>' +
+                        '<span id="customerHeaderName" class="customer-user-name">Customer</span>' +
+                        '<button id="logoutBtn" type="button" class="btn btn-outline-dark btn-sm">Logout</button>' +
+                    '</div>' +
+                '</div>' +
+            '</header>' +
+            '<div class="row g-4">' +
+                '<aside class="col-12 col-lg-3 col-xl-2">' +
+                    '<div class="customer-sidebar-stack d-flex flex-column gap-4">' +
+                        '<nav class="customer-sidebar-card">' +
+                            '<div class="customer-nav-kicker mb-3">Customer Nav</div>' +
+                            '<div class="d-grid gap-2">' + buildNav(activeKey) + '</div>' +
+                        '</nav>' +
+                        sidebarExtra +
+                    '</div>' +
+                '</aside>' +
+                '<section class="col-12 col-lg-9 col-xl-10">' + pageContent + '</section>' +
+            '</div>';
+
+        root.dataset.layoutReady = '1';
+    }
+
+    render();
+
+    global.CustomerLayout = {
+        render: render
+    };
+})(window);

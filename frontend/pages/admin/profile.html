@@ -34,27 +34,23 @@
         }
     </style>
 </head>
-<body data-page="admin-profile" class="bg-light">
-    <main class="container py-4 py-lg-5">
+<body data-page="admin-profile" data-admin-active="profile" data-admin-title="Profile" data-admin-subtitle="Review your admin identity, update your account details, and change your password." class="bg-light">
+    <main id="adminLayoutRoot" class="container py-4 py-lg-5"></main>
+    <template id="adminPageContentTemplate">
+        <div id="pageMessage" class="alert d-none" role="alert"></div>
+
         <section class="card profile-shell-card mb-4">
             <div class="card-body d-flex flex-column flex-lg-row justify-content-between align-items-lg-center gap-3">
                 <div>
                     <p id="profileEyebrow" class="small text-uppercase text-secondary fw-semibold mb-2">Admin Account</p>
-                    <h1 class="h3 mb-2">Admin Profile</h1>
+                    <h2 class="h3 mb-2">Admin Profile</h2>
                     <p class="text-secondary mb-0">Review your admin identity, update your account details, and change your password.</p>
                 </div>
                 <div class="d-flex gap-2">
                     <a id="homeLink" href="/frontend/pages/admin/dashboard.html" class="btn btn-outline-primary btn-sm">Admin Home</a>
-                    <button id="logoutBtn" type="button" class="btn btn-outline-dark btn-sm">Logout</button>
                 </div>
             </div>
         </section>
-
-        <nav class="card profile-shell-card mb-4">
-            <div id="profileNav" class="card-body d-flex flex-wrap gap-2"></div>
-        </nav>
-
-        <div id="pageMessage" class="alert d-none" role="alert"></div>
 
         <section class="card profile-shell-card mb-4">
             <div class="card-body">
@@ -108,14 +104,21 @@
                 </section>
             </div>
         </div>
-    </main>
+    </template>
 
-    <script src="/frontend/assets/js/config.js"></script>
-    <script src="/frontend/assets/js/api.js"></script>
-    <script src="/frontend/assets/js/auth.js"></script>
-    <script src="/frontend/assets/js/ui.js"></script>
+    <script src="/frontend/assets/js/core/config/config.js"></script>
+    <script src="/frontend/assets/js/core/api/client.js"></script>
+    <script src="/frontend/assets/js/core/auth/auth.service.js"></script>
+    <script src="/frontend/assets/js/core/ui/modal.js"></script>
+    <script src="/frontend/assets/js/core/ui/toast.js"></script>
+    <script src="/frontend/assets/js/core/ui/helpers.js"></script>
+    <script src="/frontend/assets/js/features/shared/app/app.presentation.js"></script>
+    <script src="/frontend/assets/js/features/admin/shared/admin-layout.js"></script>
     <script src="/frontend/assets/js/main.js"></script>
     <script src="/frontend/assets/vendor/bootstrap/bootstrap.bundle.min.js"></script>
-    <script src="/frontend/assets/js/pages/profile.js"></script>
+    <script src="/frontend/assets/js/features/admin/profile/profile.api.js"></script>
+    <script src="/frontend/assets/js/features/admin/profile/profile.ui.js"></script>
+    <script src="/frontend/assets/js/features/admin/profile/profile.page.js"></script>
 </body>
 </html>
+

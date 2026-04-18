@@ -1,0 +1,250 @@
+(function (global) {
+    'use strict';
+
+    function payloadOf(response) {
+        return response && response.data ? response.data : (response || {});
+    }
+
+    function money(value) {
+        return 'PHP ' + Number(value || 0).toLocaleString('en-PH', {
+            minimumFractionDigits: 2,
+            maximumFractionDigits: 2
+        });
+    }
+
+    function dateTime(value) {
+        if (!value) {
+            return 'Not available';
+        }
+
+        var parsed = new Date(value);
+        if (isNaN(parsed.getTime())) {
+            return String(value);
+        }
+
+        return parsed.toLocaleString('en-PH', {
+            year: 'numeric',
+            month: 'short',
+            day: 'numeric',
+            hour: 'numeric',
+            minute: '2-digit'
+        });
+    }
+
+    function setAlert(node, type, message) {
+        if (!node) {
+            return;
+        }
+
+        if (!message) {
+            node.className = 'alert d-none';
+            node.textContent = '';
+            return;
+        }
+
+        node.className = 'alert alert-' + type;
+        node.textContent = message;
+    }
+
+    function setRequestState(node, phase, message, onRetry) {
+        if (!node) {
+            return;
+        }
+
+        if (phase === 'loading') {
+            node.className = 'alert alert-info';
+            node.innerHTML =
+                '<span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>' +
+                escapeHtml(message || 'Loading...');
+            return;
+        }
+
+        if (phase === 'error') {
+            node.className = 'alert alert-danger d-flex flex-column flex-sm-row align-items-sm-center justify-content-between gap-3';
+            node.innerHTML =
+                '<span>' + escapeHtml(message || 'Something went wrong.') + '</span>' +
+                (typeof onRetry === 'function'
+                    ? '<button type="button" class="btn btn-outline-danger btn-sm" data-request-retry="1">Retry</button>'
+                    : '');
+
+            if (typeof onRetry === 'function') {
+                var retryButton = node.querySelector('[data-request-retry="1"]');
+                if (retryButton) {
+                    retryButton.addEventListener('click', function () {
+                        onRetry();
+                    });
+                }
+            }
+            return;
+        }
+
+        node.className = 'alert d-none';
+        node.textContent = '';
+        node.innerHTML = '';
+    }
+
+    function setButtonLoading(button, isLoading, loadingText) {
+        if (!button) {
+            return;
+        }
+
+        if (!button.dataset.originalText) {
+            button.dataset.originalText = button.innerHTML;
+        }
+
+        button.disabled = !!isLoading;
+        button.innerHTML = isLoading
+            ? '<span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>' + (loadingText || 'Loading...')
+            : button.dataset.originalText;
+    }
+
+    function escapeHtml(value) {
+        return String(value == null ? '' : value)
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;')
+            .replace(/'/g, '&#39;');
+    }
+
+    function renderEmpty(container, title, text) {
+        container.innerHTML = '' +
+            '<div class="border rounded-4 bg-light p-4 text-center">' +
+                '<h2 class="h5 mb-2">' + title + '</h2>' +
+                '<p class="text-secondary mb-0">' + text + '</p>' +
+            '</div>';
+    }
+
+    function bindLogout(buttonId) {
+        var button = document.getElementById(buttonId);
+        if (!button) {
+            return;
+        }
+
+        button.addEventListener('click', function () {
+            global.Auth.logout(true);
+        });
+    }
+
+    function getPageFromQuery(key, fallback) {
+        var pageFallback = Number(fallback || 1);
+        try {
+            var params = new URLSearchParams(global.location.search);
+            var page = Number(params.get(key) || pageFallback);
+            return page > 0 ? page : pageFallback;
+        } catch (error) {
+            return pageFallback;
+        }
+    }
+
+    function setPageQuery(key, value) {
+        try {
+            var url = new URL(global.location.href);
+            if (Number(value) > 1) {
+                url.searchParams.set(key, String(value));
+            } else {
+                url.searchParams.delete(key);
+            }
+            global.history.replaceState({}, '', url.toString());
+        } catch (error) {
+            // Ignore history update failures.
+        }
+    }
+
+    function createAsyncGuard() {
+        var activeRunId = 0;
+        var activeRequestId = 0;
+
+        return {
+            startRun: function () {
+                activeRunId += 1;
+                activeRequestId = 0;
+                return activeRunId;
+            },
+            startRequest: function () {
+                activeRequestId += 1;
+                return {
+                    runId: activeRunId,
+                    requestId: activeRequestId
+                };
+            },
+            isRunActive: function (runId) {
+                return runId === activeRunId;
+            },
+            isRequestActive: function (runId, requestId) {
+                return runId === activeRunId && requestId === activeRequestId;
+            }
+        };
+    }
+
+    function paginate(items, currentPage, pageSize) {
+        var source = Array.isArray(items) ? items.slice() : [];
+        var size = Math.max(Number(pageSize || 1), 1);
+        var totalPages = Math.max(Math.ceil(source.length / size), 1);
+        var page = Math.min(Math.max(Number(currentPage || 1), 1), totalPages);
+        var start = (page - 1) * size;
+
+        return {
+            items: source.slice(start, start + size),
+            currentPage: page,
+            totalPages: totalPages,
+            totalItems: source.length,
+            pageSize: size
+        };
+    }
+
+    function renderPagination(container, state, pageKey) {
+        if (!container) {
+            return;
+        }
+
+        var currentPage = Number(state && state.currentPage || 1);
+        var totalPages = Number(state && state.totalPages || 1);
+
+        if (totalPages <= 1) {
+            container.innerHTML = '';
+            container.classList.add('d-none');
+            return;
+        }
+
+        var pages = [];
+        for (var page = 1; page <= totalPages; page += 1) {
+            pages.push(page);
+        }
+
+        container.classList.remove('d-none');
+        container.innerHTML =
+            '<nav aria-label="Pagination">' +
+                '<ul class="pagination pagination-sm flex-wrap mb-0">' +
+                    '<li class="page-item' + (currentPage === 1 ? ' disabled' : '') + '">' +
+                        '<button class="page-link" type="button" data-page-key="' + escapeHtml(pageKey || 'page') + '" data-page-target="' + (currentPage - 1) + '">Previous</button>' +
+                    '</li>' +
+                    pages.map(function (pageNumber) {
+                        return '<li class="page-item' + (pageNumber === currentPage ? ' active' : '') + '">' +
+                            '<button class="page-link" type="button" data-page-key="' + escapeHtml(pageKey || 'page') + '" data-page-target="' + pageNumber + '">' + pageNumber + '</button>' +
+                        '</li>';
+                    }).join('') +
+                    '<li class="page-item' + (currentPage === totalPages ? ' disabled' : '') + '">' +
+                        '<button class="page-link" type="button" data-page-key="' + escapeHtml(pageKey || 'page') + '" data-page-target="' + (currentPage + 1) + '">Next</button>' +
+                    '</li>' +
+                '</ul>' +
+            '</nav>';
+    }
+
+    global.UI = {
+        payloadOf: payloadOf,
+        money: money,
+        dateTime: dateTime,
+        setAlert: setAlert,
+        setRequestState: setRequestState,
+        setButtonLoading: setButtonLoading,
+        escapeHtml: escapeHtml,
+        renderEmpty: renderEmpty,
+        bindLogout: bindLogout,
+        getPageFromQuery: getPageFromQuery,
+        setPageQuery: setPageQuery,
+        createAsyncGuard: createAsyncGuard,
+        paginate: paginate,
+        renderPagination: renderPagination
+    };
+})(window);

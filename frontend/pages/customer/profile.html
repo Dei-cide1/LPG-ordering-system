@@ -40,118 +40,84 @@
         }
     </style>
 </head>
-<body data-page="customer-profile" class="customer-shell-page">
-    <main class="container py-4 py-lg-5 customer-shell">
-        <header class="customer-header mb-4">
-            <div class="d-flex flex-column flex-lg-row align-items-lg-center justify-content-between gap-3">
-                <div class="d-flex align-items-center gap-3">
-                    <div class="customer-brand-mark" aria-hidden="true">
-                        <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
-                            <path d="M9 3h6v4H9zM7 9h10v11H7z" fill="currentColor"/>
-                        </svg>
-                    </div>
-                    <div>
-                        <div class="fw-bold fs-5">AJ Tradings</div>
-                        <div class="customer-brand-subtitle">Customer account and profile settings</div>
-                    </div>
+<body data-page="customer-profile" data-customer-active="profile" data-customer-brand-subtitle="Customer account and profile settings" class="customer-shell-page">
+    <main id="customerLayoutRoot" class="container py-4 py-lg-5 customer-shell"></main>
+    <template id="customerPageContentTemplate">
+        <div id="pageMessage" class="alert d-none" role="alert"></div>
+
+        <section class="profile-panel mb-4">
+            <div class="d-flex flex-column flex-lg-row justify-content-between gap-3 align-items-lg-center">
+                <div>
+                    <div id="profileEyebrow" class="customer-page-kicker mb-2">Customer Account</div>
+                    <h1 class="h3 customer-page-heading mb-2">Profile</h1>
+                    <p class="customer-page-subtitle mb-0">Review your account details, update your profile information, and change your password.</p>
                 </div>
-                <div class="d-flex align-items-center gap-2">
-                    <a href="/frontend/pages/customer/cart.html" class="customer-icon-link" aria-label="Cart">
-                        <svg width="18" height="18" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
-                            <path d="M0 1.5A.5.5 0 0 1 .5 1H2a.5.5 0 0 1 .49.402L2.89 3H14.5a.5.5 0 0 1 .49.598l-1.5 7A.5.5 0 0 1 13 11H4a.5.5 0 0 1-.49-.402L1.61 2H.5A.5.5 0 0 1 0 1.5ZM5 12a1 1 0 1 0 0 2 1 1 0 0 0 0-2Zm6 0a1 1 0 1 0 0 2 1 1 0 0 0 0-2Z"/>
-                        </svg>
-                    </a>
-                    <a href="/frontend/pages/customer/profile.html" class="customer-icon-link active" aria-label="Profile">
-                        <svg width="18" height="18" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
-                            <path d="M8 8a3 3 0 1 0 0-6 3 3 0 0 0 0 6Zm-5 6a5 5 0 0 1 10 0H3Z"/>
-                        </svg>
-                    </a>
-                    <span id="customerHeaderName" class="customer-user-name">Customer</span>
-                    <button id="logoutBtn" type="button" class="btn btn-outline-dark btn-sm">Logout</button>
-                </div>
+                <a id="homeLink" href="/frontend/pages/customer/products.html" class="btn btn-outline-success">Customer Home</a>
             </div>
-        </header>
+        </section>
+
+        <section class="profile-panel mb-4">
+            <div id="snapshotGrid" class="row g-3"></div>
+        </section>
 
         <div class="row g-4">
-            <aside class="col-12 col-lg-3 col-xl-2">
-                <div class="customer-sidebar-stack d-flex flex-column gap-4">
-                    <nav class="customer-sidebar-card">
-                        <div class="customer-nav-kicker mb-3">Customer Nav</div>
-                        <div class="d-grid gap-2" id="profileNav"></div>
-                    </nav>
-                </div>
-            </aside>
-
-            <section class="col-12 col-lg-9 col-xl-10">
-                <div id="pageMessage" class="alert d-none" role="alert"></div>
-
-                <section class="profile-panel mb-4">
-                    <div class="d-flex flex-column flex-lg-row justify-content-between gap-3 align-items-lg-center">
-                        <div>
-                            <div id="profileEyebrow" class="customer-page-kicker mb-2">Customer Account</div>
-                            <h1 class="h3 customer-page-heading mb-2">Profile</h1>
-                            <p class="customer-page-subtitle mb-0">Review your account details, update your profile information, and change your password.</p>
+            <div class="col-12 col-xl-6">
+                <section class="profile-panel h-100">
+                    <h2 class="h5 mb-3">Profile Information</h2>
+                    <form id="profileForm" class="row g-3">
+                        <div class="col-12">
+                            <label for="profileName" class="form-label">Name</label>
+                            <input id="profileName" name="name" class="form-control" required />
                         </div>
-                        <a id="homeLink" href="/frontend/pages/customer/products.html" class="btn btn-outline-success">Customer Home</a>
-                    </div>
+                        <div class="col-12">
+                            <label for="profileEmail" class="form-label">Email</label>
+                            <input id="profileEmail" name="email" class="form-control" disabled />
+                        </div>
+                        <div class="col-12">
+                            <label for="profileContact" class="form-label">Contact Number</label>
+                            <input id="profileContact" name="contact_number" class="form-control" />
+                        </div>
+                        <div class="col-12 d-grid">
+                            <button id="saveProfileBtn" type="submit" class="btn btn-success">Save Profile</button>
+                        </div>
+                    </form>
                 </section>
-
-                <section class="profile-panel mb-4">
-                    <div id="snapshotGrid" class="row g-3"></div>
+            </div>
+            <div class="col-12 col-xl-6">
+                <section class="profile-panel h-100">
+                    <h2 class="h5 mb-3">Change Password</h2>
+                    <form id="passwordForm" class="row g-3">
+                        <div class="col-12">
+                            <label for="currentPassword" class="form-label">Current Password</label>
+                            <input id="currentPassword" name="current_password" type="password" class="form-control" required />
+                        </div>
+                        <div class="col-12">
+                            <label for="newPassword" class="form-label">New Password</label>
+                            <input id="newPassword" name="new_password" type="password" class="form-control" minlength="8" required />
+                        </div>
+                        <div class="col-12 d-grid">
+                            <button id="changePasswordBtn" type="submit" class="btn btn-outline-success">Update Password</button>
+                        </div>
+                    </form>
                 </section>
-
-                <div class="row g-4">
-                    <div class="col-12 col-xl-6">
-                        <section class="profile-panel h-100">
-                            <h2 class="h5 mb-3">Profile Information</h2>
-                            <form id="profileForm" class="row g-3">
-                                <div class="col-12">
-                                    <label for="profileName" class="form-label">Name</label>
-                                    <input id="profileName" name="name" class="form-control" required />
-                                </div>
-                                <div class="col-12">
-                                    <label for="profileEmail" class="form-label">Email</label>
-                                    <input id="profileEmail" name="email" class="form-control" disabled />
-                                </div>
-                                <div class="col-12">
-                                    <label for="profileContact" class="form-label">Contact Number</label>
-                                    <input id="profileContact" name="contact_number" class="form-control" />
-                                </div>
-                                <div class="col-12 d-grid">
-                                    <button id="saveProfileBtn" type="submit" class="btn btn-success">Save Profile</button>
-                                </div>
-                            </form>
-                        </section>
-                    </div>
-                    <div class="col-12 col-xl-6">
-                        <section class="profile-panel h-100">
-                            <h2 class="h5 mb-3">Change Password</h2>
-                            <form id="passwordForm" class="row g-3">
-                                <div class="col-12">
-                                    <label for="currentPassword" class="form-label">Current Password</label>
-                                    <input id="currentPassword" name="current_password" type="password" class="form-control" required />
-                                </div>
-                                <div class="col-12">
-                                    <label for="newPassword" class="form-label">New Password</label>
-                                    <input id="newPassword" name="new_password" type="password" class="form-control" minlength="8" required />
-                                </div>
-                                <div class="col-12 d-grid">
-                                    <button id="changePasswordBtn" type="submit" class="btn btn-outline-success">Update Password</button>
-                                </div>
-                            </form>
-                        </section>
-                    </div>
-                </div>
-            </section>
+            </div>
         </div>
-    </main>
+    </template>
 
-    <script src="/frontend/assets/js/config.js"></script>
-    <script src="/frontend/assets/js/api.js"></script>
-    <script src="/frontend/assets/js/auth.js"></script>
-    <script src="/frontend/assets/js/ui.js"></script>
+    <script src="/frontend/assets/js/core/config/config.js"></script>
+    <script src="/frontend/assets/js/core/api/client.js"></script>
+    <script src="/frontend/assets/js/core/auth/auth.service.js"></script>
+    <script src="/frontend/assets/js/core/ui/modal.js"></script>
+    <script src="/frontend/assets/js/core/ui/toast.js"></script>
+    <script src="/frontend/assets/js/core/ui/helpers.js"></script>
+    <script src="/frontend/assets/js/features/shared/app/app.presentation.js"></script>
+    <script src="/frontend/assets/js/features/customer/shared/customer-shell.ui.js"></script>
+    <script src="/frontend/assets/js/features/customer/shared/customer-layout.js"></script>
     <script src="/frontend/assets/js/main.js"></script>
     <script src="/frontend/assets/vendor/bootstrap/bootstrap.bundle.min.js"></script>
-    <script src="/frontend/assets/js/pages/profile.js"></script>
+    <script src="/frontend/assets/js/features/customer/profile/profile.api.js"></script>
+    <script src="/frontend/assets/js/features/customer/profile/profile.ui.js"></script>
+    <script src="/frontend/assets/js/features/customer/profile/profile.page.js"></script>
 </body>
 </html>
+
