@@ -13,6 +13,12 @@
         });
     }
 
+    function listSummaryDeliveries() {
+        return global.API.get('staff/deliveries?page=1&per_page=100').then(function (response) {
+            return global.UI.payloadOf(response).deliveries || [];
+        });
+    }
+
     function listDeliveries(status, page, pageSize) {
         return global.API.get(buildListPath(status, page, pageSize)).then(function (response) {
             return global.UI.payloadOf(response).deliveries || [];
@@ -30,6 +36,7 @@
 
     global.RiderDeliveriesApi = {
         getAvailability: getAvailability,
+        listSummaryDeliveries: listSummaryDeliveries,
         listDeliveries: listDeliveries,
         completeDelivery: completeDelivery
     };

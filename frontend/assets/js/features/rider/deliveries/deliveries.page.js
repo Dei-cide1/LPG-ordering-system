@@ -3,6 +3,7 @@
 
     var user = Auth.requireAuth(['staff']);
     var pageMessage = document.getElementById('pageMessage');
+    var summaryContainer = document.getElementById('deliveriesSummary');
     var panel = document.getElementById('deliveriesTabPanel');
     var pagination = document.getElementById('deliveriesPagination');
     var modalElement = document.getElementById('deliveryHistoryModal');
@@ -20,6 +21,11 @@
         availability: null,
         currentTab: 'active',
         deliveries: [],
+        summary: {
+            delivered: 0,
+            assigned: 0,
+            cancelled: 0
+        },
         selectedDelivery: null,
         pageSize: 5,
         pages: {
@@ -38,7 +44,7 @@
         modalEmptyCheckbox: modalEmptyCheckbox
     };
 
-    if (!user || !panel || !pagination) {
+    if (!user || !summaryContainer || !panel || !pagination) {
         return;
     }
 
@@ -72,6 +78,7 @@
     }
 
     function renderTabContent() {
+        RiderDeliveriesUI.renderSummary(summaryContainer, state.summary);
         RiderDeliveriesUI.renderTabButtons(state.currentTab);
         RiderDeliveriesUI.renderTabContent(
             panel,
@@ -82,6 +89,15 @@
             currentPage(),
             state.hasNextPage
         );
+    }
+
+    async function loadSummary(runId) {
+        var deliveries = await RiderDeliveriesApi.listSummaryDeliveries();
+        if (!guard.isRunActive(runId)) {
+            return;
+        }
+
+        state.summary = RiderDeliveriesUI.summarizeDeliveries(deliveries);
     }
 
     async function loadDeliveries(runId) {
@@ -193,8 +209,13 @@
             await RiderDeliveriesApi.completeDelivery(state.selectedDelivery.order_id, modalEmptyCheckbox.checked);
             setMessage('success', 'Delivery completed successfully.');
             deliveryModal.hide();
+            var runId = guard.startRun();
             state.status = 'loading';
-            await loadTab(guard.startRun());
+            await loadSummary(runId);
+            if (!guard.isRunActive(runId)) {
+                return;
+            }
+            await loadTab(runId);
         } catch (error) {
             setMessage('danger', AppUI.getErrorMessage(error));
         } finally {
@@ -218,6 +239,10 @@
             RiderShared.syncShell(user, user, state.availability);
             showNodes(gatedNodes);
             state.status = 'success';
+            await loadSummary(runId);
+            if (!guard.isRunActive(runId)) {
+                return;
+            }
             await loadTab(runId);
         } catch (error) {
             if (!guard.isRunActive(runId)) {

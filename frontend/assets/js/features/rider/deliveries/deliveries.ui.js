@@ -15,6 +15,53 @@
         });
     }
 
+    function summarizeDeliveries(deliveries) {
+        var source = Array.isArray(deliveries) ? deliveries : [];
+
+        return source.reduce(function (summary, delivery) {
+            var status = String(delivery && delivery.order_status || '');
+            if (status === 'Assigned') {
+                summary.assigned += 1;
+            } else if (status === 'Delivered') {
+                summary.delivered += 1;
+            } else if (status === 'Cancelled') {
+                summary.cancelled += 1;
+            }
+
+            return summary;
+        }, {
+            delivered: 0,
+            assigned: 0,
+            cancelled: 0
+        });
+    }
+
+    function renderSummary(summaryContainer, summary) {
+        if (!summaryContainer) {
+            return;
+        }
+
+        var data = summary || { delivered: 0, assigned: 0, cancelled: 0 };
+        var cards = [
+            { label: 'Delivered', value: data.delivered, tone: 'success' },
+            { label: 'Assigned Orders', value: data.assigned, tone: 'primary' },
+            { label: 'Cancelled', value: data.cancelled, tone: 'secondary' }
+        ];
+
+        summaryContainer.innerHTML = cards.map(function (card) {
+            return '' +
+                '<div class="col-12 col-md-4">' +
+                    '<div class="border rounded-4 bg-white h-100 p-3">' +
+                        '<div class="small text-uppercase text-secondary fw-semibold mb-2">' + global.UI.escapeHtml(card.label) + '</div>' +
+                        '<div class="d-flex align-items-end justify-content-between gap-3">' +
+                            '<div class="display-6 fw-bold mb-0">' + Number(card.value || 0) + '</div>' +
+                            '<span class="badge text-bg-' + card.tone + '">' + global.UI.escapeHtml(card.label) + '</span>' +
+                        '</div>' +
+                    '</div>' +
+                '</div>';
+        }).join('');
+    }
+
     function renderPagination(container, currentPage, hasNextPage) {
         var page = Number(currentPage || 1);
 
@@ -100,6 +147,8 @@
 
     global.RiderDeliveriesUI = {
         statusForTab: statusForTab,
+        summarizeDeliveries: summarizeDeliveries,
+        renderSummary: renderSummary,
         renderTabButtons: renderTabButtons,
         renderPagination: renderPagination,
         renderLoading: renderLoading,
