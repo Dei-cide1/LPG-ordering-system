@@ -86,6 +86,15 @@
         return err;
     }
 
+    function isPublicAuthRequest(path, config) {
+        var normalizedPath = String(path || '').replace(/^\/+/, '');
+        if (config && config.skipAuth) {
+            return true;
+        }
+
+        return normalizedPath === 'auth/login' || normalizedPath === 'auth/register';
+    }
+
     async function request(path, options) {
         var config = options || {};
         var method = String(config.method || 'GET').toUpperCase();
@@ -100,6 +109,10 @@
         );
 
         var token = getToken();
+        if (!headers.Authorization && !isPublicAuthRequest(path, config) && !token) {
+            throw buildError('Authentication token is missing.', 0, null, null);
+        }
+
         if (token && !config.skipAuth && !headers.Authorization) {
             token = String(token).trim().replace(/^Bearer\s+/i, '');
             headers.Authorization = 'Bearer ' + token;
@@ -152,7 +165,7 @@
                 error: httpError
             });
 
-            if (response.status === 401) {
+            if (response.status === 401 && !isPublicAuthRequest(path, config)) {
                 emitApiError({ type: 'unauthorized', path: path, method: method, error: httpError });
             }
 

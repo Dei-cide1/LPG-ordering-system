@@ -28,10 +28,6 @@
         } catch (error) {
             // Ignore storage failures to avoid blocking logout flow.
         }
-
-        if (global.API && typeof global.API.setToken === 'function') {
-            global.API.setToken(null);
-        }
     }
 
     function saveSession(token, user) {
@@ -50,10 +46,6 @@
             }
         } catch (error) {
             throw new Error('Unable to store session data.');
-        }
-
-        if (global.API && typeof global.API.setToken === 'function') {
-            global.API.setToken(normalizedToken);
         }
     }
 
@@ -177,6 +169,16 @@
         }
     }
 
+    function invalidateSession(redirectToLogin) {
+        var shouldRedirect = redirectToLogin !== false;
+
+        clearSession();
+
+        if (shouldRedirect) {
+            global.location.href = getConfigPath('login');
+        }
+    }
+
     function getToken() {
         try {
             var token = global.localStorage.getItem(TOKEN_STORAGE_KEY);
@@ -187,13 +189,11 @@
     }
 
     function setToken(token) {
-        if (global.API && typeof global.API.setToken === 'function') {
-            global.API.setToken(token || null);
-        }
+        var normalizedToken = token != null ? String(token).trim() : '';
 
         try {
-            if (token) {
-                global.localStorage.setItem(TOKEN_STORAGE_KEY, token);
+            if (normalizedToken) {
+                global.localStorage.setItem(TOKEN_STORAGE_KEY, normalizedToken);
             } else {
                 global.localStorage.removeItem(TOKEN_STORAGE_KEY);
             }
@@ -201,7 +201,7 @@
             // Ignore storage failures to avoid blocking auth flow.
         }
 
-        return token || null;
+        return normalizedToken || null;
     }
 
     function getUser() {
@@ -270,6 +270,7 @@
         login: login,
         register: register,
         logout: logout,
+        invalidateSession: invalidateSession,
         getToken: getToken,
         setToken: setToken,
         setUser: setUser,
@@ -281,6 +282,7 @@
     global.login = login;
     global.register = register;
     global.logout = logout;
+    global.invalidateSession = invalidateSession;
     global.getToken = getToken;
     global.setToken = setToken;
     global.setUser = setUser;

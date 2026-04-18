@@ -1,6 +1,8 @@
 (function (global) {
     'use strict';
 
+    var handlingUnauthorized = false;
+
     function getPathname() {
         return String(global.location && global.location.pathname ? global.location.pathname : '').toLowerCase();
     }
@@ -39,8 +41,33 @@
         guardByPath();
     }
 
+    function handleApiError(event) {
+        var detail = event && event.detail ? event.detail : null;
+        var path = getPathname();
+
+        if (!detail || detail.type !== 'unauthorized') {
+            return;
+        }
+
+        if (handlingUnauthorized) {
+            return;
+        }
+
+        handlingUnauthorized = true;
+
+        if (global.Auth && typeof global.Auth.invalidateSession === 'function') {
+            global.Auth.invalidateSession(path.indexOf('/frontend/pages/auth/') === -1);
+            return;
+        }
+
+        if (global.Auth && typeof global.Auth.logout === 'function') {
+            global.Auth.logout(path.indexOf('/frontend/pages/auth/') === -1);
+        }
+    }
+
     global.requireAuth = global.requireAuth || requireAuth;
     global.runGlobalGuard = guardByPath;
+    global.addEventListener('api:error', handleApiError);
 
     if (document.readyState === 'loading') {
         document.addEventListener('DOMContentLoaded', guardByPath);
