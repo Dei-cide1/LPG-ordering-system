@@ -1,5 +1,6 @@
 (function () {
     'use strict';
+    var DASHBOARD_POLL_INTERVAL_MS = 15000;
 
     var user = Auth.requireAuth(['staff']);
     var pageMessage = document.getElementById('pageMessage');
@@ -17,13 +18,18 @@
     var modalEmptyCheckbox = document.getElementById('deliveryModalEmptyReceived');
     var deliveryModal = modalElement ? new bootstrap.Modal(modalElement) : null;
     var guard = UI.createAsyncGuard();
+    var pollingHandle = null;
     var dashboardState = {
         status: 'init',
         error: null,
         profile: null,
         availability: null,
         deliveries: [],
-        selectedDelivery: null
+        selectedDelivery: null,
+        requestInFlight: false,
+        actionInFlight: false,
+        modalOpen: false,
+        datasetSignature: ''
     };
     var elements = {
         activeDeliveryPanel: activeDeliveryPanel,
@@ -73,6 +79,23 @@
         RiderDashboardUI.renderPanels(dashboardState.deliveries, dashboardState.availability, elements);
     }
 
+    function buildDatasetSignature(availability, deliveries) {
+        return JSON.stringify({
+            availability: availability || '',
+            deliveries: (Array.isArray(deliveries) ? deliveries : []).map(function (delivery) {
+                return [
+                    delivery.order_id,
+                    delivery.order_status,
+                    delivery.staff_id,
+                    delivery.started_at,
+                    delivery.delivered_at,
+                    delivery.assigned_at,
+                    delivery.empty_received
+                ];
+            })
+        });
+    }
+
     function openDeliveryModal(delivery, mode) {
         dashboardState.selectedDelivery = delivery;
         RiderDashboardUI.renderModal(
@@ -84,50 +107,110 @@
         deliveryModal.show();
     }
 
-    async function loadDeliveries(runId) {
-        var request = guard.startRequest();
-        RiderDashboardUI.renderLoading(elements);
+    async function refreshDashboardState(isInitialLoad) {
+        var runId;
+        var request;
+        var results;
 
-        var deliveries = await RiderDashboardApi.listDeliveries();
-        if (!guard.isRequestActive(runId, request.requestId)) {
+        if (dashboardState.requestInFlight || dashboardState.actionInFlight || dashboardState.modalOpen) {
+            return false;
+        }
+
+        runId = guard.startRun();
+        request = guard.startRequest();
+        dashboardState.requestInFlight = true;
+
+        if (isInitialLoad) {
+            dashboardState.status = 'loading';
+            dashboardState.error = null;
+            dashboardState.profile = Object.assign({}, user || {});
+            dashboardState.availability = null;
+            hideNodes(gatedNodes);
+            RiderDashboardUI.renderLoading(elements);
+            UI.setRequestState(pageMessage, 'loading', 'Loading rider state...');
+        }
+
+        try {
+            results = await Promise.all([
+                RiderDashboardApi.getAvailability(),
+                RiderDashboardApi.listDeliveries()
+            ]);
+
+            if (!guard.isRequestActive(runId, request.requestId)) {
+                return false;
+            }
+
+            var nextAvailability = results[0];
+            var nextDeliveries = results[1];
+            var nextSignature = buildDatasetSignature(nextAvailability, nextDeliveries);
+
+            dashboardState.availability = nextAvailability;
+            RiderShared.syncShell(user, dashboardState.profile, dashboardState.availability);
+            showNodes(gatedNodes);
+
+            if (isInitialLoad || nextSignature !== dashboardState.datasetSignature) {
+                dashboardState.deliveries = nextDeliveries;
+                dashboardState.datasetSignature = nextSignature;
+                applyOfflineState();
+                renderPanels();
+            }
+
+            if (isInitialLoad) {
+                UI.setRequestState(pageMessage, 'success');
+                dashboardState.status = 'success';
+            }
+            return true;
+        } catch (error) {
+            if (!guard.isRequestActive(runId, request.requestId)) {
+                return false;
+            }
+
+            if (isInitialLoad) {
+                dashboardState.status = 'error';
+                dashboardState.error = error;
+                hideNodes(gatedNodes);
+                UI.setRequestState(pageMessage, 'error', AppUI.getErrorMessage(error), function () {
+                    bootDashboard();
+                });
+            }
+            return false;
+        } finally {
+            if (guard.isRequestActive(runId, request.requestId)) {
+                dashboardState.requestInFlight = false;
+            }
+        }
+    }
+
+    function startPolling() {
+        if (pollingHandle !== null) {
             return;
         }
 
-        dashboardState.deliveries = deliveries;
-        applyOfflineState();
-        renderPanels();
+        pollingHandle = globalThis.setInterval(function () {
+            if (document.hidden) {
+                return;
+            }
+
+            refreshDashboardState(false);
+        }, DASHBOARD_POLL_INTERVAL_MS);
     }
 
-    async function startPage() {
-        var runId = guard.startRun();
-        dashboardState.status = 'loading';
-        dashboardState.error = null;
-        dashboardState.profile = Object.assign({}, user || {});
-        dashboardState.availability = null;
-        hideNodes(gatedNodes);
-        UI.setRequestState(pageMessage, 'loading', 'Loading rider state...');
-
-        try {
-            dashboardState.availability = await RiderDashboardApi.getAvailability();
-            if (!guard.isRunActive(runId)) {
-                return;
-            }
-
-            RiderShared.syncShell(user, dashboardState.profile, dashboardState.availability);
-            showNodes(gatedNodes);
-            UI.setRequestState(pageMessage, 'success');
-            dashboardState.status = 'success';
-            await loadDeliveries(runId);
-        } catch (error) {
-            if (!guard.isRunActive(runId)) {
-                return;
-            }
-
-            dashboardState.status = 'error';
-            dashboardState.error = error;
-            hideNodes(gatedNodes);
-            UI.setRequestState(pageMessage, 'error', AppUI.getErrorMessage(error), startPage);
+    function stopPolling() {
+        if (pollingHandle === null) {
+            return;
         }
+
+        globalThis.clearInterval(pollingHandle);
+        pollingHandle = null;
+    }
+
+    function bootDashboard() {
+        return refreshDashboardState(true).then(function (didLoad) {
+            if (didLoad) {
+                startPolling();
+            }
+            return didLoad;
+        });
     }
 
     async function runAction(action, delivery) {
@@ -178,21 +261,24 @@
         }
 
         setMessage('', '');
+        dashboardState.actionInFlight = true;
         UI.setButtonLoading(modalActionBtn, true, action === 'complete' ? 'Completing...' : 'Starting...');
 
         try {
             await runAction(action, dashboardState.selectedDelivery);
             deliveryModal.hide();
-            await loadDeliveries(guard.startRun());
+            await refreshDashboardState(false);
         } catch (error) {
             setMessage('danger', AppUI.getErrorMessage(error));
         } finally {
+            dashboardState.actionInFlight = false;
             UI.setButtonLoading(modalActionBtn, false);
         }
     });
 
     toggleBtn.addEventListener('click', async function () {
         setMessage('', '');
+        dashboardState.actionInFlight = true;
         UI.setButtonLoading(toggleBtn, true, 'Updating...');
 
         try {
@@ -200,13 +286,26 @@
             dashboardState.availability = await RiderDashboardApi.updateAvailability(requestedAvailability);
             RiderShared.syncShell(user, dashboardState.profile, dashboardState.availability);
             applyOfflineState();
+            dashboardState.datasetSignature = buildDatasetSignature(dashboardState.availability, dashboardState.deliveries);
             setMessage('success', 'Availability updated successfully.');
         } catch (error) {
             setMessage('danger', AppUI.getErrorMessage(error));
         } finally {
+            dashboardState.actionInFlight = false;
             UI.setButtonLoading(toggleBtn, false);
         }
     });
 
-    startPage();
+    if (modalElement) {
+        modalElement.addEventListener('shown.bs.modal', function () {
+            dashboardState.modalOpen = true;
+        });
+        modalElement.addEventListener('hidden.bs.modal', function () {
+            dashboardState.modalOpen = false;
+        });
+    }
+
+    bootDashboard();
+    globalThis.addEventListener('beforeunload', stopPolling);
+    globalThis.addEventListener('pagehide', stopPolling);
 })();

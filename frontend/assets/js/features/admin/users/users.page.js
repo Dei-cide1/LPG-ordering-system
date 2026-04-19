@@ -2,6 +2,7 @@
     'use strict';
 
     Auth.requireAuth(['admin']);
+    var RIDERS_POLL_INTERVAL_MS = 20000;
 
     var view = document.body.dataset.adminUsersView || 'riders';
     var pageMessage = document.getElementById('pageMessage');
@@ -15,9 +16,12 @@
     var addRiderModalElement = document.getElementById('addRiderModal');
     var addRiderModal = addRiderModalElement ? new bootstrap.Modal(addRiderModalElement) : null;
     var guard = UI.createAsyncGuard();
+    var pollingHandle = null;
     var state = {
         status: 'init',
-        error: null
+        error: null,
+        requestInFlight: false,
+        ridersSignature: ''
     };
 
     if (!pageMessage) {
@@ -30,11 +34,26 @@
         UI.setAlert(pageMessage, type, text);
     }
 
-    async function loadRiders() {
-        var runId = guard.startRun();
-        state.status = 'loading';
-        state.error = null;
-        UI.setRequestState(pageMessage, 'loading', 'Loading riders...');
+    function ridersSignature(riders) {
+        return JSON.stringify((Array.isArray(riders) ? riders : []).map(function (rider) {
+            return [rider.id, rider.name, rider.email, rider.contact_number, rider.status, rider.availability];
+        }));
+    }
+
+    async function loadRiders(isInitialLoad) {
+        var runId;
+
+        if (state.requestInFlight) {
+            return false;
+        }
+
+        runId = guard.startRun();
+        state.requestInFlight = true;
+        if (isInitialLoad) {
+            state.status = 'loading';
+            state.error = null;
+            UI.setRequestState(pageMessage, 'loading', 'Loading riders...');
+        }
 
         try {
             var results = await Promise.all([
@@ -43,20 +62,39 @@
             ]);
 
             if (!guard.isRunActive(runId)) {
-                return;
+                return false;
             }
 
-            AdminUsersUI.renderRiders(ridersPanel, AdminUsersUI.mergeRiders(results[0], results[1]));
-            state.status = 'success';
-            UI.setRequestState(pageMessage, 'success');
+            var mergedRiders = AdminUsersUI.mergeRiders(results[0], results[1]);
+            var nextSignature = ridersSignature(mergedRiders);
+
+            if (isInitialLoad || nextSignature !== state.ridersSignature) {
+                state.ridersSignature = nextSignature;
+                AdminUsersUI.renderRiders(ridersPanel, mergedRiders);
+            }
+
+            if (isInitialLoad) {
+                state.status = 'success';
+                UI.setRequestState(pageMessage, 'success');
+            }
+            return true;
         } catch (error) {
             if (!guard.isRunActive(runId)) {
-                return;
+                return false;
             }
 
-            state.status = 'error';
-            state.error = error;
-            UI.setRequestState(pageMessage, 'error', AppUI.getErrorMessage(error), loadRiders);
+            if (isInitialLoad) {
+                state.status = 'error';
+                state.error = error;
+                UI.setRequestState(pageMessage, 'error', AppUI.getErrorMessage(error), function () {
+                    loadRiders(true);
+                });
+            }
+            return false;
+        } finally {
+            if (guard.isRunActive(runId)) {
+                state.requestInFlight = false;
+            }
         }
     }
 
@@ -84,6 +122,29 @@
             state.error = error;
             UI.setRequestState(pageMessage, 'error', AppUI.getErrorMessage(error), loadCustomers);
         }
+    }
+
+    function startPolling() {
+        if (pollingHandle !== null || view !== 'riders') {
+            return;
+        }
+
+        pollingHandle = globalThis.setInterval(function () {
+            if (document.hidden) {
+                return;
+            }
+
+            loadRiders(false);
+        }, RIDERS_POLL_INTERVAL_MS);
+    }
+
+    function stopPolling() {
+        if (pollingHandle === null) {
+            return;
+        }
+
+        globalThis.clearInterval(pollingHandle);
+        pollingHandle = null;
     }
 
     if (view === 'riders') {
@@ -129,7 +190,7 @@
                     addRiderModal.hide();
                 }
                 setMessage('success', 'Rider created successfully.');
-                await loadRiders();
+                await loadRiders(false);
             } catch (error) {
                 setMessage('danger', AppUI.getErrorMessage(error));
             } finally {
@@ -143,7 +204,7 @@
                 UI.setButtonLoading(refreshRidersBtn, true, 'Refreshing...');
 
                 try {
-                    await loadRiders();
+                    await loadRiders(false);
                 } finally {
                     UI.setButtonLoading(refreshRidersBtn, false);
                 }
@@ -176,7 +237,7 @@
                     setMessage('success', 'Rider availability updated successfully.');
                 }
 
-                await loadRiders();
+                await loadRiders(false);
             } catch (error) {
                 setMessage('danger', AppUI.getErrorMessage(error));
             } finally {
@@ -184,7 +245,13 @@
             }
         });
 
-        loadRiders();
+        loadRiders(true).then(function (didLoad) {
+            if (didLoad) {
+                startPolling();
+            }
+        });
+        globalThis.addEventListener('beforeunload', stopPolling);
+        globalThis.addEventListener('pagehide', stopPolling);
         return;
     }
 

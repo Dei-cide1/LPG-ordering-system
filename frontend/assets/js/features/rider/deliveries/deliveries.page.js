@@ -1,5 +1,6 @@
 (function () {
     'use strict';
+    var DELIVERIES_POLL_INTERVAL_MS = 15000;
 
     var user = Auth.requireAuth(['staff']);
     var pageMessage = document.getElementById('pageMessage');
@@ -15,6 +16,7 @@
     var modalEmptyCheckbox = document.getElementById('deliveryHistoryEmptyReceived');
     var deliveryModal = modalElement ? new bootstrap.Modal(modalElement) : null;
     var guard = UI.createAsyncGuard();
+    var pollingHandle = null;
     var state = {
         status: 'init',
         error: null,
@@ -33,7 +35,12 @@
             delivered: 1,
             cancelled: 1
         },
-        hasNextPage: false
+        hasNextPage: false,
+        requestInFlight: false,
+        actionInFlight: false,
+        modalOpen: false,
+        summarySignature: '',
+        tabSignature: ''
     };
     var elements = {
         modalBody: modalBody,
@@ -78,6 +85,8 @@
     }
 
     function renderTabContent() {
+        var scrollX = globalThis.scrollX || 0;
+        var scrollY = globalThis.scrollY || 0;
         RiderDeliveriesUI.renderSummary(summaryContainer, state.summary);
         RiderDeliveriesUI.renderTabButtons(state.currentTab);
         RiderDeliveriesUI.renderTabContent(
@@ -89,6 +98,30 @@
             currentPage(),
             state.hasNextPage
         );
+        globalThis.scrollTo(scrollX, scrollY);
+    }
+
+    function buildSummarySignature(summary) {
+        var value = summary || { delivered: 0, assigned: 0, cancelled: 0 };
+        return JSON.stringify([value.delivered, value.assigned, value.cancelled]);
+    }
+
+    function buildTabSignature(deliveries, hasNextPage, availability) {
+        return JSON.stringify({
+            availability: availability || '',
+            hasNextPage: !!hasNextPage,
+            deliveries: (Array.isArray(deliveries) ? deliveries : []).map(function (delivery) {
+                return [
+                    delivery.order_id,
+                    delivery.order_status,
+                    delivery.staff_id,
+                    delivery.started_at,
+                    delivery.delivered_at,
+                    delivery.assigned_at,
+                    delivery.empty_received
+                ];
+            })
+        });
     }
 
     async function loadSummary(runId) {
@@ -124,29 +157,96 @@
         }
     }
 
-    async function loadTab(runId) {
-        RiderDeliveriesUI.renderLoading(panel);
+    async function refreshPage(isInitialLoad) {
+        var runId;
+
+        if (state.requestInFlight || state.actionInFlight || state.modalOpen) {
+            return false;
+        }
+
+        runId = guard.startRun();
+        state.requestInFlight = true;
+
+        if (isInitialLoad) {
+            state.status = 'loading';
+            state.error = null;
+            hideNodes(gatedNodes);
+            UI.setRequestState(pageMessage, 'loading', 'Loading rider state...');
+            RiderDeliveriesUI.renderLoading(panel);
+        }
 
         try {
+            state.availability = await RiderDeliveriesApi.getAvailability();
+            if (!guard.isRunActive(runId)) {
+                return false;
+            }
+
+            RiderShared.syncShell(user, user, state.availability);
+            showNodes(gatedNodes);
+            await loadSummary(runId);
+            if (!guard.isRunActive(runId)) {
+                return false;
+            }
             await loadDeliveries(runId);
             if (!guard.isRunActive(runId)) {
-                return;
+                return false;
             }
 
-            renderTabContent();
-            UI.setRequestState(pageMessage, 'success');
+            var nextSummarySignature = buildSummarySignature(state.summary);
+            var nextTabSignature = buildTabSignature(state.deliveries, state.hasNextPage, state.availability);
+            if (isInitialLoad || nextSummarySignature !== state.summarySignature || nextTabSignature !== state.tabSignature) {
+                state.summarySignature = nextSummarySignature;
+                state.tabSignature = nextTabSignature;
+                renderTabContent();
+            }
+
+            if (isInitialLoad) {
+                state.status = 'success';
+                UI.setRequestState(pageMessage, 'success');
+            }
+            return true;
         } catch (error) {
             if (!guard.isRunActive(runId)) {
+                return false;
+            }
+
+            if (isInitialLoad) {
+                state.status = 'error';
+                state.error = error;
+                hideNodes(gatedNodes);
+                UI.setRequestState(pageMessage, 'error', AppUI.getErrorMessage(error), function () {
+                    refreshPage(true);
+                });
+            }
+            return false;
+        } finally {
+            if (guard.isRunActive(runId)) {
+                state.requestInFlight = false;
+            }
+        }
+    }
+
+    function startPolling() {
+        if (pollingHandle !== null) {
+            return;
+        }
+
+        pollingHandle = globalThis.setInterval(function () {
+            if (document.hidden) {
                 return;
             }
 
-            state.status = 'error';
-            state.error = error;
-            UI.setRequestState(pageMessage, 'error', AppUI.getErrorMessage(error), function () {
-                state.status = 'loading';
-                loadTab(guard.startRun());
-            });
+            refreshPage(false);
+        }, DELIVERIES_POLL_INTERVAL_MS);
+    }
+
+    function stopPolling() {
+        if (pollingHandle === null) {
+            return;
         }
+
+        globalThis.clearInterval(pollingHandle);
+        pollingHandle = null;
     }
 
     function openModal(delivery) {
@@ -162,7 +262,7 @@
             setCurrentPage(1);
             setMessage('', '');
             state.status = 'loading';
-            loadTab(guard.startRun());
+            refreshPage(false);
             return;
         }
 
@@ -173,7 +273,7 @@
                 setCurrentPage(targetPage);
                 setMessage('', '');
                 state.status = 'loading';
-                loadTab(guard.startRun());
+                refreshPage(false);
             }
         }
     });
@@ -204,6 +304,7 @@
         }
 
         setMessage('', '');
+        state.actionInFlight = true;
         UI.setButtonLoading(modalActionBtn, true, action === 'start' ? 'Starting...' : 'Completing...');
 
         try {
@@ -215,52 +316,29 @@
                 setMessage('success', 'Delivery completed successfully.');
             }
             deliveryModal.hide();
-            var runId = guard.startRun();
-            state.status = 'loading';
-            await loadSummary(runId);
-            if (!guard.isRunActive(runId)) {
-                return;
-            }
-            await loadTab(runId);
+            await refreshPage(false);
         } catch (error) {
             setMessage('danger', AppUI.getErrorMessage(error));
         } finally {
+            state.actionInFlight = false;
             UI.setButtonLoading(modalActionBtn, false);
         }
     });
 
-    async function startPage() {
-        var runId = guard.startRun();
-        state.status = 'loading';
-        state.error = null;
-        hideNodes(gatedNodes);
-        UI.setRequestState(pageMessage, 'loading', 'Loading rider state...');
-
-        try {
-            state.availability = await RiderDeliveriesApi.getAvailability();
-            if (!guard.isRunActive(runId)) {
-                return;
-            }
-
-            RiderShared.syncShell(user, user, state.availability);
-            showNodes(gatedNodes);
-            state.status = 'success';
-            await loadSummary(runId);
-            if (!guard.isRunActive(runId)) {
-                return;
-            }
-            await loadTab(runId);
-        } catch (error) {
-            if (!guard.isRunActive(runId)) {
-                return;
-            }
-
-            state.status = 'error';
-            state.error = error;
-            hideNodes(gatedNodes);
-            UI.setRequestState(pageMessage, 'error', AppUI.getErrorMessage(error), startPage);
-        }
+    if (modalElement) {
+        modalElement.addEventListener('shown.bs.modal', function () {
+            state.modalOpen = true;
+        });
+        modalElement.addEventListener('hidden.bs.modal', function () {
+            state.modalOpen = false;
+        });
     }
 
-    startPage();
+    refreshPage(true).then(function (didLoad) {
+        if (didLoad) {
+            startPolling();
+        }
+    });
+    globalThis.addEventListener('beforeunload', stopPolling);
+    globalThis.addEventListener('pagehide', stopPolling);
 })();

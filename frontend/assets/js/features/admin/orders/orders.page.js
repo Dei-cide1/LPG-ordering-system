@@ -2,6 +2,7 @@
     'use strict';
 
     Auth.requireAuth(['admin']);
+    var ORDERS_POLL_INTERVAL_MS = 15000;
 
     var pageMessage = document.getElementById('pageMessage');
     var ordersList = document.getElementById('ordersList');
@@ -11,13 +12,16 @@
     var searchFilter = document.getElementById('searchFilter');
     var refreshOrdersBtn = document.getElementById('refreshOrdersBtn');
     var guard = UI.createAsyncGuard();
+    var pollingHandle = null;
     var state = {
         status: 'init',
         error: null,
         orders: [],
         staff: [],
         page: 1,
-        pageSize: 5
+        pageSize: 5,
+        requestInFlight: false,
+        datasetSignature: ''
     };
 
     if (!ordersList) {
@@ -42,6 +46,26 @@
 
         AdminOrdersUI.renderOrdersList(ordersList, paginationState.items, state.staff);
         UI.renderPagination(ordersPagination, paginationState, 'admin-orders-page');
+    }
+
+    function currentFiltersSignature() {
+        return JSON.stringify({
+            status: statusFilter ? statusFilter.value : '',
+            timeSlot: timeSlotFilter ? timeSlotFilter.value : '',
+            search: searchFilter ? searchFilter.value : '',
+            page: state.page
+        });
+    }
+
+    function buildDatasetSignature(orders, staff) {
+        return JSON.stringify({
+            orders: (Array.isArray(orders) ? orders : []).map(function (order) {
+                return [order.id, order.status, order.time_slot, order.total_amount, order.created_at, order.customer_id];
+            }),
+            staff: (Array.isArray(staff) ? staff : []).map(function (member) {
+                return [member.id, member.name, member.availability, member.status];
+            })
+        });
     }
 
     function resetToFirstPageAndRender() {
@@ -69,11 +93,20 @@
         timeSlotFilter.value = '';
     }
 
-    async function loadPage() {
-        var runId = guard.startRun();
-        state.status = 'loading';
-        state.error = null;
-        UI.setRequestState(pageMessage, 'loading', 'Loading orders...');
+    async function loadPage(isInitialLoad) {
+        var runId;
+
+        if (state.requestInFlight) {
+            return false;
+        }
+
+        runId = guard.startRun();
+        state.requestInFlight = true;
+        if (isInitialLoad) {
+            state.status = 'loading';
+            state.error = null;
+            UI.setRequestState(pageMessage, 'loading', 'Loading orders...');
+        }
 
         try {
             var results = await Promise.all([
@@ -82,24 +115,71 @@
             ]);
 
             if (!guard.isRunActive(runId)) {
-                return;
+                return false;
             }
 
-            state.orders = results[0];
-            state.staff = results[1];
-            syncTimeSlotFilter();
-            renderOrders();
-            state.status = 'success';
-            UI.setRequestState(pageMessage, 'success');
+            var nextOrders = results[0];
+            var nextStaff = results[1];
+            var nextSignature = buildDatasetSignature(nextOrders, nextStaff);
+
+            if (isInitialLoad || nextSignature !== state.datasetSignature) {
+                var previousFiltersSignature = currentFiltersSignature();
+                state.orders = nextOrders;
+                state.staff = nextStaff;
+                state.datasetSignature = nextSignature;
+                syncTimeSlotFilter();
+                renderOrders();
+                if (!isInitialLoad && previousFiltersSignature !== currentFiltersSignature()) {
+                    renderOrders();
+                }
+            }
+
+            if (isInitialLoad) {
+                state.status = 'success';
+                UI.setRequestState(pageMessage, 'success');
+            }
+            return true;
         } catch (error) {
             if (!guard.isRunActive(runId)) {
+                return false;
+            }
+
+            if (isInitialLoad) {
+                state.status = 'error';
+                state.error = error;
+                UI.setRequestState(pageMessage, 'error', AppUI.getErrorMessage(error), function () {
+                    loadPage(true);
+                });
+            }
+            return false;
+        } finally {
+            if (guard.isRunActive(runId)) {
+                state.requestInFlight = false;
+            }
+        }
+    }
+
+    function startPolling() {
+        if (pollingHandle !== null) {
+            return;
+        }
+
+        pollingHandle = globalThis.setInterval(function () {
+            if (document.hidden) {
                 return;
             }
 
-            state.status = 'error';
-            state.error = error;
-            UI.setRequestState(pageMessage, 'error', AppUI.getErrorMessage(error), loadPage);
+            loadPage(false);
+        }, ORDERS_POLL_INTERVAL_MS);
+    }
+
+    function stopPolling() {
+        if (pollingHandle === null) {
+            return;
         }
+
+        globalThis.clearInterval(pollingHandle);
+        pollingHandle = null;
     }
 
     ordersList.addEventListener('click', async function (event) {
@@ -128,7 +208,7 @@
             });
 
             setMessage('success', 'Order assigned successfully.');
-            await loadPage();
+            await loadPage(false);
         } catch (error) {
             setMessage('danger', AppUI.getErrorMessage(error));
         } finally {
@@ -149,7 +229,9 @@
     }
 
     if (refreshOrdersBtn) {
-        refreshOrdersBtn.addEventListener('click', loadPage);
+        refreshOrdersBtn.addEventListener('click', function () {
+            loadPage(false);
+        });
     }
 
     if (ordersPagination) {
@@ -167,5 +249,11 @@
         });
     }
 
-    loadPage();
+    loadPage(true).then(function (didLoad) {
+        if (didLoad) {
+            startPolling();
+        }
+    });
+    globalThis.addEventListener('beforeunload', stopPolling);
+    globalThis.addEventListener('pagehide', stopPolling);
 })();

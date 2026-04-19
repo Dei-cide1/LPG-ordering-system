@@ -1,5 +1,6 @@
 (function () {
     'use strict';
+    var ORDERS_POLL_INTERVAL_MS = 15000;
 
     Auth.requireAuth(['customer']);
 
@@ -10,12 +11,18 @@
     var reorderAddress = document.getElementById('reorderAddress');
     var reorderTimeSlot = document.getElementById('reorderTimeSlot');
     var guard = UI.createAsyncGuard();
+    var pollingHandle = null;
     var ordersPageState = {
         status: 'init',
         error: null,
         currentPage: UI.getPageFromQuery('orders_page', 1),
         pageSize: 5,
-        orders: []
+        orders: [],
+        selectedOrderId: null,
+        requestInFlight: false,
+        actionInFlight: false,
+        ordersSignature: '',
+        detailSignature: ''
     };
 
     if (!ordersList || !orderDetailPanel || !reorderAddress || !reorderTimeSlot) {
@@ -27,6 +34,25 @@
 
     function setMessage(type, text) {
         UI.setAlert(pageMessage, type, text);
+    }
+
+    function buildOrdersSignature(orders) {
+        return JSON.stringify((Array.isArray(orders) ? orders : []).map(function (order) {
+            return [order.id, order.status, order.updated_at];
+        }));
+    }
+
+    function buildDetailSignature(order) {
+        if (!order || !order.id) {
+            return '';
+        }
+
+        return JSON.stringify({
+            id: order.id,
+            status: order.status,
+            updated_at: order.updated_at,
+            item_count: Array.isArray(order.items) ? order.items.length : 0
+        });
     }
 
     function renderOrders() {
@@ -50,48 +76,119 @@
 
     async function loadOrderDetail(orderId) {
         var order = await CustomerOrdersApi.getOrderDetail(orderId);
+        ordersPageState.selectedOrderId = Number(orderId);
+        ordersPageState.detailSignature = buildDetailSignature(order);
         CustomerOrdersUI.renderOrderDetail(orderDetailPanel, order);
     }
 
-    async function loadOrders(selectedOrderId) {
-        var runId = guard.startRun();
-        ordersPageState.status = 'loading';
-        ordersPageState.error = null;
-        UI.setRequestState(pageMessage, 'loading', 'Loading orders...');
+    async function loadOrders(selectedOrderId, isInitialLoad) {
+        var runId;
+
+        if (ordersPageState.requestInFlight || ordersPageState.actionInFlight) {
+            return false;
+        }
+
+        runId = guard.startRun();
+        ordersPageState.requestInFlight = true;
+        if (isInitialLoad) {
+            ordersPageState.status = 'loading';
+            ordersPageState.error = null;
+            UI.setRequestState(pageMessage, 'loading', 'Loading orders...');
+        }
 
         try {
-            var results = await Promise.all([
+            var results = await Promise.all(isInitialLoad ? [
                 CustomerOrdersApi.listAddresses(),
+                CustomerOrdersApi.listOrders()
+            ] : [
+                Promise.resolve(null),
                 CustomerOrdersApi.listOrders()
             ]);
 
             if (!guard.isRunActive(runId)) {
-                return;
+                return false;
             }
 
-            CustomerOrdersUI.renderAddressOptions(reorderAddress, results[0]);
-            ordersPageState.orders = results[1];
-            renderOrders();
+            if (isInitialLoad && results[0]) {
+                CustomerOrdersUI.renderAddressOptions(reorderAddress, results[0]);
+            }
 
-            if (selectedOrderId) {
-                await loadOrderDetail(selectedOrderId);
-            } else {
+            var nextOrders = results[1];
+            var nextSignature = buildOrdersSignature(nextOrders);
+            var shouldRenderOrders = isInitialLoad || nextSignature !== ordersPageState.ordersSignature;
+
+            ordersPageState.orders = nextOrders;
+            if (shouldRenderOrders) {
+                ordersPageState.ordersSignature = nextSignature;
+                renderOrders();
+            }
+
+            var targetOrderId = selectedOrderId || ordersPageState.selectedOrderId;
+            if (targetOrderId) {
+                var summaryOrder = nextOrders.find(function (order) {
+                    return Number(order.id) === Number(targetOrderId);
+                });
+
+                if (summaryOrder) {
+                    var nextDetailSignature = buildDetailSignature(summaryOrder);
+                    if (isInitialLoad || nextDetailSignature !== ordersPageState.detailSignature) {
+                        await loadOrderDetail(targetOrderId);
+                    }
+                } else {
+                    ordersPageState.selectedOrderId = null;
+                    ordersPageState.detailSignature = '';
+                    CustomerOrdersUI.renderOrderDetail(orderDetailPanel, null);
+                }
+            } else if (isInitialLoad) {
                 CustomerOrdersUI.renderOrderDetail(orderDetailPanel, null);
             }
 
-            ordersPageState.status = 'success';
-            UI.setRequestState(pageMessage, 'success');
+            if (isInitialLoad) {
+                ordersPageState.status = 'success';
+                UI.setRequestState(pageMessage, 'success');
+            }
+            return true;
         } catch (error) {
             if (!guard.isRunActive(runId)) {
+                return false;
+            }
+
+            if (isInitialLoad) {
+                ordersPageState.status = 'error';
+                ordersPageState.error = error;
+                UI.setRequestState(pageMessage, 'error', AppUI.getErrorMessage(error), function () {
+                    loadOrders(selectedOrderId, true);
+                });
+            }
+            return false;
+        } finally {
+            if (guard.isRunActive(runId)) {
+                ordersPageState.requestInFlight = false;
+            }
+        }
+    }
+
+    function startPolling() {
+        if (pollingHandle !== null) {
+            return;
+        }
+
+        pollingHandle = globalThis.setInterval(function () {
+            if (document.hidden) {
                 return;
             }
 
-            ordersPageState.status = 'error';
-            ordersPageState.error = error;
-            UI.setRequestState(pageMessage, 'error', AppUI.getErrorMessage(error), function () {
-                loadOrders(selectedOrderId);
-            });
+            loadOrders(ordersPageState.selectedOrderId, false);
+        }, ORDERS_POLL_INTERVAL_MS);
+    }
+
+    function stopPolling() {
+        if (pollingHandle === null) {
+            return;
         }
+
+        globalThis.clearInterval(pollingHandle);
+        pollingHandle = null;
     }
 
     ordersList.addEventListener('click', async function (event) {
@@ -113,10 +210,11 @@
                 return;
             }
 
+            ordersPageState.actionInFlight = true;
             if (action === 'cancel') {
                 await CustomerOrdersApi.cancelOrder(orderId);
                 setMessage('success', 'Order cancelled successfully.');
-                await loadOrders(orderId);
+                await loadOrders(orderId, false);
                 return;
             }
 
@@ -130,10 +228,11 @@
 
             var reorderData = await CustomerOrdersApi.reorderOrder(orderId, payload);
             setMessage('success', 'Reorder created successfully as order #' + reorderData.order_id + '.');
-            await loadOrders(reorderData.order_id);
+            await loadOrders(reorderData.order_id, false);
         } catch (error) {
             setMessage('danger', AppUI.getErrorMessage(error));
         } finally {
+            ordersPageState.actionInFlight = false;
             UI.setButtonLoading(button, false);
         }
     });
@@ -150,5 +249,11 @@
         });
     }
 
-    loadOrders();
+    loadOrders(null, true).then(function (didLoad) {
+        if (didLoad) {
+            startPolling();
+        }
+    });
+    globalThis.addEventListener('beforeunload', stopPolling);
+    globalThis.addEventListener('pagehide', stopPolling);
 })();
