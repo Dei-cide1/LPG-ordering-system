@@ -1,8 +1,6 @@
 (function (global) {
     'use strict';
 
-    var handlingUnauthorized = false;
-
     function getPathname() {
         return String(global.location && global.location.pathname ? global.location.pathname : '').toLowerCase();
     }
@@ -41,28 +39,21 @@
         guardByPath();
     }
 
-    function handleApiError(event) {
+    function handleAuthError(event) {
         var detail = event && event.detail ? event.detail : null;
-        var path = getPathname();
-
-        if (!detail || detail.type !== 'unauthorized') {
+        if (!detail || !detail.type) {
             return;
         }
 
-        if (handlingUnauthorized) {
+        if (!global.AuthModal || typeof global.AuthModal.open !== 'function') {
             return;
         }
 
-        handlingUnauthorized = true;
-
-        if (global.Auth && typeof global.Auth.invalidateSession === 'function') {
-            global.Auth.invalidateSession(path.indexOf('/frontend/pages/auth/') === -1);
+        if (global.AuthModal.isOpen && global.AuthModal.isOpen()) {
             return;
         }
 
-        if (global.Auth && typeof global.Auth.logout === 'function') {
-            global.Auth.logout(path.indexOf('/frontend/pages/auth/') === -1);
-        }
+        global.AuthModal.open(detail.type);
     }
 
     function handleStorageEvent(event) {
@@ -82,7 +73,7 @@
 
     global.requireAuth = global.requireAuth || requireAuth;
     global.runGlobalGuard = guardByPath;
-    global.addEventListener('api:error', handleApiError);
+    global.addEventListener('auth:error', handleAuthError);
     global.addEventListener('storage', handleStorageEvent);
 
     if (document.readyState === 'loading') {

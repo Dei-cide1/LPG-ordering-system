@@ -177,9 +177,7 @@
         return result;
     }
 
-    async function logout(redirectToLogin) {
-        var shouldRedirect = redirectToLogin !== false;
-
+    async function logout() {
         try {
             var token = getToken();
             if (token && global.API && typeof global.API.post === 'function') {
@@ -190,10 +188,11 @@
         } finally {
             clearSession();
         }
+    }
 
-        if (shouldRedirect) {
-            global.location.href = getConfigPath('login');
-        }
+    async function logoutAndRedirect() {
+        await logout();
+        global.location.href = getConfigPath('login');
     }
 
     function invalidateSession(redirectToLogin) {
@@ -298,6 +297,7 @@
         login: login,
         register: register,
         logout: logout,
+        logoutAndRedirect: logoutAndRedirect,
         invalidateSession: invalidateSession,
         getToken: getToken,
         setToken: setToken,
@@ -310,6 +310,7 @@
     global.login = login;
     global.register = register;
     global.logout = logout;
+    global.logoutAndRedirect = logoutAndRedirect;
     global.invalidateSession = invalidateSession;
     global.getToken = getToken;
     global.setToken = setToken;

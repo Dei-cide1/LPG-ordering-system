@@ -2,6 +2,11 @@
     'use strict';
 
     var TOKEN_STORAGE_KEY = 'jwt_token';
+    var AUTH_ERROR_MESSAGES = {
+        EXPIRED: 'Session expired. Please sign in again.',
+        INVALID: 'Authentication failed. Please sign in again.',
+        UNAUTHORIZED: 'You are not authorized.'
+    };
     function joinUrl(base, path) {
         var cleanBase = String(base || '').replace(/\/+$/, '');
         var cleanPath = String(path || '').replace(/^\/+/, '');
@@ -92,11 +97,27 @@
         }
     }
 
+    function emitAuthError(payload) {
+        try {
+            var event = new CustomEvent('auth:error', { detail: payload });
+            global.dispatchEvent(event);
+        } catch (error) {
+            // Do not let auth event issues break request flow.
+        }
+    }
+
     function buildError(message, status, payload, errors) {
         var err = new Error(message || 'Request failed.');
         err.status = status;
         err.payload = payload || null;
         err.errors = errors || null;
+        return err;
+    }
+
+    function buildAuthError(type, status, payload, errors) {
+        var authType = AUTH_ERROR_MESSAGES[type] ? type : 'INVALID';
+        var err = buildError(AUTH_ERROR_MESSAGES[authType], status, payload, errors);
+        err.authType = authType;
         return err;
     }
 
@@ -133,8 +154,10 @@
             config.headers || {}
         );
 
-        var protectedRequest = !isPublicAuthRequest(path, config);
+        var publicRequest = isPublicAuthRequest(path, config);
+        var protectedRequest = !publicRequest;
         var token = null;
+        var hadTokenAtSend = false;
 
         if (headers.Authorization) {
             token = validateAuthorizationHeader(headers.Authorization);
@@ -150,6 +173,7 @@
                 headers.Authorization = 'Bearer ' + token;
             }
         }
+        hadTokenAtSend = !!token;
 
         var body = config.body;
         var isJsonPayload = body != null && !(body instanceof FormData);
@@ -190,12 +214,20 @@
         var data = parseJsonSafely(raw);
 
         if (!response.ok) {
-            var errorMessage =
-                (data && (data.message || data.error)) ||
-                ('Request failed with status ' + response.status + '.');
-
             var httpErrors = data && data.data && data.data.errors ? data.data.errors : null;
-            var httpError = buildError(errorMessage, response.status, data, httpErrors);
+            var httpError;
+
+            if (response.status === 401) {
+                httpError = buildAuthError(hadTokenAtSend ? 'EXPIRED' : 'INVALID', response.status, data, httpErrors);
+            } else if (response.status === 403) {
+                httpError = buildAuthError('UNAUTHORIZED', response.status, data, httpErrors);
+            } else {
+                var errorMessage =
+                    (data && (data.message || data.error)) ||
+                    ('Request failed with status ' + response.status + '.');
+                httpError = buildError(errorMessage, response.status, data, httpErrors);
+            }
+
             emitApiError({
                 type: 'http',
                 path: path,
@@ -205,7 +237,11 @@
             });
 
             if (response.status === 401 && protectedRequest) {
-                emitApiError({ type: 'unauthorized', path: path, method: method, error: httpError });
+                emitAuthError({
+                    type: hadTokenAtSend ? 'EXPIRED' : 'INVALID',
+                    path: path,
+                    method: method
+                });
             }
 
             throw httpError;

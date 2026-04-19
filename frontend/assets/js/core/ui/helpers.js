@@ -115,14 +115,90 @@
             '</div>';
     }
 
+    function ensureLogoutModal() {
+        var existing = global.document.getElementById('sharedLogoutConfirmModal');
+        if (existing) {
+            return existing;
+        }
+
+        var wrapper = global.document.createElement('div');
+        wrapper.innerHTML =
+            '<div class="modal fade" id="sharedLogoutConfirmModal" tabindex="-1" aria-hidden="true">' +
+                '<div class="modal-dialog modal-dialog-centered">' +
+                    '<div class="modal-content border-0 shadow-lg">' +
+                        '<div class="modal-header">' +
+                            '<h2 class="modal-title fs-5 mb-0">Confirm Logout</h2>' +
+                            '<button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>' +
+                        '</div>' +
+                        '<div class="modal-body">' +
+                            '<p class="mb-0">Do you want to logout?</p>' +
+                        '</div>' +
+                        '<div class="modal-footer">' +
+                            '<button type="button" class="btn btn-outline-secondary" data-logout-cancel="1">Cancel</button>' +
+                            '<button type="button" class="btn btn-danger" data-logout-confirm="1">Logout</button>' +
+                        '</div>' +
+                    '</div>' +
+                '</div>' +
+            '</div>';
+
+        var modal = wrapper.firstChild;
+        global.document.body.appendChild(modal);
+        return modal;
+    }
+
+    function confirmLogout() {
+        return new Promise(function (resolve) {
+            var modalElement = ensureLogoutModal();
+            var resolved = false;
+            var confirmButton = modalElement.querySelector('[data-logout-confirm="1"]');
+            var cancelButton = modalElement.querySelector('[data-logout-cancel="1"]');
+
+            function finalize(value) {
+                if (resolved) {
+                    return;
+                }
+
+                resolved = true;
+                modalElement.removeEventListener('hidden.bs.modal', handleHidden);
+                confirmButton.removeEventListener('click', handleConfirm);
+                cancelButton.removeEventListener('click', handleCancel);
+                resolve(value);
+            }
+
+            function handleConfirm() {
+                finalize(true);
+                global.CoreModal.hide(modalElement);
+            }
+
+            function handleCancel() {
+                finalize(false);
+                global.CoreModal.hide(modalElement);
+            }
+
+            function handleHidden() {
+                finalize(false);
+            }
+
+            modalElement.addEventListener('hidden.bs.modal', handleHidden);
+            confirmButton.addEventListener('click', handleConfirm);
+            cancelButton.addEventListener('click', handleCancel);
+            global.CoreModal.show(modalElement);
+        });
+    }
+
     function bindLogout(buttonId) {
         var button = document.getElementById(buttonId);
         if (!button) {
             return;
         }
 
-        button.addEventListener('click', function () {
-            global.Auth.logout(true);
+        button.addEventListener('click', async function () {
+            var confirmed = await confirmLogout();
+            if (!confirmed) {
+                return;
+            }
+
+            global.Auth.logoutAndRedirect();
         });
     }
 
@@ -240,6 +316,7 @@
         setButtonLoading: setButtonLoading,
         escapeHtml: escapeHtml,
         renderEmpty: renderEmpty,
+        confirmLogout: confirmLogout,
         bindLogout: bindLogout,
         getPageFromQuery: getPageFromQuery,
         setPageQuery: setPageQuery,

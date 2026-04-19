@@ -267,7 +267,7 @@
             passwordForm.reset();
             setMessage('success', 'Password changed successfully. Redirecting to login...');
             setTimeout(function () {
-                Auth.logout(true);
+                Auth.logoutAndRedirect();
             }, 700);
         } catch (error) {
             if (API.isAbortError(error)) {
