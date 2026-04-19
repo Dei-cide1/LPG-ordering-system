@@ -57,7 +57,7 @@
                 <div>
                     <div class="customer-page-kicker mb-2">Control Center</div>
                     <h1 class="h3 customer-page-heading mb-2" id="riderHeroName">Rider</h1>
-                    <p class="customer-page-subtitle mb-3">Manage your live queue, keep only one active delivery in motion, and complete drops from the backend-defined rider state machine.</p>
+                    <p class="customer-page-subtitle mb-3">Manage your live queue, work multiple deliveries in parallel, and complete drops from the backend-defined order delivery state machine.</p>
                     <div class="d-flex flex-wrap align-items-center gap-2">
                         <span class="small customer-muted">Current status</span>
                         <span id="riderAvailabilityBadge"></span>
@@ -81,8 +81,8 @@
             <section class="rider-card mb-4">
                 <div class="d-flex flex-column flex-lg-row justify-content-between gap-3 align-items-lg-center mb-3">
                     <div>
-                        <div class="customer-page-kicker mb-2">Live Delivery</div>
-                        <h2 class="h4 mb-0">Active Delivery</h2>
+                        <div class="customer-page-kicker mb-2">Live Deliveries</div>
+                        <h2 class="h4 mb-0">Active Deliveries</h2>
                     </div>
                 </div>
                 <div id="activeDeliveryPanel"></div>
@@ -94,7 +94,7 @@
                         <div class="customer-page-kicker mb-2">Next Up</div>
                         <h2 class="h4 mb-0">Assigned Queue</h2>
                     </div>
-                    <div class="small customer-muted">Start buttons are disabled when an active delivery already exists.</div>
+                    <div class="small customer-muted">Assigned orders can be started independently while you remain available.</div>
                 </div>
                 <div id="assignedQueuePanel"></div>
             </section>

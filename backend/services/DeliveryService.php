@@ -42,16 +42,7 @@ class DeliveryService
                 throw new RuntimeException('Only pending orders can be assigned.');
             }
 
-            if ($this->deliveryModel->existsByOrder($orderId)) {
-                throw new RuntimeException('Order is already assigned.');
-            }
-
-            // Rule: do not allow new assignments when staff already has an active delivery.
-            if ($this->deliveryModel->hasActiveOutForDelivery($staffId)) {
-                throw new RuntimeException('Cannot assign: staff already has an active Out for Delivery order.');
-            }
-
-            $this->deliveryModel->assign($orderId, $staffId, $notes);
+            $this->deliveryModel->assignOrUpdate($orderId, $staffId, $notes);
 
             $this->orderService->assignOrder($orderId, $staffId);
             $this->db->commit();
@@ -76,15 +67,6 @@ class DeliveryService
 
             if ($delivery['order_status'] !== 'Assigned') {
                 throw new RuntimeException('Only assigned orders can be started.');
-            }
-
-            if ($this->deliveryModel->hasActiveOutForDelivery($staffId)) {
-                throw new RuntimeException('Staff already has an active Out for Delivery order.');
-            }
-
-            $nextAssigned = $this->deliveryModel->getNextAssignedForStaff($staffId);
-            if (!$nextAssigned || (int) $nextAssigned['order_id'] !== $orderId) {
-                throw new RuntimeException('Queue violation: dispatch the earliest assigned order first.');
             }
 
             $started = $this->deliveryModel->start((int) $delivery['id']);

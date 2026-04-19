@@ -78,7 +78,6 @@
         RiderDashboardUI.renderModal(
             delivery,
             mode,
-            dashboardState.deliveries,
             dashboardState.availability,
             elements
         );

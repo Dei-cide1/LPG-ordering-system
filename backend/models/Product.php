@@ -106,6 +106,24 @@ class Product
         return $stmt->fetchAll();
     }
 
+    public function getLowStockProducts(int $threshold, int $limit = 5): array
+    {
+        $normalizedThreshold = max(0, $threshold);
+        $normalizedLimit = max(1, min($limit, 10));
+        $stmt = $this->db->prepare(
+            'SELECT id, name, stock_quantity
+             FROM products
+             WHERE stock_quantity <= :threshold
+             ORDER BY stock_quantity ASC, id ASC
+             LIMIT :limit'
+        );
+        $stmt->bindValue(':threshold', $normalizedThreshold, PDO::PARAM_INT);
+        $stmt->bindValue(':limit', $normalizedLimit, PDO::PARAM_INT);
+        $stmt->execute();
+
+        return $stmt->fetchAll();
+    }
+
     public function create(array $data): int
     {
         $stmt = $this->db->prepare(

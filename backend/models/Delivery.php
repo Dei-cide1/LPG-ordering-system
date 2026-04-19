@@ -13,11 +13,18 @@ class Delivery
         $this->db = Database::getConnection();
     }
 
-    public function assign(int $orderId, int $staffId, ?string $notes = null): int
+    public function assignOrUpdate(int $orderId, int $staffId, ?string $notes = null): int
     {
         $stmt = $this->db->prepare(
             'INSERT INTO deliveries (order_id, staff_id, empty_received, notes)
-             VALUES (:order_id, :staff_id, :empty_received, :notes)'
+             VALUES (:order_id, :staff_id, :empty_received, :notes)
+             ON DUPLICATE KEY UPDATE
+                staff_id = VALUES(staff_id),
+                empty_received = VALUES(empty_received),
+                notes = VALUES(notes),
+                assigned_at = NOW(),
+                started_at = NULL,
+                delivered_at = NULL'
         );
         $stmt->execute([
             'order_id' => $orderId,
@@ -26,7 +33,17 @@ class Delivery
             'notes' => $notes,
         ]);
 
-        return (int) $this->db->lastInsertId();
+        $deliveryId = (int) $this->db->lastInsertId();
+        if ($deliveryId > 0) {
+            return $deliveryId;
+        }
+
+        $delivery = $this->findByOrder($orderId);
+        if (!$delivery) {
+            throw new RuntimeException('Unable to load delivery after assignment upsert.');
+        }
+
+        return (int) $delivery['id'];
     }
 
     public function getByStaff(int $staffId, ?array $statuses = null, ?int $limit = null, int $offset = 0): array
@@ -100,32 +117,18 @@ class Delivery
         return $stmt->fetchAll();
     }
 
-    public function existsByOrder(int $orderId): bool
+    public function findByOrder(int $orderId): ?array
     {
         $stmt = $this->db->prepare(
-            'SELECT id
+            'SELECT id, order_id, staff_id, empty_received, assigned_at, started_at, delivered_at, notes
              FROM deliveries
              WHERE order_id = :order_id
              LIMIT 1'
         );
         $stmt->execute(['order_id' => $orderId]);
+        $delivery = $stmt->fetch();
 
-        return (bool) $stmt->fetch();
-    }
-
-    public function hasActiveOutForDelivery(int $staffId): bool
-    {
-        $stmt = $this->db->prepare(
-            "SELECT d.id
-             FROM deliveries d
-             INNER JOIN orders o ON o.id = d.order_id
-             WHERE d.staff_id = :staff_id
-               AND o.status = 'Out for Delivery'
-             LIMIT 1"
-        );
-        $stmt->execute(['staff_id' => $staffId]);
-
-        return (bool) $stmt->fetch();
+        return $delivery ?: null;
     }
 
     public function findByOrderAndStaff(int $orderId, int $staffId): ?array
@@ -142,22 +145,6 @@ class Delivery
             'order_id' => $orderId,
             'staff_id' => $staffId,
         ]);
-        $delivery = $stmt->fetch();
-
-        return $delivery ?: null;
-    }
-    public function getNextAssignedForStaff(int $staffId): ?array
-    {
-        $stmt = $this->db->prepare(
-            "SELECT d.id, d.order_id, d.staff_id, d.assigned_at
-             FROM deliveries d
-             INNER JOIN orders o ON o.id = d.order_id
-             WHERE d.staff_id = :staff_id
-               AND o.status = 'Assigned'
-             ORDER BY d.assigned_at ASC, d.id ASC
-             LIMIT 1"
-        );
-        $stmt->execute(['staff_id' => $staffId]);
         $delivery = $stmt->fetch();
 
         return $delivery ?: null;

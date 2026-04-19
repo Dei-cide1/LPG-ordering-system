@@ -5,16 +5,18 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Admin Orders | AJ Trading LPG</title>
     <link href="/frontend/assets/vendor/bootstrap/bootstrap.min.css" rel="stylesheet" />
+    <link href="/frontend/assets/css/customer-shell.css" rel="stylesheet" />
+    <link href="/frontend/assets/css/admin-shell.css" rel="stylesheet" />
 </head>
-<body data-page="admin-orders" data-admin-active="orders" data-admin-title="Orders" data-admin-subtitle="Review all orders and assign pending orders to riders." class="bg-light">
-    <main id="adminLayoutRoot" class="container py-4 py-lg-5"></main>
+<body data-page="admin-orders" data-admin-active="orders" data-admin-title="Orders" data-admin-subtitle="Review all orders and assign pending orders to riders." class="customer-shell-page admin-shell-page">
+    <main id="adminLayoutRoot" class="container py-4 py-lg-5 customer-shell"></main>
     <template id="adminPageContentTemplate">
         <div id="pageMessage" class="alert d-none" role="alert"></div>
 
         <section class="card border-0 shadow-sm mb-4">
             <div class="card-body">
                 <div class="row g-3">
-                    <div class="col-12 col-md-4">
+                    <div class="col-12 col-md-3">
                         <label for="statusFilter" class="form-label fw-semibold">Status Filter</label>
                         <select id="statusFilter" class="form-select">
                             <option value="">All statuses</option>
@@ -25,11 +27,17 @@
                             <option value="Cancelled">Cancelled</option>
                         </select>
                     </div>
-                    <div class="col-12 col-md-4">
+                    <div class="col-12 col-md-3">
+                        <label for="timeSlotFilter" class="form-label fw-semibold">Time Slot</label>
+                        <select id="timeSlotFilter" class="form-select">
+                            <option value="">All time slots</option>
+                        </select>
+                    </div>
+                    <div class="col-12 col-md-3">
                         <label for="searchFilter" class="form-label fw-semibold">Search</label>
                         <input id="searchFilter" class="form-control" placeholder="Order ID or customer ID" />
                     </div>
-                    <div class="col-12 col-md-4 d-grid">
+                    <div class="col-12 col-md-3 d-grid">
                         <button id="refreshOrdersBtn" type="button" class="btn btn-outline-primary">Refresh Orders</button>
                     </div>
                 </div>
@@ -39,6 +47,7 @@
         <section class="card border-0 shadow-sm">
             <div class="card-body">
                 <div id="ordersList"></div>
+                <div id="ordersPagination" class="d-none mt-4"></div>
             </div>
         </section>
     </template>

@@ -198,16 +198,22 @@
     });
 
     modalActionBtn.addEventListener('click', async function () {
-        if (!state.selectedDelivery || state.currentTab !== 'active') {
+        var action = modalActionBtn.dataset.action || '';
+        if (!state.selectedDelivery || state.currentTab !== 'active' || !action) {
             return;
         }
 
         setMessage('', '');
-        UI.setButtonLoading(modalActionBtn, true, 'Completing...');
+        UI.setButtonLoading(modalActionBtn, true, action === 'start' ? 'Starting...' : 'Completing...');
 
         try {
-            await RiderDeliveriesApi.completeDelivery(state.selectedDelivery.order_id, modalEmptyCheckbox.checked);
-            setMessage('success', 'Delivery completed successfully.');
+            if (action === 'start') {
+                await RiderDeliveriesApi.startDelivery(state.selectedDelivery.order_id);
+                setMessage('success', 'Delivery started successfully.');
+            } else {
+                await RiderDeliveriesApi.completeDelivery(state.selectedDelivery.order_id, modalEmptyCheckbox.checked);
+                setMessage('success', 'Delivery completed successfully.');
+            }
             deliveryModal.hide();
             var runId = guard.startRun();
             state.status = 'loading';

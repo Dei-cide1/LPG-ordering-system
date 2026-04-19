@@ -75,4 +75,44 @@ class LogService
     {
         return $this->activityLogModel->getFiltered($userId, $startDate, $endDate, $limit, $offset);
     }
+
+    public function listFilteredActivityLogs(
+        ?int $userId = null,
+        ?string $startDate = null,
+        ?string $endDate = null,
+        ?string $action = null,
+        ?string $query = null,
+        ?string $referenceType = null,
+        ?int $limit = null,
+        int $offset = 0
+    ): array {
+        return $this->activityLogModel->getFilteredWithReferenceType(
+            $userId,
+            $startDate,
+            $endDate,
+            $action,
+            $query,
+            $referenceType,
+            $limit,
+            $offset
+        );
+    }
+
+    public function countFilteredActivityLogs(
+        ?int $userId = null,
+        ?string $startDate = null,
+        ?string $endDate = null,
+        ?string $action = null,
+        ?string $query = null,
+        ?string $referenceType = null
+    ): int {
+        return $this->activityLogModel->countFilteredAdvanced(
+            $userId,
+            $startDate,
+            $endDate,
+            $action,
+            $query,
+            $referenceType
+        );
+    }
 }

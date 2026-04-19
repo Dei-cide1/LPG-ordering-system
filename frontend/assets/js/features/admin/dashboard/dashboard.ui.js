@@ -1,72 +1,151 @@
 (function (global) {
     'use strict';
 
-    function renderUsers(container, users) {
-        if (!container) {
-            return;
-        }
-
-        if (!users.length) {
-            global.UI.renderEmpty(container, 'No users', 'User records will appear here.');
-            return;
-        }
-
-        container.innerHTML =
-            '<div class="table-responsive"><table class="table table-sm align-middle"><thead><tr><th>ID</th><th>Name</th><th>Role</th><th>Status</th><th></th></tr></thead><tbody>' +
-            users.map(function (user) {
-                var nextStatus = user.status === 'active' ? 'inactive' : 'active';
-                return '<tr data-user-id="' + user.id + '"><td>' + user.id + '</td><td>' + global.UI.escapeHtml(user.name) + '</td><td>' + global.UI.escapeHtml(global.AppUI.roleLabel(user.role)) + '</td><td>' + global.AppUI.statusBadge(user.status) + '</td><td><button type="button" class="btn btn-outline-secondary btn-sm" data-action="user-status" data-status="' + nextStatus + '">Set ' + nextStatus + '</button></td></tr>';
-            }).join('') +
-            '</tbody></table></div>';
+    function kpiCard(title, value, tone) {
+        var classes = tone || 'text-bg-light';
+        return '' +
+            '<div class="col-12 col-md-6 col-xxl-3">' +
+                '<section class="card border-0 shadow-sm h-100">' +
+                    '<div class="card-body">' +
+                        '<p class="text-secondary text-uppercase small fw-semibold mb-2">' + global.UI.escapeHtml(title) + '</p>' +
+                        '<div class="badge ' + classes + ' fs-6 px-3 py-2">' + global.UI.escapeHtml(value) + '</div>' +
+                    '</div>' +
+                '</section>' +
+            '</div>';
     }
 
-    function renderStaff(container, staff) {
-        if (!container) {
-            return;
+    function renderKpis(today) {
+        return '' +
+            '<div class="row g-3 mb-4">' +
+                kpiCard('Total Orders Today', String(today.total_orders || 0), 'text-bg-primary') +
+                kpiCard('Delivered Today', String(today.delivered || 0), 'text-bg-success') +
+                kpiCard('Pending (Unassigned)', String(today.pending || 0), 'text-bg-warning text-dark') +
+                kpiCard('Revenue Today', global.UI.money(today.revenue || 0), 'text-bg-dark') +
+            '</div>';
+    }
+
+    function renderRecentOrders(orders) {
+        var header = '' +
+            '<div class="d-flex flex-column flex-sm-row justify-content-between align-items-sm-center gap-2 mb-3">' +
+                '<h2 class="h5 mb-0">Recent Orders</h2>' +
+                '<a href="/frontend/pages/admin/orders.html" class="btn btn-outline-primary btn-sm">View All</a>' +
+            '</div>';
+
+        if (!orders.length) {
+            return '<section class="card border-0 shadow-sm h-100"><div class="card-body">' + header + '<p class="text-secondary mb-0">No recent orders found.</p></div></section>';
         }
+
+        return '' +
+            '<section class="card border-0 shadow-sm h-100">' +
+                '<div class="card-body">' +
+                    header +
+                    '<div class="table-responsive">' +
+                        '<table class="table table-sm align-middle mb-0">' +
+                            '<thead><tr><th>Order ID</th><th>Customer</th><th>Status</th><th>Total</th><th>Time</th></tr></thead>' +
+                            '<tbody>' +
+                                orders.map(function (order) {
+                                    return '<tr>' +
+                                        '<td>#' + global.UI.escapeHtml(order.order_id) + '</td>' +
+                                        '<td>' + global.UI.escapeHtml(order.customer) + '</td>' +
+                                        '<td>' + global.AppUI.statusBadge(order.status) + '</td>' +
+                                        '<td>' + global.UI.money(order.total) + '</td>' +
+                                        '<td>' + global.UI.dateTime(order.time) + '</td>' +
+                                    '</tr>';
+                                }).join('') +
+                            '</tbody>' +
+                        '</table>' +
+                    '</div>' +
+                '</div>' +
+            '</section>';
+    }
+
+    function renderStaffStatus(staff, currentPage, pageSize) {
+        var paginationState = global.UI.paginate(staff, currentPage || 1, pageSize || 5);
 
         if (!staff.length) {
-            global.UI.renderEmpty(container, 'No riders', 'Rider records will appear here.');
-            return;
+            return '<section class="card border-0 shadow-sm h-100"><div class="card-body"><h2 class="h5 mb-3">Staff Status</h2><p class="text-secondary mb-0">No rider records found.</p></div></section>';
         }
 
-        container.innerHTML =
-            '<div class="table-responsive"><table class="table table-sm align-middle"><thead><tr><th>ID</th><th>Name</th><th>Availability</th><th></th></tr></thead><tbody>' +
-            staff.map(function (member) {
-                var nextAvailability = member.availability === 'Available' ? 'Unavailable' : 'Available';
-                return '<tr data-staff-id="' + member.id + '"><td>' + member.id + '</td><td>' + global.UI.escapeHtml(member.name) + '</td><td>' + global.AppUI.statusBadge(member.availability) + '</td><td><button type="button" class="btn btn-outline-primary btn-sm" data-action="staff-availability" data-availability="' + nextAvailability + '">Set ' + nextAvailability + '</button></td></tr>';
-            }).join('') +
-            '</tbody></table></div>';
+        return '' +
+            '<section class="card border-0 shadow-sm h-100">' +
+                '<div class="card-body">' +
+                    '<div class="d-flex justify-content-between align-items-center gap-3 mb-3">' +
+                        '<h2 class="h5 mb-0">Staff Status</h2>' +
+                        '<div class="small text-secondary">Page ' + paginationState.currentPage + ' of ' + paginationState.totalPages + '</div>' +
+                    '</div>' +
+                    '<div class="list-group list-group-flush">' +
+                        paginationState.items.map(function (member) {
+                            var workloadText = Number(member.active_deliveries_count || 0) === 1
+                                ? '1 active delivery'
+                                : String(Number(member.active_deliveries_count || 0)) + ' active deliveries';
+
+                            return '' +
+                                '<div class="list-group-item px-0">' +
+                                    '<div class="d-flex justify-content-between align-items-start gap-3">' +
+                                        '<div>' +
+                                            '<div class="fw-semibold">' + global.UI.escapeHtml(member.name) + '</div>' +
+                                            '<div class="text-secondary small">' + global.UI.escapeHtml(workloadText) + '</div>' +
+                                        '</div>' +
+                                        '<div>' + global.AppUI.statusBadge(member.availability) + '</div>' +
+                                    '</div>' +
+                                '</div>';
+                        }).join('') +
+                    '</div>' +
+                    '<div class="mt-3" id="staffStatusPagination"></div>' +
+                '</div>' +
+            '</section>';
     }
 
-    function renderDeliveries(container, deliveries) {
+    function renderLowStock(products) {
+        if (!products.length) {
+            return '<section class="card border-0 shadow-sm h-100"><div class="card-body"><h2 class="h5 mb-3">Low Stock Alert</h2><p class="text-secondary mb-0">No low stock alerts right now.</p></div></section>';
+        }
+
+        return '' +
+            '<section class="card border-0 shadow-sm h-100">' +
+                '<div class="card-body">' +
+                    '<h2 class="h5 mb-3">Low Stock Alert</h2>' +
+                    '<div class="table-responsive">' +
+                        '<table class="table table-sm align-middle mb-0">' +
+                            '<thead><tr><th>Product</th><th>Current Stock</th></tr></thead>' +
+                            '<tbody>' +
+                                products.map(function (product) {
+                                    return '<tr>' +
+                                        '<td>' + global.UI.escapeHtml(product.name) + '</td>' +
+                                        '<td>' + global.UI.escapeHtml(product.current_stock) + '</td>' +
+                                    '</tr>';
+                                }).join('') +
+                            '</tbody>' +
+                        '</table>' +
+                    '</div>' +
+                '</div>' +
+            '</section>';
+    }
+
+    function renderDashboard(container, snapshot, options) {
         if (!container) {
             return;
         }
 
-        if (!deliveries.length) {
-            global.UI.renderEmpty(container, 'No deliveries', 'Assigned and completed deliveries will appear here.');
-            return;
-        }
+        var config = options || {};
+        var today = snapshot && snapshot.today ? snapshot.today : {};
+        var recentOrders = snapshot && Array.isArray(snapshot.recent_orders) ? snapshot.recent_orders : [];
+        var staffStatus = snapshot && Array.isArray(snapshot.staff_status) ? snapshot.staff_status : [];
+        var lowStock = snapshot && Array.isArray(snapshot.low_stock) ? snapshot.low_stock : [];
 
         container.innerHTML =
-            '<div class="table-responsive"><table class="table table-sm align-middle"><thead><tr><th>Order</th><th>Assigned Rider</th><th>Status</th><th>Assigned</th><th>Delivered</th></tr></thead><tbody>' +
-            deliveries.map(function (delivery) {
-                return '<tr><td>#' + global.UI.escapeHtml(delivery.order_id) + '</td><td>' + global.UI.escapeHtml(delivery.staff_name || delivery.staff_id) + '</td><td>' + global.AppUI.statusBadge(delivery.order_status) + '</td><td>' + global.UI.dateTime(delivery.assigned_at) + '</td><td>' + global.UI.dateTime(delivery.delivered_at) + '</td></tr>';
-            }).join('') +
-            '</tbody></table></div>';
-    }
-
-    function renderMonitoring(container, emptyMonitoring, missingTanks) {
-        if (!container) {
-            return;
-        }
-
-        container.innerHTML =
-            '<div class="row g-3">' +
-                '<div class="col-12"><div class="border rounded-3 p-3 bg-light"><h3 class="h6 mb-2">Empty Tank Monitoring</h3><pre class="mb-0 small">' + global.UI.escapeHtml(JSON.stringify(emptyMonitoring || {}, null, 2)) + '</pre></div></div>' +
-                '<div class="col-12"><div class="border rounded-3 p-3 bg-light"><h3 class="h6 mb-2">Missing Tanks</h3><pre class="mb-0 small">' + global.UI.escapeHtml(JSON.stringify(missingTanks || {}, null, 2)) + '</pre></div></div>' +
+            renderKpis(today) +
+            '<div class="row g-4">' +
+                '<div class="col-12 col-xxl-7">' + renderRecentOrders(recentOrders) + '</div>' +
+                '<div class="col-12 col-xxl-5">' + renderStaffStatus(staffStatus, config.staffStatusPage || 1, config.staffStatusPageSize || 5) + '</div>' +
+                '<div class="col-12">' + renderLowStock(lowStock) + '</div>' +
             '</div>';
+
+        var staffPaginationContainer = container.querySelector('#staffStatusPagination');
+        if (staffPaginationContainer) {
+            var paginationState = global.UI.paginate(staffStatus, config.staffStatusPage || 1, config.staffStatusPageSize || 5);
+            global.UI.renderPagination(staffPaginationContainer, paginationState, 'staff-status-page');
+        }
     }
 
     function renderReportTable(title, rows) {
@@ -107,10 +186,7 @@
     }
 
     global.AdminDashboardUI = {
-        renderUsers: renderUsers,
-        renderStaff: renderStaff,
-        renderDeliveries: renderDeliveries,
-        renderMonitoring: renderMonitoring,
+        renderDashboard: renderDashboard,
         renderReports: renderReports
     };
 })(window);

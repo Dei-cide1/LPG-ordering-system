@@ -1,50 +1,8 @@
 (function (global) {
     'use strict';
 
-    function listUsers() {
-        return global.API.get('admin/users').then(function (response) {
-            return global.UI.payloadOf(response).users || [];
-        });
-    }
-
-    function listStaff() {
-        return global.API.get('admin/staff').then(function (response) {
-            return global.UI.payloadOf(response).staff || [];
-        });
-    }
-
-    function listDeliveries() {
-        return global.API.get('admin/deliveries').then(function (response) {
-            return global.UI.payloadOf(response).deliveries || [];
-        });
-    }
-
-    function getEmptyTankMonitoring() {
-        return global.API.get('admin/empty-tanks').then(function (response) {
-            return global.UI.payloadOf(response).monitoring || {};
-        });
-    }
-
-    function getMissingTanks() {
-        return global.API.get('admin/tanks/missing').then(function (response) {
-            return global.UI.payloadOf(response) || {};
-        });
-    }
-
-    function updateUserStatus(userId, status) {
-        return global.API.patch('admin/users', {
-            user_id: Number(userId),
-            status: status
-        }).then(function (response) {
-            return global.UI.payloadOf(response);
-        });
-    }
-
-    function updateStaffAvailability(staffId, availability) {
-        return global.API.patch('admin/staff', {
-            staff_id: Number(staffId),
-            availability: availability
-        }).then(function (response) {
+    function getDashboardSnapshot() {
+        return global.API.get('admin/dashboard').then(function (response) {
             return global.UI.payloadOf(response);
         });
     }
@@ -81,13 +39,7 @@
     }
 
     global.AdminDashboardApi = {
-        listUsers: listUsers,
-        listStaff: listStaff,
-        listDeliveries: listDeliveries,
-        getEmptyTankMonitoring: getEmptyTankMonitoring,
-        getMissingTanks: getMissingTanks,
-        updateUserStatus: updateUserStatus,
-        updateStaffAvailability: updateStaffAvailability,
+        getDashboardSnapshot: getDashboardSnapshot,
         getReports: getReports
     };
 })(window);

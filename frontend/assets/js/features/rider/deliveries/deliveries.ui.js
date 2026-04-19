@@ -110,10 +110,17 @@
         }
 
         panel.innerHTML = deliveries.map(function (delivery) {
+            var isAssigned = delivery.order_status === 'Assigned';
+            var action = currentTab === 'active'
+                ? (isAssigned ? 'start' : 'complete')
+                : '';
+            var actionLabel = isAssigned ? 'Start Delivery' : 'Mark as Delivered';
+
             return global.RiderDeliveryUI.deliveryCard(delivery, {
-                action: currentTab === 'active' ? 'complete' : '',
-                actionLabel: 'Mark as Delivered',
-                canComplete: currentTab === 'active',
+                action: action,
+                actionLabel: actionLabel,
+                canStart: currentTab === 'active' && isAssigned,
+                canComplete: currentTab === 'active' && !isAssigned,
                 disabled: global.RiderShared.isOffline(availability)
             });
         }).join('');
@@ -126,20 +133,25 @@
             return;
         }
 
+        var isAssigned = delivery.order_status === 'Assigned';
+        var canAct = currentTab === 'active';
+
         elements.modalTitle.textContent = 'Order #' + delivery.order_id;
         elements.modalKicker.textContent = currentTab === 'active'
-            ? 'Active Delivery'
+            ? (isAssigned ? 'Assigned Delivery' : 'Out for Delivery')
             : (currentTab === 'delivered' ? 'Delivered Delivery' : 'Cancelled Delivery');
         elements.modalBody.innerHTML = global.RiderDeliveryUI.deliveryModalBody(delivery);
 
-        if (currentTab === 'active') {
+        if (canAct) {
             elements.modalActionBtn.classList.remove('d-none');
-            elements.modalActionBtn.textContent = 'Mark as Delivered';
+            elements.modalActionBtn.dataset.action = isAssigned ? 'start' : 'complete';
+            elements.modalActionBtn.textContent = isAssigned ? 'Start Delivery' : 'Mark as Delivered';
             elements.modalActionBtn.disabled = global.RiderShared.isOffline(availability);
-            elements.modalEmptyWrap.classList.remove('d-none');
+            elements.modalEmptyWrap.classList.toggle('d-none', isAssigned);
             elements.modalEmptyCheckbox.checked = !!delivery.empty_received;
         } else {
             elements.modalActionBtn.classList.add('d-none');
+            elements.modalActionBtn.dataset.action = '';
             elements.modalActionBtn.disabled = false;
             elements.modalEmptyWrap.classList.add('d-none');
         }

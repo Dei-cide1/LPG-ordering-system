@@ -3,76 +3,75 @@
 <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Manage Users | AJ Trading LPG</title>
+    <title>Manage Riders | AJ Trading LPG</title>
     <link href="/frontend/assets/vendor/bootstrap/bootstrap.min.css" rel="stylesheet" />
+    <link href="/frontend/assets/css/customer-shell.css" rel="stylesheet" />
+    <link href="/frontend/assets/css/admin-shell.css" rel="stylesheet" />
+    <link href="/frontend/assets/js/features/admin/users/users.css" rel="stylesheet" />
 </head>
-<body data-page="admin-users" data-admin-active="users" data-admin-title="Manage Users" data-admin-subtitle="Create rider accounts, review rider records, and manage customer account status." class="bg-light">
-    <main id="adminLayoutRoot" class="container py-4 py-lg-5"></main>
+<body data-page="admin-users" data-admin-users-view="riders" data-admin-active="users" data-admin-title="Manage Riders" data-admin-subtitle="Create rider accounts and manage rider status and availability." class="customer-shell-page admin-shell-page">
+    <main id="adminLayoutRoot" class="container py-4 py-lg-5 customer-shell"></main>
     <template id="adminPageContentTemplate">
-        <div id="pageMessage" class="alert d-none" role="alert"></div>
+        <section class="admin-users-page">
+            <div id="pageMessage" class="alert d-none mb-4" role="alert"></div>
 
-        <div class="row g-4">
-            <div class="col-12 col-xl-4">
-                <section class="card border-0 shadow-sm h-100">
-                    <div class="card-body">
-                        <h2 class="h5 mb-2">Add Rider</h2>
-                        <p class="text-secondary small mb-4">This creates a new user with the backend role value `staff`.</p>
+            <section class="card border-0 shadow-sm">
+                <div class="card-body p-4 p-xl-5">
+                    <div class="d-flex flex-column flex-lg-row justify-content-between align-items-lg-center gap-3 mb-4">
+                        <div>
+                            <span class="badge text-bg-light border text-uppercase admin-users-kicker">Operations</span>
+                            <h2 class="h4 mt-3 mb-1">Rider Directory</h2>
+                            <p class="text-secondary mb-0">Manage rider status and availability using the existing admin endpoints.</p>
+                        </div>
+                        <div class="d-flex flex-column flex-sm-row gap-2">
+                            <button id="refreshRidersBtn" type="button" class="btn btn-outline-primary">Refresh Riders</button>
+                            <button id="openAddRiderModalBtn" type="button" class="btn btn-primary">Add Rider</button>
+                        </div>
+                    </div>
+                    <div id="ridersPanel"></div>
+                </div>
+            </section>
+        </section>
+    </template>
 
-                        <form id="addRiderForm" class="row g-3" novalidate>
-                            <div class="col-12">
-                                <label for="riderName" class="form-label fw-semibold">Name</label>
-                                <input id="riderName" name="name" class="form-control" autocomplete="name" required />
-                            </div>
-                            <div class="col-12">
-                                <label for="riderEmail" class="form-label fw-semibold">Email</label>
-                                <input id="riderEmail" name="email" type="email" class="form-control" autocomplete="email" required />
-                            </div>
-                            <div class="col-12">
-                                <label for="riderPassword" class="form-label fw-semibold">Password</label>
-                                <input id="riderPassword" name="password" type="password" class="form-control" autocomplete="new-password" required />
-                                <div class="form-text">Use at least 8 characters.</div>
-                            </div>
-                            <div class="col-12">
-                                <label for="riderContact" class="form-label fw-semibold">Contact Number</label>
-                                <input id="riderContact" name="contact_number" class="form-control" autocomplete="tel" />
-                            </div>
-                            <div class="col-12 d-grid">
-                                <button id="createRiderBtn" type="submit" class="btn btn-primary">Create Rider</button>
-                            </div>
-                        </form>
+    <div class="modal fade" id="addRiderModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content border-0 shadow-lg">
+                <div class="modal-header border-0 pb-0">
+                    <div>
+                        <span class="badge text-bg-light border text-uppercase admin-users-kicker">Operations</span>
+                        <h2 class="modal-title h4 mt-3 mb-1">Add Rider</h2>
+                        <p class="text-secondary mb-0">This creates a new user with the backend role value <code>staff</code>.</p>
                     </div>
-                </section>
-            </div>
-            <div class="col-12 col-xl-8">
-                <section class="card border-0 shadow-sm h-100">
-                    <div class="card-body">
-                        <div class="d-flex flex-column flex-lg-row justify-content-between align-items-lg-center gap-3 mb-3">
-                            <div>
-                                <h2 class="h5 mb-1">Rider Directory</h2>
-                                <p class="text-secondary small mb-0">Status and availability updates use the existing admin endpoints.</p>
-                            </div>
-                            <button id="refreshRidersBtn" type="button" class="btn btn-outline-primary btn-sm">Refresh Riders</button>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body pt-4">
+                    <form id="addRiderForm" class="row g-3" novalidate>
+                        <div class="col-12">
+                            <label for="riderName" class="form-label fw-semibold">Name</label>
+                            <input id="riderName" name="name" class="form-control" autocomplete="name" required />
                         </div>
-                        <div id="ridersPanel"></div>
-                    </div>
-                </section>
-            </div>
-            <div class="col-12">
-                <section class="card border-0 shadow-sm">
-                    <div class="card-body">
-                        <div class="d-flex flex-column flex-lg-row justify-content-between align-items-lg-center gap-3 mb-3">
-                            <div>
-                                <h2 class="h5 mb-1">Customer Directory</h2>
-                                <p class="text-secondary small mb-0">Customer accounts can be reviewed and activated or deactivated from here.</p>
-                            </div>
-                            <button id="refreshCustomersBtn" type="button" class="btn btn-outline-secondary btn-sm">Refresh Customers</button>
+                        <div class="col-12">
+                            <label for="riderEmail" class="form-label fw-semibold">Email</label>
+                            <input id="riderEmail" name="email" type="email" class="form-control" autocomplete="email" required />
                         </div>
-                        <div id="customersPanel"></div>
-                    </div>
-                </section>
+                        <div class="col-12">
+                            <label for="riderPassword" class="form-label fw-semibold">Password</label>
+                            <input id="riderPassword" name="password" type="password" class="form-control" autocomplete="new-password" required />
+                            <div class="form-text">Use at least 8 characters.</div>
+                        </div>
+                        <div class="col-12">
+                            <label for="riderContact" class="form-label fw-semibold">Contact Number</label>
+                            <input id="riderContact" name="contact_number" class="form-control" autocomplete="tel" />
+                        </div>
+                        <div class="col-12 d-grid pt-2">
+                            <button id="createRiderBtn" type="submit" class="btn btn-primary">Create Rider</button>
+                        </div>
+                    </form>
+                </div>
             </div>
         </div>
-    </template>
+    </div>
 
     <script src="/frontend/assets/js/core/config/config.js"></script>
     <script src="/frontend/assets/js/core/api/client.js"></script>
@@ -89,4 +88,3 @@
     <script src="/frontend/assets/js/features/admin/users/users.page.js"></script>
 </body>
 </html>
-

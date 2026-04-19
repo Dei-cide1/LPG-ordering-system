@@ -13,6 +13,8 @@ require_once __DIR__ . '/ReportService.php';
 
 class AdminService
 {
+    private const DASHBOARD_RECENT_ORDER_LIMIT = 5;
+
     private DeliveryService $deliveryService;
     private Delivery $deliveryModel;
     private ActivityLog $activityLogModel;
@@ -125,6 +127,49 @@ class AdminService
     public function listOrders(?int $limit = null, int $offset = 0): array
     {
         return $this->orderModel->getAll($limit, $offset);
+    }
+
+    public function getDashboardSnapshot(): array
+    {
+        $today = $this->orderModel->getDashboardTodayMetrics();
+        $today['pending'] = $this->orderModel->countPendingUnassigned();
+
+        $recentOrders = array_map(
+            static function (array $order): array {
+                return [
+                    'order_id' => (int) $order['id'],
+                    'customer' => (string) ($order['customer_name'] ?? 'Unknown customer'),
+                    'status' => (string) $order['status'],
+                    'total' => (float) $order['total_amount'],
+                    'time' => $order['created_at'],
+                ];
+            },
+            $this->orderModel->getDashboardRecentOrders(self::DASHBOARD_RECENT_ORDER_LIMIT)
+        );
+
+        $staffStatus = array_map(
+            static function (array $member): array {
+                return [
+                    'id' => (int) $member['id'],
+                    'name' => (string) $member['name'],
+                    'availability' => (string) ($member['availability'] ?? 'Unavailable'),
+                    'active_deliveries_count' => (int) ($member['active_deliveries_count'] ?? 0),
+                ];
+            },
+            $this->userModel->getDashboardStaffStatus()
+        );
+
+        return [
+            'today' => [
+                'total_orders' => (int) ($today['total_orders'] ?? 0),
+                'delivered' => (int) ($today['delivered'] ?? 0),
+                'pending' => (int) ($today['pending'] ?? 0),
+                'revenue' => (float) ($today['revenue'] ?? 0),
+            ],
+            'recent_orders' => $recentOrders,
+            'staff_status' => $staffStatus,
+            'low_stock' => $this->productService->listLowStockProducts(5),
+        ];
     }
 
     public function listDeliveries(?int $limit = null, int $offset = 0): array
@@ -281,5 +326,50 @@ class AdminService
         }
 
         return $this->logService->listActivityLogs($userId, $startDate, $endDate, $limit, $offset);
+    }
+
+    public function getActivityLogsSnapshot(
+        ?int $userId = null,
+        ?string $startDate = null,
+        ?string $endDate = null,
+        ?string $action = null,
+        ?string $query = null,
+        ?string $referenceType = null,
+        ?int $page = null,
+        ?int $perPage = null
+    ): array {
+        if ($userId !== null && $userId <= 0) {
+            throw new RuntimeException('Invalid user id filter.');
+        }
+
+        $safePage = $page !== null && $page > 0 ? $page : 1;
+        $safePerPage = $perPage !== null && $perPage > 0 ? $perPage : 10;
+        $offset = ($safePage - 1) * $safePerPage;
+        $totalItems = $this->logService->countFilteredActivityLogs($userId, $startDate, $endDate, $action, $query, $referenceType);
+        $totalPages = max((int) ceil($totalItems / $safePerPage), 1);
+        $resolvedPage = min($safePage, $totalPages);
+
+        if ($resolvedPage !== $safePage) {
+            $offset = ($resolvedPage - 1) * $safePerPage;
+        }
+
+        $logs = $this->logService->listFilteredActivityLogs(
+            $userId,
+            $startDate,
+            $endDate,
+            $action,
+            $query,
+            $referenceType,
+            $safePerPage,
+            $offset
+        );
+
+        return [
+            'rows' => $logs,
+            'total' => $totalItems,
+            'page' => $resolvedPage,
+            'per_page' => $safePerPage,
+            'total_pages' => $totalPages,
+        ];
     }
 }

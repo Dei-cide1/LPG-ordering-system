@@ -46,8 +46,73 @@ class ActivityLog
 
     public function getFiltered(?int $userId = null, ?string $startDate = null, ?string $endDate = null, ?int $limit = null, int $offset = 0): array
     {
+        return $this->getFilteredWithReferenceType($userId, $startDate, $endDate, null, null, null, $limit, $offset);
+    }
+
+    public function countFilteredAdvanced(
+        ?int $userId = null,
+        ?string $startDate = null,
+        ?string $endDate = null,
+        ?string $action = null,
+        ?string $query = null,
+        ?string $referenceType = null
+    ): int {
+        $filterState = $this->buildFilterState($userId, $startDate, $endDate, $action, $query, $referenceType);
+        $stmt = $this->db->prepare(
+            'SELECT COUNT(*) FROM activity_logs' . $filterState['whereSql']
+        );
+
+        foreach ($filterState['params'] as $key => $value) {
+            $type = $key === 'user_id' ? PDO::PARAM_INT : PDO::PARAM_STR;
+            $stmt->bindValue(':' . $key, $value, $type);
+        }
+
+        $stmt->execute();
+        return (int) $stmt->fetchColumn();
+    }
+
+    public function getFilteredWithReferenceType(
+        ?int $userId = null,
+        ?string $startDate = null,
+        ?string $endDate = null,
+        ?string $action = null,
+        ?string $query = null,
+        ?string $referenceType = null,
+        ?int $limit = null,
+        int $offset = 0
+    ): array {
+        $filterState = $this->buildFilterState($userId, $startDate, $endDate, $action, $query, $referenceType);
         $sql = 'SELECT id, user_id, action, description, reference_id, reference_type, created_at
-                FROM activity_logs';
+                FROM activity_logs' . $filterState['whereSql'] . '
+                ORDER BY created_at DESC, id DESC';
+
+        if ($limit !== null) {
+            $sql .= ' LIMIT :limit OFFSET :offset';
+        }
+
+        $stmt = $this->db->prepare($sql);
+        if ($limit !== null) {
+            $filterState['params']['limit'] = $limit;
+            $filterState['params']['offset'] = $offset;
+        }
+
+        foreach ($filterState['params'] as $key => $value) {
+            $type = in_array($key, ['user_id', 'limit', 'offset'], true) ? PDO::PARAM_INT : PDO::PARAM_STR;
+            $stmt->bindValue(':' . $key, $value, $type);
+        }
+
+        $stmt->execute();
+        return $stmt->fetchAll();
+    }
+
+    private function buildFilterState(
+        ?int $userId,
+        ?string $startDate,
+        ?string $endDate,
+        ?string $action,
+        ?string $query,
+        ?string $referenceType
+    ): array {
         $params = [];
         $clauses = [];
 
@@ -57,35 +122,35 @@ class ActivityLog
         }
 
         if ($startDate !== null && $startDate !== '') {
-            $clauses[] = 'created_at >= :start_date';
-            $params['start_date'] = $startDate . ' 00:00:00';
+            $clauses[] = 'DATE(created_at) >= :start_date';
+            $params['start_date'] = $startDate;
         }
 
         if ($endDate !== null && $endDate !== '') {
-            $clauses[] = 'created_at <= :end_date';
-            $params['end_date'] = $endDate . ' 23:59:59';
+            $clauses[] = 'DATE(created_at) <= :end_date';
+            $params['end_date'] = $endDate;
         }
 
-        if ($clauses !== []) {
-            $sql .= ' WHERE ' . implode(' AND ', $clauses);
+        if ($action !== null && $action !== '') {
+            $clauses[] = 'action = :action';
+            $params['action'] = $action;
         }
 
-        $sql .= ' ORDER BY id DESC';
-        if ($limit !== null) {
-            $sql .= ' LIMIT :limit OFFSET :offset';
+        if ($referenceType !== null && $referenceType !== '') {
+            $clauses[] = 'reference_type = :reference_type';
+            $params['reference_type'] = $referenceType;
         }
 
-        $stmt = $this->db->prepare($sql);
-        if ($limit !== null) {
-            $params['limit'] = $limit;
-            $params['offset'] = $offset;
+        if ($query !== null && $query !== '') {
+            $clauses[] = '(description LIKE :query_description OR action LIKE :query_action)';
+            $params['query_description'] = '%' . $query . '%';
+            $params['query_action'] = '%' . $query . '%';
         }
-        foreach ($params as $key => $value) {
-            $type = in_array($key, ['user_id', 'limit', 'offset'], true) ? PDO::PARAM_INT : PDO::PARAM_STR;
-            $stmt->bindValue(':' . $key, $value, $type);
-        }
-        $stmt->execute();
-        return $stmt->fetchAll();
+
+        return [
+            'whereSql' => $clauses === [] ? '' : (' WHERE ' . implode(' AND ', $clauses)),
+            'params' => $params,
+        ];
     }
 
     public function hasRecentAction(int $userId, string $action, string $descriptionNeedle, string $cutoff): bool

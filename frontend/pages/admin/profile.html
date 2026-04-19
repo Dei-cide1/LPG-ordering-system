@@ -5,6 +5,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Admin Profile | AJ Trading LPG</title>
     <link href="/frontend/assets/vendor/bootstrap/bootstrap.min.css" rel="stylesheet" />
+    <link href="/frontend/assets/css/customer-shell.css" rel="stylesheet" />
+    <link href="/frontend/assets/css/admin-shell.css" rel="stylesheet" />
     <style>
         .profile-shell-card {
             border: 0;
@@ -34,8 +36,8 @@
         }
     </style>
 </head>
-<body data-page="admin-profile" data-admin-active="profile" data-admin-title="Profile" data-admin-subtitle="Review your admin identity, update your account details, and change your password." class="bg-light">
-    <main id="adminLayoutRoot" class="container py-4 py-lg-5"></main>
+<body data-page="admin-profile" data-admin-active="profile" data-admin-title="Profile" data-admin-subtitle="Review your admin identity, update your account details, and change your password." class="customer-shell-page admin-shell-page">
+    <main id="adminLayoutRoot" class="container py-4 py-lg-5 customer-shell"></main>
     <template id="adminPageContentTemplate">
         <div id="pageMessage" class="alert d-none" role="alert"></div>
 

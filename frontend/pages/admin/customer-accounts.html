@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Customer Accounts | AJ Trading LPG</title>
+    <link href="/frontend/assets/vendor/bootstrap/bootstrap.min.css" rel="stylesheet" />
+    <link href="/frontend/assets/css/customer-shell.css" rel="stylesheet" />
+    <link href="/frontend/assets/css/admin-shell.css" rel="stylesheet" />
+    <link href="/frontend/assets/js/features/admin/users/users.css" rel="stylesheet" />
+</head>
+<body data-page="admin-customer-accounts" data-admin-users-view="customers" data-admin-active="customers" data-admin-title="Customer Accounts" data-admin-subtitle="Review and activate or deactivate customer accounts." class="customer-shell-page admin-shell-page">
+    <main id="adminLayoutRoot" class="container py-4 py-lg-5 customer-shell"></main>
+    <template id="adminPageContentTemplate">
+        <section class="admin-users-page">
+            <div id="pageMessage" class="alert d-none mb-4" role="alert"></div>
+
+            <section class="card border-0 shadow-sm">
+                <div class="card-body p-4 p-xl-5">
+                    <div class="d-flex flex-column flex-lg-row justify-content-between align-items-lg-center gap-3 mb-4">
+                        <div>
+                            <span class="badge text-bg-light border text-uppercase admin-users-kicker">Accounts</span>
+                            <h2 class="h4 mt-3 mb-1">Customer Directory</h2>
+                            <p class="text-secondary mb-0">Review customer accounts and control activation status from one focused page.</p>
+                        </div>
+                        <div class="d-flex flex-column flex-sm-row gap-2">
+                            <button id="refreshCustomersBtn" type="button" class="btn btn-outline-primary">Refresh Customers</button>
+                        </div>
+                    </div>
+                    <div id="customersPanel"></div>
+                </div>
+            </section>
+        </section>
+    </template>
+
+    <script src="/frontend/assets/js/core/config/config.js"></script>
+    <script src="/frontend/assets/js/core/api/client.js"></script>
+    <script src="/frontend/assets/js/core/auth/auth.service.js"></script>
+    <script src="/frontend/assets/js/core/ui/modal.js"></script>
+    <script src="/frontend/assets/js/core/ui/toast.js"></script>
+    <script src="/frontend/assets/js/core/ui/helpers.js"></script>
+    <script src="/frontend/assets/js/features/shared/app/app.presentation.js"></script>
+    <script src="/frontend/assets/js/features/admin/shared/admin-layout.js"></script>
+    <script src="/frontend/assets/js/main.js"></script>
+    <script src="/frontend/assets/vendor/bootstrap/bootstrap.bundle.min.js"></script>
+    <script src="/frontend/assets/js/features/admin/users/users.api.js"></script>
+    <script src="/frontend/assets/js/features/admin/users/users.ui.js"></script>
+    <script src="/frontend/assets/js/features/admin/users/users.page.js"></script>
+</body>
+</html>

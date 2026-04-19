@@ -7,6 +7,7 @@ require_once __DIR__ . '/../models/Product.php';
 class ProductService
 {
     private Product $productModel;
+    private const LOW_STOCK_THRESHOLD = 10;
     private const ALLOWED_IMAGE_TYPES = [
         'image/jpeg' => 'jpg',
         'image/png' => 'png',
@@ -51,6 +52,23 @@ class ProductService
     public function getProductById(int $productId): ?array
     {
         return $this->productModel->findById($productId);
+    }
+
+    public function listLowStockProducts(int $limit = 5): array
+    {
+        $products = $this->productModel->getLowStockProducts(self::LOW_STOCK_THRESHOLD, $limit);
+
+        return array_map(
+            static function (array $product): array {
+                return [
+                    'id' => (int) $product['id'],
+                    'name' => (string) $product['name'],
+                    'current_stock' => (int) $product['stock_quantity'],
+                    'threshold' => self::LOW_STOCK_THRESHOLD,
+                ];
+            },
+            $products
+        );
     }
 
     public function getAvailableProductById(int $productId): array

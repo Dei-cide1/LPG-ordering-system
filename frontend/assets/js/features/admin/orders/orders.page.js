@@ -5,7 +5,9 @@
 
     var pageMessage = document.getElementById('pageMessage');
     var ordersList = document.getElementById('ordersList');
+    var ordersPagination = document.getElementById('ordersPagination');
     var statusFilter = document.getElementById('statusFilter');
+    var timeSlotFilter = document.getElementById('timeSlotFilter');
     var searchFilter = document.getElementById('searchFilter');
     var refreshOrdersBtn = document.getElementById('refreshOrdersBtn');
     var guard = UI.createAsyncGuard();
@@ -13,7 +15,9 @@
         status: 'init',
         error: null,
         orders: [],
-        staff: []
+        staff: [],
+        page: 1,
+        pageSize: 5
     };
 
     if (!ordersList) {
@@ -27,12 +31,42 @@
     }
 
     function renderOrders() {
-        var orders = AdminOrdersUI.filterOrders(state.orders, {
+        var filteredOrders = AdminOrdersUI.filterOrders(state.orders, {
             status: statusFilter ? statusFilter.value : '',
+            timeSlot: timeSlotFilter ? timeSlotFilter.value : '',
             search: searchFilter ? searchFilter.value : ''
         });
+        var paginationState = UI.paginate(filteredOrders, state.page, state.pageSize);
 
-        AdminOrdersUI.renderOrdersList(ordersList, orders, state.staff);
+        state.page = paginationState.currentPage;
+
+        AdminOrdersUI.renderOrdersList(ordersList, paginationState.items, state.staff);
+        UI.renderPagination(ordersPagination, paginationState, 'admin-orders-page');
+    }
+
+    function resetToFirstPageAndRender() {
+        state.page = 1;
+        renderOrders();
+    }
+
+    function syncTimeSlotFilter() {
+        if (!timeSlotFilter) {
+            return;
+        }
+
+        var currentValue = timeSlotFilter.value || '';
+        var options = AdminOrdersUI.getTimeSlotOptions(state.orders);
+        timeSlotFilter.innerHTML = '<option value="">All time slots</option>' +
+            options.map(function (slot) {
+                return '<option value="' + UI.escapeHtml(slot) + '">' + UI.escapeHtml(slot) + '</option>';
+            }).join('');
+
+        if (currentValue && options.indexOf(currentValue) !== -1) {
+            timeSlotFilter.value = currentValue;
+            return;
+        }
+
+        timeSlotFilter.value = '';
     }
 
     async function loadPage() {
@@ -53,6 +87,7 @@
 
             state.orders = results[0];
             state.staff = results[1];
+            syncTimeSlotFilter();
             renderOrders();
             state.status = 'success';
             UI.setRequestState(pageMessage, 'success');
@@ -102,15 +137,34 @@
     });
 
     if (statusFilter) {
-        statusFilter.addEventListener('change', renderOrders);
+        statusFilter.addEventListener('change', resetToFirstPageAndRender);
     }
 
     if (searchFilter) {
-        searchFilter.addEventListener('input', renderOrders);
+        searchFilter.addEventListener('input', resetToFirstPageAndRender);
+    }
+
+    if (timeSlotFilter) {
+        timeSlotFilter.addEventListener('change', resetToFirstPageAndRender);
     }
 
     if (refreshOrdersBtn) {
         refreshOrdersBtn.addEventListener('click', loadPage);
+    }
+
+    if (ordersPagination) {
+        ordersPagination.addEventListener('click', function (event) {
+            var button = event.target.closest('button[data-page-key="admin-orders-page"]');
+            if (!button) {
+                return;
+            }
+
+            var targetPage = Number(button.getAttribute('data-page-target'));
+            if (targetPage > 0 && targetPage !== state.page) {
+                state.page = targetPage;
+                renderOrders();
+            }
+        });
     }
 
     loadPage();

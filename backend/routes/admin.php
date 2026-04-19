@@ -26,7 +26,7 @@ $perPage = isset($_GET['per_page']) ? sanitize_int_input($_GET['per_page']) : nu
 $limit = null;
 $offset = 0;
 
-if ($page !== null || $perPage !== null) {
+if ($action !== 'activity-logs' && ($page !== null || $perPage !== null)) {
     if ($page === null || $page <= 0) {
         error_response('Invalid page.', 422);
     }
@@ -40,6 +40,22 @@ if ($page !== null || $perPage !== null) {
 }
 
 switch ($action) {
+    case 'dashboard':
+        if ($method !== 'GET') {
+            header('Allow: GET');
+            error_response('Method not allowed.', 405);
+        }
+
+        try {
+            $snapshot = $adminService->getDashboardSnapshot();
+            success_response($snapshot, 'Dashboard snapshot retrieved successfully.');
+        } catch (RuntimeException $e) {
+            error_response($e->getMessage(), 422);
+        } catch (Throwable $e) {
+            error_response('Unable to retrieve dashboard snapshot at the moment.', 500);
+        }
+        break;
+
     case 'users':
         switch ($method) {
             case 'GET':
@@ -422,6 +438,11 @@ switch ($action) {
         $userId = isset($_GET['user_id']) ? sanitize_int_input($_GET['user_id']) : null;
         $startDate = isset($_GET['start_date']) ? sanitize_string($_GET['start_date']) : null;
         $endDate = isset($_GET['end_date']) ? sanitize_string($_GET['end_date']) : null;
+        $actionFilter = isset($_GET['action']) ? trim(sanitize_string($_GET['action'])) : null;
+        $referenceType = isset($_GET['reference_type']) ? trim(sanitize_string($_GET['reference_type'])) : null;
+        $query = isset($_GET['q']) ? trim(sanitize_string($_GET['q'])) : null;
+        $logsPage = $page !== null && $page > 0 ? $page : 1;
+        $logsPerPage = $perPage !== null ? max(1, min($perPage, 50)) : 10;
 
         if ($userId !== null && $userId <= 0) {
             error_response('Invalid user_id filter.', 422);
@@ -435,9 +456,22 @@ switch ($action) {
             error_response('Invalid end_date format. Use YYYY-MM-DD.', 422);
         }
 
+        if ($query !== null && $query !== '' && mb_strlen($query) < 2) {
+            error_response('Search query must be at least 2 characters.', 422);
+        }
+
         try {
-            $logs = $adminService->listActivityLogs($userId, $startDate, $endDate, $limit, $offset);
-            success_response(['activity_logs' => $logs], 'Activity logs retrieved successfully.');
+            $logsSnapshot = $adminService->getActivityLogsSnapshot(
+                $userId,
+                $startDate,
+                $endDate,
+                $actionFilter,
+                $query,
+                $referenceType,
+                $logsPage,
+                $logsPerPage
+            );
+            success_response($logsSnapshot, 'Activity logs retrieved successfully.');
         } catch (RuntimeException $e) {
             error_response($e->getMessage(), 422);
         } catch (Throwable $e) {

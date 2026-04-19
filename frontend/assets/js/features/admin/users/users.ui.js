@@ -24,32 +24,31 @@
         }
 
         container.innerHTML =
-            '<div class="table-responsive"><table class="table align-middle table-sm">' +
-                '<thead><tr><th>Rider</th><th>Contact</th><th>Status</th><th>Availability</th><th class="text-end">Actions</th></tr></thead>' +
-                '<tbody>' +
+            '<div class="admin-users-list">' +
                 riders.map(function (rider) {
                     var nextStatus = rider.status === 'active' ? 'inactive' : 'active';
                     var nextAvailability = rider.availability === 'Available' ? 'Unavailable' : 'Available';
 
                     return '' +
-                        '<tr data-rider-id="' + rider.id + '">' +
-                            '<td>' +
-                                '<div class="fw-semibold">' + global.UI.escapeHtml(rider.name || 'Unknown rider') + '</div>' +
-                                '<div class="small text-secondary">' + global.UI.escapeHtml(rider.email || 'No email') + '</div>' +
-                            '</td>' +
-                            '<td>' + global.UI.escapeHtml(rider.contact_number || 'Not set') + '</td>' +
-                            '<td>' + global.AppUI.statusBadge(rider.status || 'inactive') + '</td>' +
-                            '<td>' + global.AppUI.statusBadge(rider.availability || 'Unavailable') + '</td>' +
-                            '<td class="text-end">' +
-                                '<div class="d-inline-flex flex-wrap justify-content-end gap-2">' +
-                                    '<button type="button" class="btn btn-outline-secondary btn-sm" data-action="status" data-status="' + nextStatus + '">Set ' + nextStatus + '</button>' +
-                                    '<button type="button" class="btn btn-outline-primary btn-sm" data-action="availability" data-availability="' + nextAvailability + '">Set ' + nextAvailability + '</button>' +
+                        '<article class="admin-users-row" data-rider-id="' + rider.id + '">' +
+                            '<div class="admin-users-row__main">' +
+                                '<div class="admin-users-row__identity">' +
+                                    '<h3 class="admin-users-row__title">' + global.UI.escapeHtml(rider.name || 'Unknown rider') + '</h3>' +
+                                    '<div class="admin-users-row__subtext">' + global.UI.escapeHtml(rider.email || 'No email') + '</div>' +
                                 '</div>' +
-                            '</td>' +
-                        '</tr>';
+                                '<div class="admin-users-row__meta">' +
+                                    '<div class="admin-users-row__meta-item"><span>Contact</span><strong>' + global.UI.escapeHtml(rider.contact_number || 'Not set') + '</strong></div>' +
+                                    '<div class="admin-users-row__meta-item"><span>Status</span><strong>' + global.AppUI.statusBadge(rider.status || 'inactive') + '</strong></div>' +
+                                    '<div class="admin-users-row__meta-item"><span>Availability</span><strong>' + global.AppUI.statusBadge(rider.availability || 'Unavailable') + '</strong></div>' +
+                                '</div>' +
+                            '</div>' +
+                            '<div class="admin-users-row__actions">' +
+                                '<button type="button" class="btn btn-outline-secondary" data-action="status" data-status="' + nextStatus + '">Set ' + nextStatus + '</button>' +
+                                '<button type="button" class="btn btn-outline-primary" data-action="availability" data-availability="' + nextAvailability + '">Set ' + nextAvailability + '</button>' +
+                            '</div>' +
+                        '</article>';
                 }).join('') +
-                '</tbody>' +
-            '</table></div>';
+            '</div>';
     }
 
     function renderCustomers(container, customers) {
@@ -63,27 +62,28 @@
         }
 
         container.innerHTML =
-            '<div class="table-responsive"><table class="table align-middle table-sm">' +
-                '<thead><tr><th>Customer</th><th>Contact</th><th>Status</th><th class="text-end">Actions</th></tr></thead>' +
-                '<tbody>' +
+            '<div class="admin-users-list">' +
                 customers.map(function (customer) {
                     var nextStatus = customer.status === 'active' ? 'inactive' : 'active';
 
                     return '' +
-                        '<tr data-customer-id="' + customer.id + '">' +
-                            '<td>' +
-                                '<div class="fw-semibold">' + global.UI.escapeHtml(customer.name || 'Unknown customer') + '</div>' +
-                                '<div class="small text-secondary">' + global.UI.escapeHtml(customer.email || 'No email') + '</div>' +
-                            '</td>' +
-                            '<td>' + global.UI.escapeHtml(customer.contact_number || 'Not set') + '</td>' +
-                            '<td>' + global.AppUI.statusBadge(customer.status || 'inactive') + '</td>' +
-                            '<td class="text-end">' +
-                                '<button type="button" class="btn btn-outline-secondary btn-sm" data-action="customer-status" data-status="' + nextStatus + '">Set ' + nextStatus + '</button>' +
-                            '</td>' +
-                        '</tr>';
+                        '<article class="admin-users-row" data-customer-id="' + customer.id + '">' +
+                            '<div class="admin-users-row__main">' +
+                                '<div class="admin-users-row__identity">' +
+                                    '<h3 class="admin-users-row__title">' + global.UI.escapeHtml(customer.name || 'Unknown customer') + '</h3>' +
+                                    '<div class="admin-users-row__subtext">' + global.UI.escapeHtml(customer.email || 'No email') + '</div>' +
+                                '</div>' +
+                                '<div class="admin-users-row__meta">' +
+                                    '<div class="admin-users-row__meta-item"><span>Contact</span><strong>' + global.UI.escapeHtml(customer.contact_number || 'Not set') + '</strong></div>' +
+                                    '<div class="admin-users-row__meta-item"><span>Status</span><strong>' + global.AppUI.statusBadge(customer.status || 'inactive') + '</strong></div>' +
+                                '</div>' +
+                            '</div>' +
+                            '<div class="admin-users-row__actions">' +
+                                '<button type="button" class="btn btn-outline-secondary" data-action="customer-status" data-status="' + nextStatus + '">Set ' + nextStatus + '</button>' +
+                            '</div>' +
+                        '</article>';
                 }).join('') +
-                '</tbody>' +
-            '</table></div>';
+            '</div>';
     }
 
     global.AdminUsersUI = {

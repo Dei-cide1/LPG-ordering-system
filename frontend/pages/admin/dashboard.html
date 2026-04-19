@@ -5,46 +5,14 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Admin Dashboard | AJ Trading LPG</title>
     <link href="/frontend/assets/vendor/bootstrap/bootstrap.min.css" rel="stylesheet" />
+    <link href="/frontend/assets/css/customer-shell.css" rel="stylesheet" />
+    <link href="/frontend/assets/css/admin-shell.css" rel="stylesheet" />
 </head>
-<body data-page="admin-dashboard" data-admin-active="dashboard" data-admin-title="Dashboard" data-admin-subtitle="Use the admin navigation to assign orders, manage products, and review reports." class="bg-light">
-    <main id="adminLayoutRoot" class="container py-4 py-lg-5"></main>
+<body data-page="admin-dashboard" data-admin-active="dashboard" data-admin-title="Dashboard" data-admin-subtitle="Today’s operations snapshot for orders, riders, and inventory." class="customer-shell-page admin-shell-page">
+    <main id="adminLayoutRoot" class="container py-4 py-lg-5 customer-shell"></main>
     <template id="adminPageContentTemplate">
         <div id="pageMessage" class="alert d-none" role="alert"></div>
-
-        <div class="row g-4">
-            <div class="col-12 col-xxl-6">
-                <section class="card border-0 shadow-sm h-100">
-                    <div class="card-body">
-                        <h2 class="h5 mb-3">Users</h2>
-                        <div id="usersPanel"></div>
-                    </div>
-                </section>
-            </div>
-            <div class="col-12 col-xxl-6">
-                <section class="card border-0 shadow-sm h-100">
-                    <div class="card-body">
-                        <h2 class="h5 mb-3">Rider List</h2>
-                        <div id="staffPanel"></div>
-                    </div>
-                </section>
-            </div>
-            <div class="col-12 col-xxl-6">
-                <section class="card border-0 shadow-sm h-100">
-                    <div class="card-body">
-                        <h2 class="h5 mb-3">Deliveries</h2>
-                        <div id="deliveriesPanel"></div>
-                    </div>
-                </section>
-            </div>
-            <div class="col-12 col-xxl-6">
-                <section class="card border-0 shadow-sm h-100">
-                    <div class="card-body">
-                        <h2 class="h5 mb-3">Rider Performance</h2>
-                        <div id="monitoringPanel"></div>
-                    </div>
-                </section>
-            </div>
-        </div>
+        <div id="dashboardContent"></div>
     </template>
 
     <script src="/frontend/assets/js/core/config/config.js"></script>

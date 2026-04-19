@@ -124,6 +124,69 @@ class Order
         return $stmt->fetchAll();
     }
 
+    public function getDashboardTodayMetrics(): array
+    {
+        $stmt = $this->db->prepare(
+            "SELECT
+                SUM(CASE WHEN DATE(o.created_at) = CURDATE() THEN 1 ELSE 0 END) AS total_orders,
+                SUM(CASE
+                    WHEN o.status = 'Delivered'
+                        AND d.delivered_at IS NOT NULL
+                        AND DATE(d.delivered_at) = CURDATE()
+                    THEN 1
+                    ELSE 0
+                END) AS delivered,
+                SUM(CASE
+                    WHEN o.status = 'Delivered'
+                        AND d.delivered_at IS NOT NULL
+                        AND DATE(d.delivered_at) = CURDATE()
+                    THEN o.total_amount
+                    ELSE 0
+                END) AS revenue
+             FROM orders o
+             LEFT JOIN deliveries d ON d.order_id = o.id"
+        );
+        $stmt->execute();
+        $row = $stmt->fetch();
+
+        return [
+            'total_orders' => (int) ($row['total_orders'] ?? 0),
+            'delivered' => (int) ($row['delivered'] ?? 0),
+            'revenue' => (float) ($row['revenue'] ?? 0),
+        ];
+    }
+
+    public function countPendingUnassigned(): int
+    {
+        $stmt = $this->db->prepare(
+            "SELECT COUNT(DISTINCT o.id) AS total
+             FROM orders o
+             LEFT JOIN deliveries d ON d.order_id = o.id
+             WHERE o.status = 'Pending'
+                OR d.staff_id IS NULL"
+        );
+        $stmt->execute();
+        $row = $stmt->fetch();
+
+        return (int) ($row['total'] ?? 0);
+    }
+
+    public function getDashboardRecentOrders(int $limit = 5): array
+    {
+        $normalizedLimit = max(1, min($limit, 10));
+        $stmt = $this->db->prepare(
+            'SELECT o.id, customer.name AS customer_name, o.status, o.total_amount, o.created_at
+             FROM orders o
+             INNER JOIN users customer ON customer.id = o.customer_id
+             ORDER BY o.created_at DESC, o.id DESC
+             LIMIT :limit'
+        );
+        $stmt->bindValue(':limit', $normalizedLimit, PDO::PARAM_INT);
+        $stmt->execute();
+
+        return $stmt->fetchAll();
+    }
+
     public function updateStatus(int $orderId, string $status): bool
     {
         $stmt = $this->db->prepare('UPDATE orders SET status = :status WHERE id = :id');

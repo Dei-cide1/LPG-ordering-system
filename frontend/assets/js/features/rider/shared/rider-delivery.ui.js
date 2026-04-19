@@ -45,12 +45,7 @@
             return delivery.order_status === 'Out for Delivery';
         });
 
-        if (activeDeliveries.length > 1) {
-            console.error('Data integrity issue: multiple active deliveries');
-        }
-
         return {
-            active: activeDeliveries[0] || null,
             activeDeliveries: activeDeliveries,
             assigned: list.filter(function (delivery) {
                 return delivery.order_status === 'Assigned';

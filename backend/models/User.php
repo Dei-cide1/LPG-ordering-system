@@ -90,6 +90,27 @@ class User
         return $stmt->fetchAll();
     }
 
+    public function getDashboardStaffStatus(): array
+    {
+        $stmt = $this->db->prepare(
+            "SELECT
+                u.id,
+                u.name,
+                u.availability,
+                COUNT(o.id) AS active_deliveries_count
+             FROM users u
+             LEFT JOIN deliveries d ON d.staff_id = u.id
+             LEFT JOIN orders o ON o.id = d.order_id
+                AND o.status IN ('Assigned', 'Out for Delivery')
+             WHERE u.role = 'staff'
+             GROUP BY u.id, u.name, u.availability
+             ORDER BY u.name ASC, u.id ASC"
+        );
+        $stmt->execute();
+
+        return $stmt->fetchAll();
+    }
+
     public function updateStatus(int $id, string $status = 'inactive'): bool
     {
         $stmt = $this->db->prepare('UPDATE users SET status = :status WHERE id = :id');

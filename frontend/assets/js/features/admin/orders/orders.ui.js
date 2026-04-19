@@ -3,14 +3,31 @@
 
     function filterOrders(orderCache, filters) {
         var status = filters.status || '';
+        var timeSlot = filters.timeSlot || '';
         var search = String(filters.search || '').trim().toLowerCase();
 
         return (Array.isArray(orderCache) ? orderCache : []).filter(function (order) {
             var matchesStatus = !status || order.status === status;
+            var matchesTimeSlot = !timeSlot || String(order.time_slot || '') === timeSlot;
             var haystack = String(order.id) + ' ' + String(order.customer_id);
             var matchesSearch = !search || haystack.toLowerCase().indexOf(search) !== -1;
-            return matchesStatus && matchesSearch;
+            return matchesStatus && matchesTimeSlot && matchesSearch;
         });
+    }
+
+    function getTimeSlotOptions(orderCache) {
+        var seen = {};
+
+        return (Array.isArray(orderCache) ? orderCache : []).reduce(function (slots, order) {
+            var slot = String(order && order.time_slot || '').trim();
+            if (!slot || seen[slot]) {
+                return slots;
+            }
+
+            seen[slot] = true;
+            slots.push(slot);
+            return slots;
+        }, []).sort();
     }
 
     function buildStaffOptions(staffCache) {
@@ -60,6 +77,7 @@
 
     global.AdminOrdersUI = {
         filterOrders: filterOrders,
+        getTimeSlotOptions: getTimeSlotOptions,
         renderOrdersList: renderOrdersList
     };
 })(window);

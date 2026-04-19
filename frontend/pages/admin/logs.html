@@ -5,26 +5,37 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Admin Logs | AJ Trading LPG</title>
     <link href="/frontend/assets/vendor/bootstrap/bootstrap.min.css" rel="stylesheet" />
+    <link href="/frontend/assets/css/customer-shell.css" rel="stylesheet" />
+    <link href="/frontend/assets/css/admin-shell.css" rel="stylesheet" />
 </head>
-<body data-page="admin-logs" data-admin-active="logs" data-admin-title="Activity Logs" data-admin-subtitle="Review available activity logs from the existing backend surface." class="bg-light">
-    <main id="adminLayoutRoot" class="container py-4 py-lg-5"></main>
+<body data-page="admin-logs" data-admin-active="logs" data-admin-title="Activity Logs" data-admin-subtitle="Review available activity logs from the existing backend surface." class="customer-shell-page admin-shell-page">
+    <main id="adminLayoutRoot" class="container py-4 py-lg-5 customer-shell"></main>
     <template id="adminPageContentTemplate">
-        <div id="pageMessage" class="alert d-none" role="alert"></div>
+        <div id="pageMessage" class="alert d-none mb-4" role="alert"></div>
 
         <section class="card border-0 shadow-sm mb-4">
             <div class="card-body">
-                <div class="row g-3">
-                    <div class="col-12 col-md-4"><label for="logUserId" class="form-label fw-semibold">User ID</label><input id="logUserId" type="number" min="1" class="form-control" placeholder="Optional" /></div>
+                <div class="row g-3 align-items-end">
+                    <div class="col-12 col-md-3"><label for="logUserId" class="form-label fw-semibold">User ID</label><input id="logUserId" type="number" min="1" class="form-control" placeholder="Optional" /></div>
+                    <div class="col-12 col-md-3"><label for="logAction" class="form-label fw-semibold">Action</label><input id="logAction" class="form-control" placeholder="e.g. UPDATE_USER_STATUS" /></div>
+                    <div class="col-12 col-md-3"><label for="logReferenceType" class="form-label fw-semibold">Reference Type</label><input id="logReferenceType" class="form-control" placeholder="Optional" /></div>
+                    <div class="col-12 col-md-3"><label for="logSearch" class="form-label fw-semibold">Search</label><input id="logSearch" class="form-control" placeholder="Description or action" /></div>
                     <div class="col-12 col-md-3"><label for="logStartDate" class="form-label fw-semibold">Start Date</label><input id="logStartDate" type="date" class="form-control" /></div>
                     <div class="col-12 col-md-3"><label for="logEndDate" class="form-label fw-semibold">End Date</label><input id="logEndDate" type="date" class="form-control" /></div>
-                    <div class="col-12 col-md-2 d-grid"><button id="loadLogsBtn" type="button" class="btn btn-primary">Load Logs</button></div>
+                    <div class="col-12 col-md-2"><label for="logPerPage" class="form-label fw-semibold">Rows</label><select id="logPerPage" class="form-select"><option value="10">10</option><option value="20">20</option><option value="50">50</option></select></div>
+                    <div class="col-12 col-md-4 d-flex gap-2">
+                        <button id="loadLogsBtn" type="button" class="btn btn-primary flex-fill">Apply Filters</button>
+                        <button id="resetLogsBtn" type="button" class="btn btn-outline-secondary">Reset</button>
+                    </div>
                 </div>
             </div>
         </section>
 
         <section class="card border-0 shadow-sm">
             <div class="card-body">
+                <div id="logsSummary" class="small text-secondary mb-3"></div>
                 <div id="logsTable"></div>
+                <div id="logsPagination" class="d-none mt-4"></div>
             </div>
         </section>
     </template>

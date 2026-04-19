@@ -25,6 +25,14 @@
         });
     }
 
+    function startDelivery(orderId) {
+        return global.API.post('staff/start', {
+            order_id: Number(orderId)
+        }).then(function (response) {
+            return global.UI.payloadOf(response);
+        });
+    }
+
     function completeDelivery(orderId, emptyReceived) {
         return global.API.post('staff/complete', {
             order_id: Number(orderId),
@@ -38,6 +46,7 @@
         getAvailability: getAvailability,
         listSummaryDeliveries: listSummaryDeliveries,
         listDeliveries: listDeliveries,
+        startDelivery: startDelivery,
         completeDelivery: completeDelivery
     };
 })(window);

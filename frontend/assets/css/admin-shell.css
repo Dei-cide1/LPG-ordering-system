@@ -1,0 +1,78 @@
+:root {
+    --admin-primary: #1d4ed8;
+    --admin-primary-dark: #1e3a8a;
+    --admin-soft: #eaf2ff;
+    --admin-border-strong: #cddbf8;
+}
+
+body.admin-shell-page {
+    --aj-bg: #f4f7fc;
+    --aj-panel: #ffffff;
+    --aj-text: #14213a;
+    --aj-muted: #60708d;
+    --aj-primary: var(--admin-primary);
+    --aj-primary-dark: var(--admin-primary-dark);
+    --aj-border: #d8e1f0;
+    --aj-soft: var(--admin-soft);
+    background:
+        radial-gradient(circle at top right, rgba(29, 78, 216, 0.12), transparent 28%),
+        linear-gradient(180deg, #eef4ff 0%, var(--aj-bg) 100%);
+}
+
+.admin-shell-page .customer-header,
+.admin-shell-page .customer-sidebar-card,
+.admin-shell-page .customer-panel,
+.admin-shell-page .customer-helper-card,
+.admin-shell-page .card {
+    box-shadow: 0 16px 36px rgba(15, 28, 63, 0.08);
+}
+
+.admin-shell-page .card {
+    border: 1px solid var(--aj-border);
+    border-radius: 1rem;
+}
+
+.admin-shell-page .customer-brand-mark {
+    background: linear-gradient(145deg, var(--admin-primary), #4f7ff0);
+}
+
+.admin-shell-page .customer-nav-link.active {
+    background: linear-gradient(135deg, #e8f0ff, #f5f8ff);
+    border-color: var(--admin-border-strong);
+}
+
+.admin-shell-page .customer-icon-link.active,
+.admin-shell-page .customer-icon-link:hover,
+.admin-shell-page .customer-icon-link:focus {
+    background: var(--admin-soft);
+    border-color: var(--admin-border-strong);
+}
+
+.admin-shell-page .btn-admin {
+    background-color: var(--admin-primary);
+    border-color: var(--admin-primary);
+    color: #fff;
+}
+
+.admin-shell-page .btn-admin:hover,
+.admin-shell-page .btn-admin:focus {
+    background-color: var(--admin-primary-dark);
+    border-color: var(--admin-primary-dark);
+    color: #fff;
+}
+
+.admin-shell-page .admin-header-meta {
+    min-width: 0;
+}
+
+.admin-shell-page .admin-header-meta .customer-user-name {
+    max-width: 16rem;
+}
+
+.admin-shell-page .admin-shell-kicker {
+    color: var(--aj-muted);
+    font-size: 0.78rem;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    font-weight: 700;
+}

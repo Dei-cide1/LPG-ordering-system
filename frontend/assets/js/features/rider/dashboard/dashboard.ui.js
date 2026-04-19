@@ -26,15 +26,17 @@
         var activeDeliveryPanel = elements.activeDeliveryPanel;
         var assignedQueuePanel = elements.assignedQueuePanel;
 
-        if (grouped.active) {
-            activeDeliveryPanel.innerHTML = global.RiderDeliveryUI.deliveryCard(grouped.active, {
-                action: 'complete',
-                actionLabel: 'Mark as Delivered',
-                canComplete: true,
-                disabled: offline
-            });
+        if (grouped.activeDeliveries.length) {
+            activeDeliveryPanel.innerHTML = grouped.activeDeliveries.map(function (delivery) {
+                return global.RiderDeliveryUI.deliveryCard(delivery, {
+                    action: 'complete',
+                    actionLabel: 'Mark as Delivered',
+                    canComplete: true,
+                    disabled: offline
+                });
+            }).join('');
         } else {
-            global.UI.renderEmpty(activeDeliveryPanel, 'No active delivery', 'Your current Out for Delivery assignment will appear here.');
+            global.UI.renderEmpty(activeDeliveryPanel, 'No active deliveries', 'Your current Out for Delivery assignments will appear here.');
         }
 
         if (!grouped.assigned.length) {
@@ -46,8 +48,8 @@
             return global.RiderDeliveryUI.deliveryCard(delivery, {
                 action: 'start',
                 actionLabel: 'Start Delivery',
-                canStart: !grouped.active,
-                disabled: offline || !!grouped.active
+                canStart: true,
+                disabled: offline
             });
         }).join('');
     }
@@ -62,14 +64,13 @@
         }
     }
 
-    function renderModal(delivery, mode, deliveries, availability, elements) {
-        var grouped = global.RiderDeliveryUI.groupDeliveries(deliveries);
+    function renderModal(delivery, mode, availability, elements) {
         var offline = global.RiderShared.isOffline(availability);
-        var disableStart = mode === 'start' && (!!grouped.active || offline);
+        var disableStart = mode === 'start' && offline;
         var disableComplete = mode === 'complete' && offline;
 
         elements.modalTitle.textContent = 'Order #' + delivery.order_id;
-        elements.modalKicker.textContent = mode === 'complete' ? 'Active Delivery' : 'Assigned Order';
+        elements.modalKicker.textContent = mode === 'complete' ? 'Out for Delivery' : 'Assigned Delivery';
         elements.modalBody.innerHTML = global.RiderDeliveryUI.deliveryModalBody(delivery);
 
         if (mode === 'complete') {

@@ -16,12 +16,39 @@
             params.push('end_date=' + encodeURIComponent(String(filters.endDate)));
         }
 
+        if (filters && filters.action) {
+            params.push('action=' + encodeURIComponent(String(filters.action)));
+        }
+
+        if (filters && filters.referenceType) {
+            params.push('reference_type=' + encodeURIComponent(String(filters.referenceType)));
+        }
+
+        if (filters && filters.query) {
+            params.push('q=' + encodeURIComponent(String(filters.query)));
+        }
+
+        if (filters && filters.page) {
+            params.push('page=' + encodeURIComponent(String(filters.page)));
+        }
+
+        if (filters && filters.perPage) {
+            params.push('per_page=' + encodeURIComponent(String(filters.perPage)));
+        }
+
         return params.length ? ('?' + params.join('&')) : '';
     }
 
     function listLogs(filters) {
         return global.API.get('admin/activity-logs' + buildQuery(filters)).then(function (response) {
-            return global.UI.payloadOf(response).activity_logs || [];
+            var payload = global.UI.payloadOf(response);
+            return {
+                rows: payload.rows || [],
+                total: Number(payload.total || 0),
+                page: Number(payload.page || (filters && filters.page) || 1),
+                perPage: Number(payload.per_page || (filters && filters.perPage) || 10),
+                totalPages: Number(payload.total_pages || 1)
+            };
         });
     }
 
