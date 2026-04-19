@@ -2,7 +2,6 @@
     'use strict';
 
     var TOKEN_STORAGE_KEY = 'jwt_token';
-
     function joinUrl(base, path) {
         var cleanBase = String(base || '').replace(/\/+$/, '');
         var cleanPath = String(path || '').replace(/^\/+/, '');
@@ -33,28 +32,43 @@
     }
 
     function getToken() {
-        if (global.Auth && typeof global.Auth.getToken === 'function' && global.Auth.getToken !== getToken) {
-            return global.Auth.getToken();
-        }
-
         try {
             var token = global.localStorage.getItem(TOKEN_STORAGE_KEY);
-            return token ? String(token).trim() : null;
+            token = normalizeToken(token);
+            return isValidTokenShape(token) ? token : null;
         } catch (error) {
             return null;
         }
     }
 
-    function setToken(token) {
-        try {
-            if (token) {
-                global.localStorage.setItem(TOKEN_STORAGE_KEY, String(token).trim());
-            } else {
-                global.localStorage.removeItem(TOKEN_STORAGE_KEY);
-            }
-        } catch (error) {
-            // localStorage may be blocked; fail silently and keep app usable.
+    function normalizeToken(value) {
+        return value == null ? '' : String(value).trim().replace(/^Bearer\s+/i, '');
+    }
+
+    function isValidTokenShape(token) {
+        if (!token) {
+            return false;
         }
+
+        var parts = String(token).split('.');
+        return parts.length === 3 && parts.every(function (part) {
+            return String(part || '').trim() !== '';
+        });
+    }
+
+    function setToken(token) {
+        var normalizedToken = normalizeToken(token);
+        if (!isValidTokenShape(normalizedToken)) {
+            return getToken();
+        }
+
+        try {
+            global.localStorage.setItem(TOKEN_STORAGE_KEY, normalizedToken);
+        } catch (error) {
+            return getToken();
+        }
+
+        return getToken();
     }
 
     function parseJsonSafely(text) {
@@ -88,11 +102,22 @@
 
     function isPublicAuthRequest(path, config) {
         var normalizedPath = String(path || '').replace(/^\/+/, '');
-        if (config && config.skipAuth) {
-            return true;
+        var isKnownPublicPath = normalizedPath === 'auth/login' || normalizedPath === 'auth/register';
+        return !!(config && config.skipAuth && isKnownPublicPath) || isKnownPublicPath;
+    }
+
+    function validateAuthorizationHeader(value) {
+        if (!value) {
+            return null;
         }
 
-        return normalizedPath === 'auth/login' || normalizedPath === 'auth/register';
+        var raw = String(value).trim();
+        if (!/^Bearer\s+\S+$/i.test(raw)) {
+            return null;
+        }
+
+        var token = normalizeToken(raw);
+        return isValidTokenShape(token) ? token : null;
     }
 
     async function request(path, options) {
@@ -108,14 +133,22 @@
             config.headers || {}
         );
 
-        var token = getToken();
-        if (!headers.Authorization && !isPublicAuthRequest(path, config) && !token) {
-            throw buildError('Authentication token is missing.', 0, null, null);
+        var protectedRequest = !isPublicAuthRequest(path, config);
+        var token = null;
+
+        if (headers.Authorization) {
+            token = validateAuthorizationHeader(headers.Authorization);
+            if (!token) {
+                throw buildError('Malformed authorization header.', 0, null, null);
+            }
+            headers.Authorization = 'Bearer ' + token;
         }
 
-        if (token && !config.skipAuth && !headers.Authorization) {
-            token = String(token).trim().replace(/^Bearer\s+/i, '');
-            headers.Authorization = 'Bearer ' + token;
+        if (protectedRequest && !headers.Authorization) {
+            token = getToken();
+            if (token) {
+                headers.Authorization = 'Bearer ' + token;
+            }
         }
 
         var body = config.body;
@@ -134,9 +167,15 @@
                 method: method,
                 headers: headers,
                 body: body,
-                credentials: config.credentials || 'same-origin'
+                credentials: config.credentials || 'same-origin',
+                signal: config.signal
             });
         } catch (networkError) {
+            if (networkError && networkError.name === 'AbortError') {
+                networkError.aborted = true;
+                throw networkError;
+            }
+
             var requestError = buildError('Network error. Please check your connection.', 0, null, null);
             emitApiError({
                 type: 'network',
@@ -165,7 +204,7 @@
                 error: httpError
             });
 
-            if (response.status === 401 && !isPublicAuthRequest(path, config)) {
+            if (response.status === 401 && protectedRequest) {
                 emitApiError({ type: 'unauthorized', path: path, method: method, error: httpError });
             }
 
@@ -179,6 +218,9 @@
         getBaseUrl: resolveBaseUrl,
         setToken: setToken,
         getToken: getToken,
+        isAbortError: function (error) {
+            return !!(error && (error.name === 'AbortError' || error.aborted === true));
+        },
         request: request,
         get: function (path, options) {
             return request(path, Object.assign({}, options, { method: 'GET' }));

@@ -52,9 +52,7 @@
             var result = await Auth.register(payload);
             var role = result && result.user ? result.user.role : 'customer';
             setMessage('Registration successful. Redirecting...', false);
-            setTimeout(function () {
-                Auth.redirectByRole(role);
-            }, 400);
+            Auth.redirectByRole(role);
         } catch (error) {
             setMessage(AppUI.getErrorMessage(error), true);
             setLoading(false);

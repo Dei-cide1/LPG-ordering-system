@@ -1,7 +1,190 @@
-(function () {
+﻿// --- products.api.js ---
+(function (global) {
     'use strict';
 
-    Auth.requireAuth(['admin']);
+    function listProducts(options) {
+        return global.API.get('admin/products', options).then(function (response) {
+            return global.UI.payloadOf(response).products || [];
+        });
+    }
+
+    function createProduct(payload, options) {
+        return global.API.post('admin/products', payload, options).then(function (response) {
+            return global.UI.payloadOf(response);
+        });
+    }
+
+    function updateProduct(productId, payload, options) {
+        return global.API.put('admin/products/' + productId, payload, options).then(function (response) {
+            return global.UI.payloadOf(response);
+        });
+    }
+
+    function deleteProduct(productId, options) {
+        return global.API.del('admin/products/' + productId, {}, options).then(function (response) {
+            return global.UI.payloadOf(response);
+        });
+    }
+
+    function uploadImage(productId, file, options) {
+        var uploadData = new FormData();
+        uploadData.append('image', file);
+
+        return global.API.request('admin/products/' + productId + '/image', {
+            method: 'POST',
+            body: uploadData,
+            signal: options && options.signal
+        }).then(function (response) {
+            return global.UI.payloadOf(response);
+        });
+    }
+
+    function updateStock(productId, stockQuantity, options) {
+        return global.API.patch('admin/products', {
+            action: 'stock',
+            product_id: productId,
+            stock_quantity: Number(stockQuantity || 0)
+        }, options).then(function (response) {
+            return global.UI.payloadOf(response);
+        });
+    }
+
+    function updateStatus(productId, status, options) {
+        return global.API.patch('admin/products', {
+            action: 'status',
+            product_id: productId,
+            status: status
+        }, options).then(function (response) {
+            return global.UI.payloadOf(response);
+        });
+    }
+
+    global.AdminProductsApi = {
+        listProducts: listProducts,
+        createProduct: createProduct,
+        updateProduct: updateProduct,
+        deleteProduct: deleteProduct,
+        uploadImage: uploadImage,
+        updateStock: updateStock,
+        updateStatus: updateStatus
+    };
+})(window);
+
+
+// --- products.ui.js ---
+(function (global) {
+    'use strict';
+
+    function renderContractWarning(node) {
+        if (!node) {
+            return;
+        }
+
+        node.classList.add('d-none');
+        node.textContent = '';
+    }
+
+    function statusBadge(status) {
+        var normalized = String(status || '').toLowerCase();
+        var badgeClass = normalized === 'available' ? 'text-bg-success' : 'text-bg-secondary';
+        var label = normalized ? normalized.charAt(0).toUpperCase() + normalized.slice(1) : 'Unknown';
+        return '<span class="badge rounded-pill ' + badgeClass + '">' + global.UI.escapeHtml(label) + '</span>';
+    }
+
+    function renderSummary(node, products) {
+        if (!node) {
+            return;
+        }
+
+        if (!products.length) {
+            node.innerHTML = '<strong>0</strong> products in catalog';
+            return;
+        }
+
+        var availableCount = products.filter(function (product) {
+            return String(product.status || '').toLowerCase() === 'available';
+        }).length;
+
+        node.innerHTML = '<strong>' + products.length + '</strong> products <span class="text-muted">|</span> <strong>' + availableCount + '</strong> available';
+    }
+
+    function renderRow(product) {
+        return '' +
+            '<article class="product-list-row" data-product-id="' + product.id + '">' +
+                '<div class="product-list-row__main">' +
+                    '<div class="product-list-row__identity">' +
+                        '<div class="product-list-row__image-wrap">' +
+                            (product.image
+                                ? '<img src="' + global.UI.escapeHtml(product.image) + '" alt="' + global.UI.escapeHtml(product.name) + '" class="product-list-row__image">'
+                                : '<div class="product-list-row__image product-list-row__image--empty">No image</div>') +
+                        '</div>' +
+                        '<div>' +
+                            '<div class="d-flex flex-wrap align-items-center gap-2 mb-1">' +
+                                '<h3 class="product-list-row__title">' + global.UI.escapeHtml(product.name) + '</h3>' +
+                                statusBadge(product.status) +
+                            '</div>' +
+                            '<div class="product-list-row__meta">' +
+                                '<span>ID #' + global.UI.escapeHtml(product.id) + '</span>' +
+                                '<span>' + global.UI.escapeHtml(product.size || 'No size') + '</span>' +
+                            '</div>' +
+                        '</div>' +
+                    '</div>' +
+                    '<div class="product-list-row__stats">' +
+                        '<div class="product-list-row__stat"><span>With Return</span><strong>' + global.UI.money(product.price_with_return || 0) + '</strong></div>' +
+                        '<div class="product-list-row__stat"><span>Without Return</span><strong>' + global.UI.money(product.price_without_return || 0) + '</strong></div>' +
+                        '<div class="product-list-row__stat"><span>Stock</span><strong>' + global.UI.escapeHtml(product.stock_quantity) + '</strong></div>' +
+                    '</div>' +
+                '</div>' +
+                '<div class="product-list-row__actions">' +
+                    '<button type="button" data-action="edit" class="btn btn-primary">Edit</button>' +
+                    '<button type="button" data-action="restock" class="btn btn-outline-primary">Restock</button>' +
+                '</div>' +
+            '</article>';
+    }
+
+    function renderProductsList(container, products, summaryNode) {
+        if (!container) {
+            return;
+        }
+
+        renderSummary(summaryNode, products);
+
+        if (!products.length) {
+            global.UI.renderEmpty(container, 'No products found', 'Create a product to populate this list.');
+            return;
+        }
+
+        container.innerHTML = '<div class="products-list">' + products.map(renderRow).join('') + '</div>';
+    }
+
+    function renderEditPreview(node, product) {
+        if (!node) {
+            return;
+        }
+
+        if (!product || !product.image) {
+            node.innerHTML = '<div class="product-modal__image product-modal__image--empty">No image uploaded</div>';
+            return;
+        }
+
+        node.innerHTML = '<img src="' + global.UI.escapeHtml(product.image) + '" alt="' + global.UI.escapeHtml(product.name) + '" class="product-modal__image">';
+    }
+
+    global.AdminProductsUI = {
+        renderContractWarning: renderContractWarning,
+        renderProductsList: renderProductsList,
+        renderEditPreview: renderEditPreview
+    };
+})(window);
+
+
+// --- products.page.js ---
+(async function () {
+    'use strict';
+
+    if (!await Auth.requireAuth(['admin'])) {
+        return;
+    }
 
     var pageMessage = document.getElementById('pageMessage');
     var productsList = document.getElementById('productsList');
@@ -21,6 +204,7 @@
     var restockProductLabel = document.getElementById('restockProductLabel');
     var editProductImagePreview = document.getElementById('editProductImagePreview');
     var guard = UI.createAsyncGuard();
+    var pageRequestController = new AbortController();
     var createProductModal = createProductModalElement ? new bootstrap.Modal(createProductModalElement) : null;
     var editProductModal = editProductModalElement ? new bootstrap.Modal(editProductModalElement) : null;
     var restockProductModal = restockProductModalElement ? new bootstrap.Modal(restockProductModalElement) : null;
@@ -37,6 +221,15 @@
 
     UI.bindLogout('logoutBtn');
     AdminProductsUI.renderContractWarning(contractWarning);
+
+    function requestOptions() {
+        return { signal: pageRequestController.signal };
+    }
+
+    function cleanupPage() {
+        guard.startRun();
+        pageRequestController.abort();
+    }
 
     function setMessage(type, text) {
         UI.setAlert(pageMessage, type, text);
@@ -107,7 +300,7 @@
         }
 
         try {
-            var products = await AdminProductsApi.listProducts();
+            var products = await AdminProductsApi.listProducts(requestOptions());
             if (!guard.isRunActive(runId)) {
                 return;
             }
@@ -117,6 +310,10 @@
             UI.setRequestState(pageMessage, 'success');
         } catch (error) {
             if (!guard.isRunActive(runId)) {
+                return;
+            }
+
+            if (API.isAbortError(error)) {
                 return;
             }
 
@@ -157,7 +354,7 @@
                 stock_quantity: Number(formData.get('stock_quantity') || 0),
                 image: formData.get('image'),
                 status: formData.get('status')
-            });
+            }, requestOptions());
 
             productForm.reset();
             productForm.elements.stock_quantity.value = 0;
@@ -168,6 +365,9 @@
             setMessage('success', 'Product created successfully.');
             await loadProducts();
         } catch (error) {
+            if (API.isAbortError(error)) {
+                return;
+            }
             setMessage('danger', AppUI.getErrorMessage(error));
         } finally {
             UI.setButtonLoading(submitButton, false);
@@ -209,13 +409,16 @@
                 stock_quantity: Number(getProductById(productId).stock_quantity || 0),
                 status: editProductForm.elements.status.value,
                 image: editProductForm.elements.image.value
-            });
+            }, requestOptions());
             if (editProductModal) {
                 editProductModal.hide();
             }
             setMessage('success', 'Product updated successfully.');
             await loadProducts();
         } catch (error) {
+            if (API.isAbortError(error)) {
+                return;
+            }
             setMessage('danger', AppUI.getErrorMessage(error));
         } finally {
             UI.setButtonLoading(saveProductButton, false);
@@ -235,11 +438,14 @@
         UI.setButtonLoading(uploadProductImageButton, true, 'Uploading...');
 
         try {
-            await AdminProductsApi.uploadImage(productId, fileInput.files[0]);
+            await AdminProductsApi.uploadImage(productId, fileInput.files[0], requestOptions());
             setMessage('success', 'Product image updated successfully.');
             await loadProducts();
             fillEditProductForm(getProductById(productId));
         } catch (error) {
+            if (API.isAbortError(error)) {
+                return;
+            }
             setMessage('danger', AppUI.getErrorMessage(error));
         } finally {
             UI.setButtonLoading(uploadProductImageButton, false);
@@ -252,13 +458,16 @@
         setMessage('', '');
 
         try {
-            await AdminProductsApi.deleteProduct(productId);
+            await AdminProductsApi.deleteProduct(productId, requestOptions());
             if (editProductModal) {
                 editProductModal.hide();
             }
             setMessage('success', 'Product marked as unavailable successfully.');
             await loadProducts();
         } catch (error) {
+            if (API.isAbortError(error)) {
+                return;
+            }
             setMessage('danger', AppUI.getErrorMessage(error));
         } finally {
             UI.setButtonLoading(deleteProductButton, false);
@@ -271,13 +480,16 @@
         setMessage('', '');
 
         try {
-            await AdminProductsApi.updateStock(productId, restockProductForm.elements.stock_quantity.value);
+            await AdminProductsApi.updateStock(productId, restockProductForm.elements.stock_quantity.value, requestOptions());
             if (restockProductModal) {
                 restockProductModal.hide();
             }
             setMessage('success', 'Product stock updated successfully.');
             await loadProducts();
         } catch (error) {
+            if (API.isAbortError(error)) {
+                return;
+            }
             setMessage('danger', AppUI.getErrorMessage(error));
         } finally {
             UI.setButtonLoading(saveRestockButton, false);
@@ -285,4 +497,6 @@
     });
 
     loadProducts();
+    globalThis.addEventListener('beforeunload', cleanupPage);
+    globalThis.addEventListener('pagehide', cleanupPage);
 })();

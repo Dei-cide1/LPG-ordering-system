@@ -1,7 +1,123 @@
-(function () {
+﻿// --- profile.api.js ---
+(function (global) {
     'use strict';
 
-    var user = Auth.requireAuth(['staff']);
+    function getAuthUser(options) {
+        return global.API.get('auth/me', options).then(function (response) {
+            return global.UI.payloadOf(response).user || {};
+        });
+    }
+
+    function getProfile(options) {
+        return global.API.get('profile', options).then(function (response) {
+            return global.UI.payloadOf(response) || {};
+        });
+    }
+
+    function updateProfile(payload, options) {
+        return global.API.put('profile', payload, options).then(function (response) {
+            return global.UI.payloadOf(response) || {};
+        });
+    }
+
+    function changePassword(payload, options) {
+        return global.API.put('profile/password', payload, options).then(function (response) {
+            return global.UI.payloadOf(response) || {};
+        });
+    }
+
+    global.RiderProfileApi = {
+        getAuthUser: getAuthUser,
+        getProfile: getProfile,
+        updateProfile: updateProfile,
+        changePassword: changePassword
+    };
+})(window);
+
+
+// --- profile.ui.js ---
+(function (global) {
+    'use strict';
+
+    function buildSnapshotItem(label, value) {
+        return '' +
+            '<div class="col-12 col-md-6 col-xl-3">' +
+                '<div class="profile-stat">' +
+                    '<div class="label">' + global.UI.escapeHtml(label) + '</div>' +
+                    '<div class="value">' + value + '</div>' +
+                '</div>' +
+            '</div>';
+    }
+
+    function syncStoredUser(authUser, profile) {
+        if (!authUser) {
+            return;
+        }
+
+        global.Auth.setUser({
+            id: authUser.id,
+            name: profile && profile.name ? profile.name : authUser.name,
+            email: authUser.email,
+            role: authUser.role,
+            status: authUser.status,
+            reset_required: authUser.reset_required,
+            token_version: authUser.token_version,
+            contact_number: profile ? profile.contact_number : null
+        });
+    }
+
+    function renderProfile(context) {
+        var merged = Object.assign({}, context.authUser || {}, context.profile || {});
+        var customerHeaderName = document.getElementById('customerHeaderName');
+
+        if (context.profileEyebrow) {
+            context.profileEyebrow.textContent = 'Rider Account';
+        }
+
+        if (context.homeLink) {
+            context.homeLink.href = '/frontend/pages/staff/dashboard.html';
+            context.homeLink.textContent = 'Rider Home';
+        }
+
+        if (customerHeaderName) {
+            customerHeaderName.textContent = merged.name || 'Rider';
+        }
+
+        if (context.snapshotGrid) {
+            context.snapshotGrid.innerHTML = [
+                buildSnapshotItem('Name', global.UI.escapeHtml(merged.name || 'Not available')),
+                buildSnapshotItem('Email', global.UI.escapeHtml(merged.email || 'Not available')),
+                buildSnapshotItem('Contact Number', global.UI.escapeHtml(merged.contact_number || 'Not set')),
+                buildSnapshotItem('Role', global.UI.escapeHtml('Rider'))
+            ].join('');
+        }
+
+        if (context.fields.name) {
+            context.fields.name.value = merged.name || '';
+        }
+
+        if (context.fields.email) {
+            context.fields.email.value = merged.email || '';
+        }
+
+        if (context.fields.contact) {
+            context.fields.contact.value = merged.contact_number || '';
+        }
+
+        syncStoredUser(context.authUser, context.profile);
+    }
+
+    global.RiderProfileUI = {
+        renderProfile: renderProfile
+    };
+})(window);
+
+
+// --- profile.page.js ---
+(async function () {
+    'use strict';
+
+    var user = await Auth.requireAuth(['staff']);
     if (!user) {
         return;
     }
@@ -20,6 +136,7 @@
         contact: document.getElementById('profileContact')
     };
     var guard = UI.createAsyncGuard();
+    var pageRequestController = new AbortController();
     var state = {
         status: 'init',
         error: null,
@@ -32,6 +149,15 @@
     }
 
     UI.bindLogout('logoutBtn');
+    function requestOptions() {
+        return { signal: pageRequestController.signal };
+    }
+
+    function cleanupPage() {
+        guard.startRun();
+        pageRequestController.abort();
+    }
+
     var contentNodes = [
         snapshotGrid.closest('section'),
         profileForm.closest('.col-12'),
@@ -73,8 +199,8 @@
         UI.setRequestState(pageMessage, 'loading', 'Loading rider profile...');
 
         var results = await Promise.all([
-            RiderProfileApi.getAuthUser(),
-            RiderProfileApi.getProfile()
+            RiderProfileApi.getAuthUser(requestOptions()),
+            RiderProfileApi.getProfile(requestOptions())
         ]);
 
         if (!guard.isRunActive(runId)) {
@@ -106,10 +232,13 @@
         UI.setButtonLoading(saveProfileBtn, true, 'Saving...');
 
         try {
-            state.profile = await RiderProfileApi.updateProfile(payload);
+            state.profile = await RiderProfileApi.updateProfile(payload, requestOptions());
             renderProfile();
             setMessage('success', 'Profile updated successfully.');
         } catch (error) {
+            if (API.isAbortError(error)) {
+                return;
+            }
             setMessage('danger', AppUI.getErrorMessage(error));
         } finally {
             UI.setButtonLoading(saveProfileBtn, false);
@@ -139,13 +268,16 @@
         UI.setButtonLoading(changePasswordBtn, true, 'Updating...');
 
         try {
-            await RiderProfileApi.changePassword(payload);
+            await RiderProfileApi.changePassword(payload, requestOptions());
             passwordForm.reset();
             setMessage('success', 'Password changed successfully. Redirecting to login...');
             setTimeout(function () {
                 Auth.logout(true);
             }, 700);
         } catch (error) {
+            if (API.isAbortError(error)) {
+                return;
+            }
             setMessage('danger', AppUI.getErrorMessage(error));
         } finally {
             UI.setButtonLoading(changePasswordBtn, false);
@@ -156,6 +288,9 @@
         try {
             await loadProfile();
         } catch (error) {
+            if (API.isAbortError(error)) {
+                return;
+            }
             state.status = 'error';
             state.error = error;
             hideNodes(contentNodes);
@@ -164,4 +299,6 @@
     }
 
     startPage();
+    globalThis.addEventListener('beforeunload', cleanupPage);
+    globalThis.addEventListener('pagehide', cleanupPage);
 })();

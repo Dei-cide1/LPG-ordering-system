@@ -13,6 +13,21 @@
         profile: '/frontend/pages/customer/profile.html'
     };
 
+    function normalizeToken(value) {
+        return value == null ? '' : String(value).trim().replace(/^Bearer\s+/i, '');
+    }
+
+    function isValidTokenShape(token) {
+        if (!token) {
+            return false;
+        }
+
+        var parts = String(token).split('.');
+        return parts.length === 3 && parts.every(function (part) {
+            return String(part || '').trim() !== '';
+        });
+    }
+
     function getConfigPath(key) {
         if (global.AUTH_CONFIG && global.AUTH_CONFIG.paths && global.AUTH_CONFIG.paths[key]) {
             return global.AUTH_CONFIG.paths[key];
@@ -31,9 +46,9 @@
     }
 
     function saveSession(token, user) {
-        var normalizedToken = token != null ? String(token).trim() : '';
+        var normalizedToken = normalizeToken(token);
 
-        if (!normalizedToken) {
+        if (!normalizedToken || !isValidTokenShape(normalizedToken)) {
             throw new Error('Missing authentication token.');
         }
 
@@ -46,6 +61,10 @@
             }
         } catch (error) {
             throw new Error('Unable to store session data.');
+        }
+
+        if (getToken() !== normalizedToken) {
+            throw new Error('Authentication token did not persist correctly.');
         }
     }
 
@@ -110,7 +129,8 @@
             email: String(email || '').trim(),
             password: String(password || '')
         }, {
-            skipAuth: true
+            skipAuth: true,
+            requestType: 'auth'
         });
 
         var payload = global.UI && typeof global.UI.payloadOf === 'function'
@@ -120,6 +140,9 @@
         var user = payload && payload.user ? payload.user : null;
 
         saveSession(token, user);
+        if (getToken() !== normalizeToken(token)) {
+            throw new Error('Authentication session is not ready.');
+        }
         return payload;
     }
 
@@ -137,7 +160,8 @@
                 : '',
             role: payload && payload.role ? String(payload.role).trim() : 'customer'
         }, {
-            skipAuth: true
+            skipAuth: true,
+            requestType: 'auth'
         });
 
         var result = global.UI && typeof global.UI.payloadOf === 'function'
@@ -147,6 +171,9 @@
         var user = result && result.user ? result.user : null;
 
         saveSession(token, user);
+        if (getToken() !== normalizeToken(token)) {
+            throw new Error('Authentication session is not ready.');
+        }
         return result;
     }
 
@@ -182,26 +209,27 @@
     function getToken() {
         try {
             var token = global.localStorage.getItem(TOKEN_STORAGE_KEY);
-            return token ? String(token).trim() : null;
+            token = normalizeToken(token);
+            return isValidTokenShape(token) ? token : null;
         } catch (error) {
             return null;
         }
     }
 
     function setToken(token) {
-        var normalizedToken = token != null ? String(token).trim() : '';
+        var normalizedToken = normalizeToken(token);
 
-        try {
-            if (normalizedToken) {
-                global.localStorage.setItem(TOKEN_STORAGE_KEY, normalizedToken);
-            } else {
-                global.localStorage.removeItem(TOKEN_STORAGE_KEY);
-            }
-        } catch (error) {
-            // Ignore storage failures to avoid blocking auth flow.
+        if (!normalizedToken || !isValidTokenShape(normalizedToken)) {
+            return getToken();
         }
 
-        return normalizedToken || null;
+        try {
+            global.localStorage.setItem(TOKEN_STORAGE_KEY, normalizedToken);
+        } catch (error) {
+            return getToken();
+        }
+
+        return getToken();
     }
 
     function getUser() {

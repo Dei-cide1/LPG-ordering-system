@@ -65,9 +65,25 @@
         }
     }
 
+    function handleStorageEvent(event) {
+        var path = getPathname();
+        if (!event || event.key !== 'jwt_token') {
+            return;
+        }
+
+        if (path.indexOf('/frontend/pages/auth/') !== -1) {
+            return;
+        }
+
+        if (event.newValue === null && global.Auth && typeof global.Auth.invalidateSession === 'function') {
+            global.Auth.invalidateSession(true);
+        }
+    }
+
     global.requireAuth = global.requireAuth || requireAuth;
     global.runGlobalGuard = guardByPath;
     global.addEventListener('api:error', handleApiError);
+    global.addEventListener('storage', handleStorageEvent);
 
     if (document.readyState === 'loading') {
         document.addEventListener('DOMContentLoaded', guardByPath);

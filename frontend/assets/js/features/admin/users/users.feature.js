@@ -1,7 +1,162 @@
-(function () {
+﻿// --- users.api.js ---
+(function (global) {
     'use strict';
 
-    Auth.requireAuth(['admin']);
+    function listUsers(role, options) {
+        return global.API.get('admin/users?role=' + encodeURIComponent(String(role || '')), options).then(function (response) {
+            return global.UI.payloadOf(response).users || [];
+        });
+    }
+
+    function listStaff(options) {
+        return global.API.get('admin/staff', options).then(function (response) {
+            return global.UI.payloadOf(response).staff || [];
+        });
+    }
+
+    function createRider(payload, options) {
+        return global.API.post('auth/register', Object.assign({}, payload, {
+            role: 'staff'
+        }), {
+            skipAuth: true,
+            signal: options && options.signal
+        }).then(function (response) {
+            return global.UI.payloadOf(response);
+        });
+    }
+
+    function updateUserStatus(userId, status, options) {
+        return global.API.patch('admin/users', {
+            user_id: Number(userId),
+            status: status
+        }, options).then(function (response) {
+            return global.UI.payloadOf(response);
+        });
+    }
+
+    function updateRiderAvailability(staffId, availability, options) {
+        return global.API.patch('admin/staff', {
+            staff_id: Number(staffId),
+            availability: availability
+        }, options).then(function (response) {
+            return global.UI.payloadOf(response);
+        });
+    }
+
+    global.AdminUsersApi = {
+        listUsers: listUsers,
+        listStaff: listStaff,
+        createRider: createRider,
+        updateUserStatus: updateUserStatus,
+        updateRiderAvailability: updateRiderAvailability
+    };
+})(window);
+
+
+// --- users.ui.js ---
+(function (global) {
+    'use strict';
+
+    function mergeRiders(users, staff) {
+        var staffMap = {};
+
+        (Array.isArray(staff) ? staff : []).forEach(function (member) {
+            staffMap[member.id] = member;
+        });
+
+        return (Array.isArray(users) ? users : []).map(function (user) {
+            return Object.assign({}, user, staffMap[user.id] || {});
+        });
+    }
+
+    function renderRiders(container, riders) {
+        if (!container) {
+            return;
+        }
+
+        if (!riders.length) {
+            global.UI.renderEmpty(container, 'No riders found', 'Create a rider to populate this list.');
+            return;
+        }
+
+        container.innerHTML =
+            '<div class="admin-users-list">' +
+                riders.map(function (rider) {
+                    var nextStatus = rider.status === 'active' ? 'inactive' : 'active';
+                    var nextAvailability = rider.availability === 'Available' ? 'Unavailable' : 'Available';
+
+                    return '' +
+                        '<article class="admin-users-row" data-rider-id="' + rider.id + '">' +
+                            '<div class="admin-users-row__main">' +
+                                '<div class="admin-users-row__identity">' +
+                                    '<h3 class="admin-users-row__title">' + global.UI.escapeHtml(rider.name || 'Unknown rider') + '</h3>' +
+                                    '<div class="admin-users-row__subtext">' + global.UI.escapeHtml(rider.email || 'No email') + '</div>' +
+                                '</div>' +
+                                '<div class="admin-users-row__meta">' +
+                                    '<div class="admin-users-row__meta-item"><span>Contact</span><strong>' + global.UI.escapeHtml(rider.contact_number || 'Not set') + '</strong></div>' +
+                                    '<div class="admin-users-row__meta-item"><span>Status</span><strong>' + global.AppUI.statusBadge(rider.status || 'inactive') + '</strong></div>' +
+                                    '<div class="admin-users-row__meta-item"><span>Availability</span><strong>' + global.AppUI.statusBadge(rider.availability || 'Unavailable') + '</strong></div>' +
+                                '</div>' +
+                            '</div>' +
+                            '<div class="admin-users-row__actions">' +
+                                '<button type="button" class="btn btn-outline-secondary" data-action="status" data-status="' + nextStatus + '">Set ' + nextStatus + '</button>' +
+                                '<button type="button" class="btn btn-outline-primary" data-action="availability" data-availability="' + nextAvailability + '">Set ' + nextAvailability + '</button>' +
+                            '</div>' +
+                        '</article>';
+                }).join('') +
+            '</div>';
+    }
+
+    function renderCustomers(container, customers) {
+        if (!container) {
+            return;
+        }
+
+        if (!customers.length) {
+            global.UI.renderEmpty(container, 'No customers found', 'Registered customer accounts will appear here.');
+            return;
+        }
+
+        container.innerHTML =
+            '<div class="admin-users-list">' +
+                customers.map(function (customer) {
+                    var nextStatus = customer.status === 'active' ? 'inactive' : 'active';
+
+                    return '' +
+                        '<article class="admin-users-row" data-customer-id="' + customer.id + '">' +
+                            '<div class="admin-users-row__main">' +
+                                '<div class="admin-users-row__identity">' +
+                                    '<h3 class="admin-users-row__title">' + global.UI.escapeHtml(customer.name || 'Unknown customer') + '</h3>' +
+                                    '<div class="admin-users-row__subtext">' + global.UI.escapeHtml(customer.email || 'No email') + '</div>' +
+                                '</div>' +
+                                '<div class="admin-users-row__meta">' +
+                                    '<div class="admin-users-row__meta-item"><span>Contact</span><strong>' + global.UI.escapeHtml(customer.contact_number || 'Not set') + '</strong></div>' +
+                                    '<div class="admin-users-row__meta-item"><span>Status</span><strong>' + global.AppUI.statusBadge(customer.status || 'inactive') + '</strong></div>' +
+                                '</div>' +
+                            '</div>' +
+                            '<div class="admin-users-row__actions">' +
+                                '<button type="button" class="btn btn-outline-secondary" data-action="customer-status" data-status="' + nextStatus + '">Set ' + nextStatus + '</button>' +
+                            '</div>' +
+                        '</article>';
+                }).join('') +
+            '</div>';
+    }
+
+    global.AdminUsersUI = {
+        mergeRiders: mergeRiders,
+        renderRiders: renderRiders,
+        renderCustomers: renderCustomers
+    };
+})(window);
+
+
+// --- users.page.js ---
+(async function () {
+    'use strict';
+
+    if (!await Auth.requireAuth(['admin'])) {
+        return;
+    }
     var RIDERS_POLL_INTERVAL_MS = 20000;
 
     var view = document.body.dataset.adminUsersView || 'riders';
@@ -16,6 +171,7 @@
     var addRiderModalElement = document.getElementById('addRiderModal');
     var addRiderModal = addRiderModalElement ? new bootstrap.Modal(addRiderModalElement) : null;
     var guard = UI.createAsyncGuard();
+    var pageRequestController = new AbortController();
     var pollingHandle = null;
     var state = {
         status: 'init',
@@ -29,6 +185,16 @@
     }
 
     UI.bindLogout('logoutBtn');
+
+    function requestOptions() {
+        return { signal: pageRequestController.signal };
+    }
+
+    function cleanupPage() {
+        stopPolling();
+        guard.startRun();
+        pageRequestController.abort();
+    }
 
     function setMessage(type, text) {
         UI.setAlert(pageMessage, type, text);
@@ -57,8 +223,12 @@
 
         try {
             var results = await Promise.all([
-                AdminUsersApi.listUsers('staff'),
-                AdminUsersApi.listStaff()
+                AdminUsersApi.listUsers('staff', {
+                    signal: pageRequestController.signal
+                }),
+                AdminUsersApi.listStaff({
+                    signal: pageRequestController.signal
+                })
             ]);
 
             if (!guard.isRunActive(runId)) {
@@ -80,6 +250,10 @@
             return true;
         } catch (error) {
             if (!guard.isRunActive(runId)) {
+                return false;
+            }
+
+            if (API.isAbortError(error)) {
                 return false;
             }
 
@@ -105,7 +279,7 @@
         UI.setRequestState(pageMessage, 'loading', 'Loading customers...');
 
         try {
-            var customers = await AdminUsersApi.listUsers('customer');
+            var customers = await AdminUsersApi.listUsers('customer', requestOptions());
             if (!guard.isRunActive(runId)) {
                 return;
             }
@@ -115,6 +289,10 @@
             UI.setRequestState(pageMessage, 'success');
         } catch (error) {
             if (!guard.isRunActive(runId)) {
+                return;
+            }
+
+            if (API.isAbortError(error)) {
                 return;
             }
 
@@ -184,7 +362,7 @@
             UI.setButtonLoading(createRiderBtn, true, 'Creating...');
 
             try {
-                await AdminUsersApi.createRider(payload);
+                await AdminUsersApi.createRider(payload, requestOptions());
                 addRiderForm.reset();
                 if (addRiderModal) {
                     addRiderModal.hide();
@@ -192,6 +370,9 @@
                 setMessage('success', 'Rider created successfully.');
                 await loadRiders(false);
             } catch (error) {
+                if (API.isAbortError(error)) {
+                    return;
+                }
                 setMessage('danger', AppUI.getErrorMessage(error));
             } finally {
                 UI.setButtonLoading(createRiderBtn, false);
@@ -230,15 +411,18 @@
 
             try {
                 if (action === 'status') {
-                    await AdminUsersApi.updateUserStatus(riderId, button.getAttribute('data-status'));
+                    await AdminUsersApi.updateUserStatus(riderId, button.getAttribute('data-status'), requestOptions());
                     setMessage('success', 'Rider status updated successfully.');
                 } else if (action === 'availability') {
-                    await AdminUsersApi.updateRiderAvailability(riderId, button.getAttribute('data-availability'));
+                    await AdminUsersApi.updateRiderAvailability(riderId, button.getAttribute('data-availability'), requestOptions());
                     setMessage('success', 'Rider availability updated successfully.');
                 }
 
                 await loadRiders(false);
             } catch (error) {
+                if (API.isAbortError(error)) {
+                    return;
+                }
                 setMessage('danger', AppUI.getErrorMessage(error));
             } finally {
                 UI.setButtonLoading(button, false);
@@ -250,8 +434,8 @@
                 startPolling();
             }
         });
-        globalThis.addEventListener('beforeunload', stopPolling);
-        globalThis.addEventListener('pagehide', stopPolling);
+        globalThis.addEventListener('beforeunload', cleanupPage);
+        globalThis.addEventListener('pagehide', cleanupPage);
         return;
     }
 
@@ -288,10 +472,13 @@
         UI.setButtonLoading(button, true, 'Saving...');
 
         try {
-            await AdminUsersApi.updateUserStatus(customerId, button.getAttribute('data-status'));
+            await AdminUsersApi.updateUserStatus(customerId, button.getAttribute('data-status'), requestOptions());
             setMessage('success', 'Customer status updated successfully.');
             await loadCustomers();
         } catch (error) {
+            if (API.isAbortError(error)) {
+                return;
+            }
             setMessage('danger', AppUI.getErrorMessage(error));
         } finally {
             UI.setButtonLoading(button, false);
@@ -299,4 +486,6 @@
     });
 
     loadCustomers();
+    globalThis.addEventListener('beforeunload', cleanupPage);
+    globalThis.addEventListener('pagehide', cleanupPage);
 })();

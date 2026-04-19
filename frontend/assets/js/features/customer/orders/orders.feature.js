@@ -1,0 +1,463 @@
+﻿// --- orders.api.js ---
+(function (global) {
+    'use strict';
+
+    function listOrders(options) {
+        return global.API.get('orders', options).then(function (response) {
+            return global.UI.payloadOf(response).orders || [];
+        });
+    }
+
+    function getOrderDetail(orderId, options) {
+        return global.API.get('orders/' + orderId, options).then(function (response) {
+            return global.UI.payloadOf(response).order || {};
+        });
+    }
+
+    function cancelOrder(orderId, options) {
+        return global.API.post('orders/' + orderId + '/cancel', {}, options);
+    }
+
+    function reorderOrder(orderId, payload, options) {
+        return global.API.post('orders/' + orderId + '/reorder', payload, options).then(function (response) {
+            return global.UI.payloadOf(response);
+        });
+    }
+
+    function listAddresses(options) {
+        return global.API.get('addresses', options).then(function (response) {
+            return global.UI.payloadOf(response).addresses || [];
+        });
+    }
+
+    global.CustomerOrdersApi = {
+        listOrders: listOrders,
+        getOrderDetail: getOrderDetail,
+        cancelOrder: cancelOrder,
+        reorderOrder: reorderOrder,
+        listAddresses: listAddresses
+    };
+})(window);
+
+
+// --- orders.ui.js ---
+(function (global) {
+    'use strict';
+
+    function canCancelOrder(status) {
+        return status === 'Pending' || status === 'Assigned';
+    }
+
+    function canReorderOrder(status) {
+        return status === 'Delivered';
+    }
+
+    function orderTimeline(order) {
+        var status = order && order.status ? String(order.status) : 'Pending';
+        var steps = ['Pending', 'Assigned', 'Out for Delivery', 'Delivered'];
+        var currentIndex = steps.indexOf(status);
+        if (status === 'Cancelled') {
+            currentIndex = 1;
+        }
+
+        return '' +
+            '<div class="d-flex flex-wrap gap-2 align-items-center">' +
+                steps.map(function (step, index) {
+                    var klass = index <= currentIndex && status !== 'Cancelled'
+                        ? 'bg-success-subtle border-success text-success'
+                        : 'bg-light text-secondary';
+                    return '<span class="badge border ' + klass + '">' + global.UI.escapeHtml(step) + '</span>';
+                }).join('') +
+                (status === 'Cancelled' ? '<span class="badge text-bg-secondary">Cancelled</span>' : '') +
+            '</div>';
+    }
+
+    function renderAddressOptions(select, addresses) {
+        if (!select) {
+            return;
+        }
+
+        select.innerHTML = '<option value="">Use original address</option>';
+        (Array.isArray(addresses) ? addresses : []).forEach(function (address) {
+            var option = document.createElement('option');
+            option.value = address.id;
+            option.textContent = address.label + ' - ' + address.house_street + ', ' + address.city;
+            if (Number(address.is_default) === 1) {
+                option.selected = true;
+            }
+            select.appendChild(option);
+        });
+    }
+
+    function renderOrderDetail(container, order) {
+        if (!container) {
+            return;
+        }
+
+        if (!order || !order.id) {
+            global.UI.renderEmpty(container, 'Select an order', 'Order details, items, timestamps, and actions appear here.');
+            return;
+        }
+
+        var items = Array.isArray(order.items) ? order.items : [];
+        container.innerHTML =
+            '<div class="d-flex justify-content-between align-items-start gap-3 mb-3">' +
+                '<div><h2 class="h4 mb-1">Order #' + order.id + '</h2><div class="text-secondary">' + global.AppUI.statusBadge(order.status) + '</div></div>' +
+                '<div class="text-end"><div class="small text-secondary">Total</div><div class="fw-semibold">' + global.UI.money(order.total_amount) + '</div></div>' +
+            '</div>' +
+            '<div class="mb-3">' + orderTimeline(order) + '</div>' +
+            '<div class="row g-3 mb-3">' +
+                '<div class="col-12 col-md-6"><div class="border rounded-3 p-3 h-100"><div class="small text-secondary">Created</div><div class="fw-semibold">' + global.UI.dateTime(order.created_at) + '</div></div></div>' +
+                '<div class="col-12 col-md-6"><div class="border rounded-3 p-3 h-100"><div class="small text-secondary">Updated</div><div class="fw-semibold">' + global.UI.dateTime(order.updated_at) + '</div></div></div>' +
+                '<div class="col-12 col-md-6"><div class="border rounded-3 p-3 h-100"><div class="small text-secondary">Time Slot</div><div class="fw-semibold">' + global.UI.escapeHtml(order.time_slot || 'Not available') + '</div></div></div>' +
+                '<div class="col-12 col-md-6"><div class="border rounded-3 p-3 h-100"><div class="small text-secondary">Payment Method</div><div class="fw-semibold">' + global.UI.escapeHtml(order.payment_method || 'COD') + '</div></div></div>' +
+            '</div>' +
+            '<h3 class="h5 mb-3">Items</h3>' +
+            (items.length
+                ? '<div class="table-responsive"><table class="table table-sm align-middle"><thead><tr><th>Product</th><th>Qty</th><th>Subtotal</th></tr></thead><tbody>' +
+                    items.map(function (item) {
+                        return '<tr><td>' + global.UI.escapeHtml(item.product_name || ('Product #' + item.product_id)) + '</td><td>' + Number(item.quantity || 0) + '</td><td>' + global.UI.money(item.subtotal) + '</td></tr>';
+                    }).join('') +
+                  '</tbody></table></div>'
+                : '<p class="text-secondary mb-0">No item breakdown returned by the backend.</p>');
+    }
+
+    function renderOrdersList(container, orders, options) {
+        var config = options || {};
+
+        if (!container) {
+            return;
+        }
+
+        container.innerHTML = '';
+
+        if (!orders.length) {
+            global.UI.renderEmpty(container, 'No orders yet', 'Place an order from the products page first.');
+            return;
+        }
+
+        orders.forEach(function (order) {
+            var showCancel = canCancelOrder(order.status);
+            var showReorder = canReorderOrder(order.status);
+            var card = document.createElement('article');
+            card.className = 'border rounded-3 p-3 mb-3';
+            card.setAttribute('data-order-id', order.id);
+            card.innerHTML =
+                '<div class="d-flex flex-column gap-2">' +
+                    '<div class="d-flex justify-content-between gap-3 align-items-start">' +
+                        '<div><h2 class="h5 mb-1">Order #' + order.id + '</h2><div class="small text-secondary">' + global.UI.dateTime(order.created_at) + '</div></div>' +
+                        '<div>' + global.AppUI.statusBadge(order.status) + '</div>' +
+                    '</div>' +
+                    '<div class="small text-secondary">Time slot: ' + global.UI.escapeHtml(order.time_slot || 'Not available') + '</div>' +
+                    '<div class="fw-semibold">Total: ' + global.UI.money(order.total_amount) + '</div>' +
+                    '<div class="d-flex flex-wrap gap-2 pt-1">' +
+                        '<button type="button" class="btn btn-outline-secondary btn-sm" data-action="details">View Details</button>' +
+                        (showCancel ? '<button type="button" class="btn btn-outline-danger btn-sm" data-action="cancel">Cancel</button>' : '') +
+                        (showReorder ? '<button type="button" class="btn btn-success btn-sm" data-action="reorder">Reorder</button>' : '') +
+                    '</div>' +
+                '</div>';
+            container.appendChild(card);
+        });
+
+        if (config.paginationContainer) {
+            global.UI.renderPagination(config.paginationContainer, config.paginationState || { currentPage: 1, totalPages: 1 }, 'orders_page');
+        }
+    }
+
+    global.CustomerOrdersUI = {
+        renderAddressOptions: renderAddressOptions,
+        renderOrderDetail: renderOrderDetail,
+        renderOrdersList: renderOrdersList,
+        canCancelOrder: canCancelOrder,
+        canReorderOrder: canReorderOrder,
+        orderTimeline: orderTimeline
+    };
+})(window);
+
+
+// --- orders.page.js ---
+(async function () {
+    'use strict';
+
+    if (!await Auth.requireAuth(['customer'])) {
+        return;
+    }
+    var ORDERS_POLL_INTERVAL_MS = 15000;
+
+    var pageMessage = document.getElementById('pageMessage');
+    var ordersList = document.getElementById('ordersList');
+    var orderDetailPanel = document.getElementById('orderDetailPanel');
+    var ordersPagination = document.getElementById('ordersPagination');
+    var reorderAddress = document.getElementById('reorderAddress');
+    var reorderTimeSlot = document.getElementById('reorderTimeSlot');
+    var guard = UI.createAsyncGuard();
+    var pageRequestController = new AbortController();
+    var pollingHandle = null;
+    var ordersPageState = {
+        status: 'init',
+        error: null,
+        currentPage: UI.getPageFromQuery('orders_page', 1),
+        pageSize: 5,
+        orders: [],
+        selectedOrderId: null,
+        requestInFlight: false,
+        actionInFlight: false,
+        ordersSignature: '',
+        detailSignature: ''
+    };
+
+    if (!ordersList || !orderDetailPanel || !reorderAddress || !reorderTimeSlot) {
+        return;
+    }
+
+    UI.bindLogout('logoutBtn');
+    CustomerShellUI.bindHeaderName();
+
+    function requestOptions() {
+        return { signal: pageRequestController.signal };
+    }
+
+    function cleanupPage() {
+        stopPolling();
+        guard.startRun();
+        pageRequestController.abort();
+    }
+
+    function setMessage(type, text) {
+        UI.setAlert(pageMessage, type, text);
+    }
+
+    function buildOrdersSignature(orders) {
+        return JSON.stringify((Array.isArray(orders) ? orders : []).map(function (order) {
+            return [order.id, order.status, order.updated_at];
+        }));
+    }
+
+    function buildDetailSignature(order) {
+        if (!order || !order.id) {
+            return '';
+        }
+
+        return JSON.stringify({
+            id: order.id,
+            status: order.status,
+            updated_at: order.updated_at,
+            item_count: Array.isArray(order.items) ? order.items.length : 0
+        });
+    }
+
+    function renderOrders() {
+        if (!ordersPageState.orders.length) {
+            CustomerOrdersUI.renderOrdersList(ordersList, [], {
+                paginationContainer: ordersPagination,
+                paginationState: { currentPage: 1, totalPages: 1 }
+            });
+            CustomerOrdersUI.renderOrderDetail(orderDetailPanel, null);
+            return;
+        }
+
+        var pagination = UI.paginate(ordersPageState.orders, ordersPageState.currentPage, ordersPageState.pageSize);
+        ordersPageState.currentPage = pagination.currentPage;
+        UI.setPageQuery('orders_page', ordersPageState.currentPage);
+        CustomerOrdersUI.renderOrdersList(ordersList, pagination.items, {
+            paginationContainer: ordersPagination,
+            paginationState: pagination
+        });
+    }
+
+    async function loadOrderDetail(orderId, options) {
+        var order = await CustomerOrdersApi.getOrderDetail(orderId, options);
+        ordersPageState.selectedOrderId = Number(orderId);
+        ordersPageState.detailSignature = buildDetailSignature(order);
+        CustomerOrdersUI.renderOrderDetail(orderDetailPanel, order);
+    }
+
+    async function loadOrders(selectedOrderId, isInitialLoad) {
+        var runId;
+
+        if (ordersPageState.requestInFlight || ordersPageState.actionInFlight) {
+            return false;
+        }
+
+        runId = guard.startRun();
+        ordersPageState.requestInFlight = true;
+        if (isInitialLoad) {
+            ordersPageState.status = 'loading';
+            ordersPageState.error = null;
+            UI.setRequestState(pageMessage, 'loading', 'Loading orders...');
+        }
+
+        try {
+            var results = await Promise.all(isInitialLoad ? [
+                CustomerOrdersApi.listAddresses({
+                    signal: pageRequestController.signal
+                }),
+                CustomerOrdersApi.listOrders({
+                    signal: pageRequestController.signal
+                })
+            ] : [
+                Promise.resolve(null),
+                CustomerOrdersApi.listOrders({
+                    signal: pageRequestController.signal
+                })
+            ]);
+
+            if (!guard.isRunActive(runId)) {
+                return false;
+            }
+
+            if (isInitialLoad && results[0]) {
+                CustomerOrdersUI.renderAddressOptions(reorderAddress, results[0]);
+            }
+
+            var nextOrders = results[1];
+            var nextSignature = buildOrdersSignature(nextOrders);
+            var shouldRenderOrders = isInitialLoad || nextSignature !== ordersPageState.ordersSignature;
+
+            ordersPageState.orders = nextOrders;
+            if (shouldRenderOrders) {
+                ordersPageState.ordersSignature = nextSignature;
+                renderOrders();
+            }
+
+            var targetOrderId = selectedOrderId || ordersPageState.selectedOrderId;
+            if (targetOrderId) {
+                var summaryOrder = nextOrders.find(function (order) {
+                    return Number(order.id) === Number(targetOrderId);
+                });
+
+                if (summaryOrder) {
+                    var nextDetailSignature = buildDetailSignature(summaryOrder);
+                    if (isInitialLoad || nextDetailSignature !== ordersPageState.detailSignature) {
+                        await loadOrderDetail(targetOrderId, requestOptions());
+                    }
+                } else {
+                    ordersPageState.selectedOrderId = null;
+                    ordersPageState.detailSignature = '';
+                    CustomerOrdersUI.renderOrderDetail(orderDetailPanel, null);
+                }
+            } else if (isInitialLoad) {
+                CustomerOrdersUI.renderOrderDetail(orderDetailPanel, null);
+            }
+
+            if (isInitialLoad) {
+                ordersPageState.status = 'success';
+                UI.setRequestState(pageMessage, 'success');
+            }
+            return true;
+        } catch (error) {
+            if (!guard.isRunActive(runId)) {
+                return false;
+            }
+
+            if (API.isAbortError(error)) {
+                return false;
+            }
+
+            if (isInitialLoad) {
+                ordersPageState.status = 'error';
+                ordersPageState.error = error;
+                UI.setRequestState(pageMessage, 'error', AppUI.getErrorMessage(error), function () {
+                    loadOrders(selectedOrderId, true);
+                });
+            }
+            return false;
+        } finally {
+            if (guard.isRunActive(runId)) {
+                ordersPageState.requestInFlight = false;
+            }
+        }
+    }
+
+    function startPolling() {
+        if (pollingHandle !== null) {
+            return;
+        }
+
+        pollingHandle = globalThis.setInterval(function () {
+            if (document.hidden) {
+                return;
+            }
+
+            loadOrders(ordersPageState.selectedOrderId, false);
+        }, ORDERS_POLL_INTERVAL_MS);
+    }
+
+    function stopPolling() {
+        if (pollingHandle === null) {
+            return;
+        }
+
+        globalThis.clearInterval(pollingHandle);
+        pollingHandle = null;
+    }
+
+    ordersList.addEventListener('click', async function (event) {
+        var button = event.target.closest('button[data-action]');
+        if (!button) {
+            return;
+        }
+
+        var card = button.closest('[data-order-id]');
+        var orderId = Number(card.getAttribute('data-order-id'));
+        var action = button.getAttribute('data-action');
+
+        setMessage('', '');
+        UI.setButtonLoading(button, true, 'Working...');
+
+        try {
+            if (action === 'details') {
+                await loadOrderDetail(orderId, requestOptions());
+                return;
+            }
+
+            ordersPageState.actionInFlight = true;
+            if (action === 'cancel') {
+                await CustomerOrdersApi.cancelOrder(orderId, requestOptions());
+                setMessage('success', 'Order cancelled successfully.');
+                await loadOrders(orderId, false);
+                return;
+            }
+
+            var payload = {
+                time_slot: reorderTimeSlot.value
+            };
+            var selectedAddressId = Number(reorderAddress.value || 0);
+            if (selectedAddressId > 0) {
+                payload.address_id = selectedAddressId;
+            }
+
+            var reorderData = await CustomerOrdersApi.reorderOrder(orderId, payload, requestOptions());
+            setMessage('success', 'Reorder created successfully as order #' + reorderData.order_id + '.');
+            await loadOrders(reorderData.order_id, false);
+        } catch (error) {
+            if (API.isAbortError(error)) {
+                return;
+            }
+            setMessage('danger', AppUI.getErrorMessage(error));
+        } finally {
+            ordersPageState.actionInFlight = false;
+            UI.setButtonLoading(button, false);
+        }
+    });
+
+    if (ordersPagination) {
+        ordersPagination.addEventListener('click', function (event) {
+            var button = event.target.closest('button[data-page-target]');
+            if (!button || button.closest('.disabled, .active')) {
+                return;
+            }
+
+            ordersPageState.currentPage = Number(button.getAttribute('data-page-target') || 1);
+            renderOrders();
+        });
+    }
+
+    loadOrders(null, true).then(function (didLoad) {
+        if (didLoad) {
+            startPolling();
+        }
+    });
+    globalThis.addEventListener('beforeunload', cleanupPage);
+    globalThis.addEventListener('pagehide', cleanupPage);
+})();
