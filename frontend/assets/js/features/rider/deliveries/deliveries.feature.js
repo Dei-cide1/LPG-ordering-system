@@ -15,7 +15,7 @@
     }
 
     function listSummaryDeliveries(options) {
-        return global.API.get('staff/deliveries?page=1&per_page=100', options).then(function (response) {
+        return global.API.get('staff/deliveries', options).then(function (response) {
             return global.UI.payloadOf(response).deliveries || [];
         });
     }
@@ -76,8 +76,8 @@
 
         return source.reduce(function (summary, delivery) {
             var status = String(delivery && delivery.order_status || '');
-            if (status === 'Assigned') {
-                summary.assigned += 1;
+            if (status === 'Assigned' || status === 'Out for Delivery') {
+                summary.active += 1;
             } else if (status === 'Delivered') {
                 summary.delivered += 1;
             } else if (status === 'Cancelled') {
@@ -87,7 +87,7 @@
             return summary;
         }, {
             delivered: 0,
-            assigned: 0,
+            active: 0,
             cancelled: 0
         });
     }
@@ -97,10 +97,10 @@
             return;
         }
 
-        var data = summary || { delivered: 0, assigned: 0, cancelled: 0 };
+        var data = summary || { delivered: 0, active: 0, cancelled: 0 };
         var cards = [
             { label: 'Delivered', value: data.delivered, tone: 'success' },
-            { label: 'Assigned Orders', value: data.assigned, tone: 'primary' },
+            { label: 'Active Orders', value: data.active, tone: 'primary' },
             { label: 'Cancelled', value: data.cancelled, tone: 'secondary' }
         ];
 
@@ -258,7 +258,7 @@
         deliveries: [],
         summary: {
             delivered: 0,
-            assigned: 0,
+            active: 0,
             cancelled: 0
         },
         selectedDelivery: null,
@@ -345,8 +345,8 @@
     }
 
     function buildSummarySignature(summary) {
-        var value = summary || { delivered: 0, assigned: 0, cancelled: 0 };
-        return JSON.stringify([value.delivered, value.assigned, value.cancelled]);
+        var value = summary || { delivered: 0, active: 0, cancelled: 0 };
+        return JSON.stringify([value.delivered, value.active, value.cancelled]);
     }
 
     function buildTabSignature(deliveries, hasNextPage, availability) {

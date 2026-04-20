@@ -280,6 +280,35 @@
         deliveryModal.show();
     }
 
+    function applyDeliveryActionLocally(action, delivery, emptyReceived) {
+        if (!delivery) {
+            return;
+        }
+
+        var now = new Date().toISOString().slice(0, 19).replace('T', ' ');
+        dashboardState.deliveries = dashboardState.deliveries.map(function (item) {
+            if (Number(item.order_id) !== Number(delivery.order_id)) {
+                return item;
+            }
+
+            var nextItem = Object.assign({}, item);
+
+            if (action === 'start') {
+                nextItem.order_status = 'Out for Delivery';
+                nextItem.started_at = now;
+            } else if (action === 'complete') {
+                nextItem.order_status = 'Delivered';
+                nextItem.delivered_at = now;
+                nextItem.empty_received = emptyReceived ? 1 : 0;
+            }
+
+            return nextItem;
+        });
+
+        dashboardState.datasetSignature = buildDatasetSignature(dashboardState.availability, dashboardState.deliveries);
+        renderPanels();
+    }
+
     async function refreshDashboardState(isInitialLoad) {
         var runId;
         var request;
@@ -447,6 +476,9 @@
 
         try {
             await runAction(action, dashboardState.selectedDelivery);
+            applyDeliveryActionLocally(action, dashboardState.selectedDelivery, modalEmptyCheckbox.checked);
+            dashboardState.modalOpen = false;
+            dashboardState.selectedDelivery = null;
             deliveryModal.hide();
             await refreshDashboardState(false);
         } catch (error) {
@@ -489,6 +521,7 @@
         });
         modalElement.addEventListener('hidden.bs.modal', function () {
             dashboardState.modalOpen = false;
+            dashboardState.selectedDelivery = null;
         });
     }
 

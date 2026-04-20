@@ -48,6 +48,53 @@ class Delivery
 
     public function getByStaff(int $staffId, ?array $statuses = null, ?int $limit = null, int $offset = 0): array
     {
+        $statusPlaceholders = [];
+        $statusParams = [];
+
+        if ($statuses !== null && $statuses !== []) {
+            foreach (array_values($statuses) as $index => $status) {
+                $placeholder = ':status_' . $index;
+                $statusPlaceholders[] = $placeholder;
+                $statusParams[$placeholder] = $status;
+            }
+        }
+
+        $deliveryIdPlaceholders = [];
+        if ($limit !== null) {
+            $idSql =
+                'SELECT d.id
+                 FROM deliveries d
+                 INNER JOIN orders o ON o.id = d.order_id
+                 WHERE d.staff_id = :staff_id';
+
+            if ($statusPlaceholders !== []) {
+                $idSql .= ' AND o.status IN (' . implode(', ', $statusPlaceholders) . ')';
+            }
+
+            $idSql .= '
+                 ORDER BY d.assigned_at ASC, d.id ASC
+                 LIMIT :limit OFFSET :offset';
+
+            $idStmt = $this->db->prepare($idSql);
+            $idStmt->bindValue(':staff_id', $staffId, PDO::PARAM_INT);
+            foreach ($statusParams as $placeholder => $value) {
+                $idStmt->bindValue($placeholder, $value, PDO::PARAM_STR);
+            }
+            $idStmt->bindValue(':limit', $limit, PDO::PARAM_INT);
+            $idStmt->bindValue(':offset', $offset, PDO::PARAM_INT);
+            $idStmt->execute();
+
+            $deliveryIds = array_map('intval', $idStmt->fetchAll(PDO::FETCH_COLUMN));
+            if ($deliveryIds === []) {
+                return [];
+            }
+
+            foreach (array_values($deliveryIds) as $index => $deliveryId) {
+                $placeholder = ':delivery_id_' . $index;
+                $deliveryIdPlaceholders[] = $placeholder;
+            }
+        }
+
         $sql =
             'SELECT d.id, d.order_id, d.staff_id, d.empty_received, d.assigned_at, d.started_at, d.delivered_at, d.notes,
                     o.status AS order_status, o.time_slot, o.total_amount, o.created_at AS order_created_at,
@@ -62,34 +109,27 @@ class Delivery
              LEFT JOIN order_items item ON item.order_id = o.id
              LEFT JOIN products product ON product.id = item.product_id
              WHERE d.staff_id = :staff_id';
-        $params = ['staff_id' => $staffId];
 
-        if ($statuses !== null && $statuses !== []) {
-            $placeholders = [];
+        if ($statusPlaceholders !== [] && $limit === null) {
+            $sql .= ' AND o.status IN (' . implode(', ', $statusPlaceholders) . ')';
+        }
 
-            foreach (array_values($statuses) as $index => $status) {
-                $placeholder = ':status_' . $index;
-                $placeholders[] = $placeholder;
-                $params['status_' . $index] = $status;
-            }
-
-            $sql .= ' AND o.status IN (' . implode(', ', $placeholders) . ')';
+        if ($deliveryIdPlaceholders !== []) {
+            $sql .= ' AND d.id IN (' . implode(', ', $deliveryIdPlaceholders) . ')';
         }
 
         $sql .= '
              ORDER BY d.assigned_at ASC, d.id ASC, item.id ASC';
-        $stmt = $this->db->prepare($limit !== null ? $sql . ' LIMIT :limit OFFSET :offset' : $sql);
-        $stmt->bindValue(':staff_id', $staffId, PDO::PARAM_INT);
-        foreach ($params as $key => $value) {
-            if ($key === 'staff_id') {
-                continue;
-            }
 
-            $stmt->bindValue(':' . $key, $value, PDO::PARAM_STR);
+        $stmt = $this->db->prepare($sql);
+        $stmt->bindValue(':staff_id', $staffId, PDO::PARAM_INT);
+        if ($statusPlaceholders !== [] && $limit === null) {
+            foreach ($statusParams as $placeholder => $value) {
+                $stmt->bindValue($placeholder, $value, PDO::PARAM_STR);
+            }
         }
-        if ($limit !== null) {
-            $stmt->bindValue(':limit', $limit, PDO::PARAM_INT);
-            $stmt->bindValue(':offset', $offset, PDO::PARAM_INT);
+        foreach ($deliveryIdPlaceholders as $index => $placeholder) {
+            $stmt->bindValue($placeholder, $deliveryIds[$index], PDO::PARAM_INT);
         }
         $stmt->execute();
 
