@@ -51,15 +51,12 @@ class Delivery
         $sql =
             'SELECT d.id, d.order_id, d.staff_id, d.empty_received, d.assigned_at, d.started_at, d.delivered_at, d.notes,
                     o.status AS order_status, o.time_slot, o.total_amount, o.created_at AS order_created_at,
-                    customer.name AS customer_name, customer.contact_number,
-                    address.label AS address_label, address.house_street, address.city,
+                    o.delivery_name, o.delivery_phone, o.delivery_address_line, o.delivery_barangay, o.delivery_city,
                     transaction.payment_status, cancellation.reason AS cancellation_reason,
                     item.id AS order_item_id, item.product_id, product.name AS product_name,
                     item.quantity, item.return_empty, item.unit_price, item.subtotal
              FROM deliveries d
              INNER JOIN orders o ON o.id = d.order_id
-             INNER JOIN users customer ON customer.id = o.customer_id
-             INNER JOIN customer_addresses address ON address.id = o.address_id
              LEFT JOIN transactions transaction ON transaction.order_id = o.id
              LEFT JOIN cancellation_requests cancellation ON cancellation.order_id = o.id
              LEFT JOIN order_items item ON item.order_id = o.id

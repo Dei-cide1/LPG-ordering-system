@@ -13,7 +13,7 @@
         <section class="customer-helper-card">
             <div class="customer-page-kicker mb-2">Checkout Flow</div>
             <h1 class="h4 customer-page-heading">Checkout</h1>
-            <p class="customer-page-subtitle">Confirm address and time slot, then submit the backend-managed checkout flow.</p>
+            <p class="customer-page-subtitle">Review your selected items, confirm your delivery details, and place the order.</p>
         </section>
     </template>
     <template id="customerPageContentTemplate">
@@ -22,60 +22,119 @@
         <section class="customer-panel">
             <div class="row g-4">
                 <div class="col-12 col-xl-7">
-                    <div id="checkoutSummary" class="mb-4"></div>
-                    <div class="row g-3">
-                        <div class="col-12 col-lg-6">
-                            <label for="addressSelect" class="form-label fw-semibold">Address</label>
-                            <select id="addressSelect" class="form-select">
-                                <option value="">Select an address</option>
-                            </select>
+                    <div class="customer-soft-box mb-4">
+                        <div class="d-flex justify-content-between align-items-start gap-3">
+                            <div>
+                                <div class="small customer-muted mb-2">Delivery Address</div>
+                                <div id="selectedAddressCard"></div>
+                            </div>
+                            <button id="editAddressBtn" type="button" class="btn btn-outline-secondary btn-sm">Edit</button>
                         </div>
-                        <div class="col-12 col-lg-6">
-                            <label for="timeSlotSelect" class="form-label fw-semibold">Time Slot</label>
-                            <select id="timeSlotSelect" class="form-select">
-                                <option value="Morning">Morning</option>
-                                <option value="Afternoon">Afternoon</option>
-                                <option value="Evening">Evening</option>
-                            </select>
-                        </div>
-                        <div class="col-12 d-flex gap-2">
-                            <button id="submitBtn" type="button" class="btn btn-aj">Submit Checkout</button>
-                            <a href="/frontend/pages/customer/cart.html" class="btn btn-outline-secondary">Back to Cart</a>
+                    </div>
+
+                    <div class="customer-soft-box mb-4">
+                        <div class="small customer-muted mb-2">Payment Method</div>
+                        <div class="fw-semibold">Cash on Delivery</div>
+                        <div class="small text-secondary mt-1">Payment is collected when your LPG order is delivered.</div>
+                    </div>
+
+                    <div class="customer-soft-box">
+                        <div class="small customer-muted mb-2">Delivery Schedule</div>
+                        <div class="row g-3">
+                            <div class="col-12 col-lg-6">
+                                <label for="timeSlotSelect" class="form-label fw-semibold">Time Slot</label>
+                                <select id="timeSlotSelect" class="form-select">
+                                    <option value="Morning">Morning</option>
+                                    <option value="Afternoon">Afternoon</option>
+                                    <option value="Evening">Evening</option>
+                                </select>
+                            </div>
                         </div>
                     </div>
                 </div>
                 <div class="col-12 col-xl-5">
-                    <div class="customer-soft-box h-100">
-                        <div class="d-flex justify-content-between align-items-center mb-3">
+                    <section class="customer-soft-box h-100">
+                        <div class="d-flex justify-content-between align-items-start gap-3 mb-3">
                             <div>
-                                <h2 class="h5 mb-1">Add Address Inline</h2>
-                                <div class="small customer-muted">Choose from active service areas exposed by the backend.</div>
+                                <div class="small customer-muted mb-1">Order Summary</div>
+                                <h2 class="h5 mb-0">Selected Items</h2>
                             </div>
-                            <a href="/frontend/pages/customer/addresses.html" class="btn btn-outline-secondary btn-sm">Manage Addresses</a>
+                            <a href="/frontend/pages/customer/cart.html" class="btn btn-outline-secondary btn-sm">Back to Cart</a>
                         </div>
-                        <form id="inlineAddressForm" class="row g-3">
-                            <div class="col-12"><input name="label" class="form-control" placeholder="Label" required /></div>
-                            <div class="col-12"><input name="house_street" class="form-control" placeholder="House / Street" required /></div>
-                            <div class="col-6">
-                                <select id="inlineBarangayId" name="barangay_id" class="form-select" required>
-                                    <option value="">Select service area</option>
-                                </select>
-                            </div>
-                            <div class="col-6"><input id="inlineCity" name="city" class="form-control" placeholder="City" readonly required /></div>
-                            <div class="col-12">
-                                <div class="form-check">
-                                    <input id="inlineIsDefault" name="is_default" type="checkbox" class="form-check-input" />
-                                    <label for="inlineIsDefault" class="form-check-label">Set as default</label>
-                                </div>
-                            </div>
-                            <div class="col-12 d-grid">
-                                <button id="saveInlineAddressBtn" type="submit" class="btn btn-outline-primary">Save Address</button>
-                            </div>
-                        </form>
-                    </div>
+                        <div id="checkoutSummary" class="mb-4"></div>
+                        <div class="d-grid">
+                            <button id="submitBtn" type="button" class="btn btn-aj">Place Order</button>
+                        </div>
+                    </section>
                 </div>
             </div>
         </section>
+
+        <div class="modal fade" id="addressSelectionModal" tabindex="-1" aria-hidden="true">
+            <div class="modal-dialog modal-dialog-centered modal-lg">
+                <div class="modal-content border-0 shadow-lg">
+                    <div class="modal-header">
+                        <div>
+                            <h2 class="modal-title fs-5 mb-1">Choose Delivery Address</h2>
+                            <div class="small text-secondary">Select the saved address to use for this checkout.</div>
+                        </div>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                    </div>
+                    <div class="modal-body">
+                        <div id="addressModalMessage" class="alert d-none" role="alert"></div>
+                        <div id="addressSelectionList" class="d-grid gap-3"></div>
+                    </div>
+                    <div class="modal-footer justify-content-between">
+                        <div class="d-flex gap-2">
+                            <button id="clearSelectedAddressBtn" type="button" class="btn btn-outline-danger">Clear Selection</button>
+                            <button id="openAddAddressBtn" type="button" class="btn btn-outline-primary">Add New Delivery Address</button>
+                        </div>
+                        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Close</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="modal fade" id="addressEditModal" tabindex="-1" aria-hidden="true">
+            <div class="modal-dialog modal-dialog-centered">
+                <div class="modal-content border-0 shadow-lg">
+                    <div class="modal-header">
+                        <div>
+                            <h2 id="addressEditModalTitle" class="modal-title fs-5 mb-1">Edit Saved Address</h2>
+                            <div id="addressEditModalSubtitle" class="small text-secondary">Update the saved address, then return to the address list.</div>
+                        </div>
+                        <button type="button" class="btn-close" data-action="cancel-address-edit" aria-label="Close"></button>
+                    </div>
+                    <div class="modal-body">
+                        <div id="addressEditMessage" class="alert d-none" role="alert"></div>
+                        <form id="addressEditForm" class="row g-3">
+                            <input id="addressEditId" type="hidden" />
+                            <div class="col-12"><input id="addressEditLabel" name="label" class="form-control" placeholder="Label" required /></div>
+                            <div class="col-12"><input id="addressEditStreet" name="house_street" class="form-control" placeholder="House / Street" required /></div>
+                            <div class="col-6">
+                                <select id="addressEditBarangayId" name="barangay_id" class="form-select" required>
+                                    <option value="">Select service area</option>
+                                </select>
+                            </div>
+                            <div class="col-6"><input id="addressEditCity" name="city" class="form-control" placeholder="City" readonly required /></div>
+                            <div class="col-12">
+                                <div class="form-check">
+                                    <input id="addressEditDefault" name="is_default" type="checkbox" class="form-check-input" />
+                                    <label for="addressEditDefault" class="form-check-label">Set as default</label>
+                                </div>
+                            </div>
+                        </form>
+                    </div>
+                    <div class="modal-footer justify-content-between">
+                        <button type="button" class="btn btn-outline-secondary" data-action="back-to-address-list">Back</button>
+                        <div class="d-flex gap-2">
+                            <button type="button" class="btn btn-outline-secondary" data-action="cancel-address-edit">Cancel</button>
+                            <button id="saveAddressEditBtn" type="submit" form="addressEditForm" class="btn btn-aj">Save Changes</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
     </template>
 
     <script src="/frontend/assets/js/core/config/config.js"></script>

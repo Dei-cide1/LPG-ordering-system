@@ -44,11 +44,15 @@ class OrderService
         $this->transactionService = new TransactionService();
     }
 
-    public function createOrderFromCart(int $customerId, int $addressId, string $timeSlot): array
+    public function createOrderFromCart(int $customerId, int $addressId, string $timeSlot, array $selectedProductIds = []): array
     {
         $this->validateCreateOrderInput($customerId, $addressId, $timeSlot);
 
-        $cartItems = $this->cartItemModel->getByCustomerId($customerId);
+        $normalizedProductIds = $this->normalizeSelectedProductIds($selectedProductIds);
+        $cartItems = $normalizedProductIds === []
+            ? $this->cartItemModel->getByCustomerId($customerId)
+            : $this->cartItemModel->getByCustomerAndProductIds($customerId, $normalizedProductIds);
+
         if ($cartItems === []) {
             throw new RuntimeException('Cart is empty.');
         }
@@ -62,7 +66,7 @@ class OrderService
             ];
         }
 
-        return $this->createOrder($customerId, $addressId, $timeSlot, $rawItems, true);
+        return $this->createOrder($customerId, $addressId, $timeSlot, $rawItems, true, $normalizedProductIds);
     }
 
     public function createBuyNowOrder(
@@ -165,15 +169,21 @@ class OrderService
         }
     }
 
-    public function createOrder(int $customerId, int $addressId, string $timeSlot, array $items, bool $clearCart = false): array
-    {
+    public function createOrder(
+        int $customerId,
+        int $addressId,
+        string $timeSlot,
+        array $items,
+        bool $clearCart = false,
+        array $clearProductIds = []
+    ): array {
         $this->validateCreateOrderInput($customerId, $addressId, $timeSlot);
 
         if ($items === []) {
             throw new RuntimeException('Order items cannot be empty.');
         }
 
-        $this->validateAddressAndServiceArea($customerId, $addressId);
+        $deliverySnapshot = $this->validateAddressAndServiceArea($customerId, $addressId);
 
         $preparedItems = $this->productService->prepareOrderItems($items);
         $totalAmount = 0.0;
@@ -190,6 +200,11 @@ class OrderService
             $orderId = $this->orderModel->create([
                 'customer_id' => $customerId,
                 'address_id' => $addressId,
+                'delivery_name' => $deliverySnapshot['delivery_name'],
+                'delivery_phone' => $deliverySnapshot['delivery_phone'],
+                'delivery_address_line' => $deliverySnapshot['delivery_address_line'],
+                'delivery_barangay' => $deliverySnapshot['delivery_barangay'],
+                'delivery_city' => $deliverySnapshot['delivery_city'],
                 'status' => 'Pending',
                 'time_slot' => $timeSlot,
                 'payment_method' => 'Cash on Delivery',
@@ -201,7 +216,11 @@ class OrderService
             $this->transactionService->createCodTransactionRecord($orderId, (float) round($totalAmount, 2));
 
             if ($clearCart) {
-                $this->cartItemModel->clearByCustomerId($customerId);
+                if ($clearProductIds === []) {
+                    $this->cartItemModel->clearByCustomerId($customerId);
+                } else {
+                    $this->cartItemModel->clearByCustomerIdAndProductIds($customerId, $clearProductIds);
+                }
             }
 
             if ($ownsTransaction) {
@@ -408,9 +427,9 @@ class OrderService
         }
     }
 
-    private function validateAddressAndServiceArea(int $customerId, int $addressId): void
+    private function validateAddressAndServiceArea(int $customerId, int $addressId): array
     {
-        $selectedAddress = $this->addressModel->findById($addressId);
+        $selectedAddress = $this->addressModel->findCheckoutSnapshotById($addressId);
         if ($selectedAddress === null || (int) $selectedAddress['customer_id'] !== $customerId) {
             throw new RuntimeException('Address does not belong to customer.');
         }
@@ -419,6 +438,42 @@ class OrderService
         if (!$this->serviceAreaModel->validateBarangay($barangayId)) {
             throw new RuntimeException('Selected address is outside active service areas.');
         }
+
+        $snapshot = [
+            'delivery_name' => (string) ($selectedAddress['recipient_name'] ?? ''),
+            'delivery_phone' => (string) ($selectedAddress['contact_number'] ?? ''),
+            'delivery_address_line' => (string) ($selectedAddress['house_street'] ?? ''),
+            'delivery_barangay' => (string) ($selectedAddress['barangay_name'] ?? ''),
+            'delivery_city' => (string) ($selectedAddress['city'] ?? ''),
+        ];
+
+        $this->assertDeliverySnapshotComplete($snapshot);
+
+        return $snapshot;
+    }
+
+    /**
+     * Checkout is the only point where mutable saved-address data may be read.
+     * Once the order is created, orders.delivery_* becomes the immutable source
+     * of truth for delivery, rider operations, dashboards, and reports.
+     */
+    private function assertDeliverySnapshotComplete(array $snapshot): void
+    {
+        foreach (['delivery_name', 'delivery_address_line', 'delivery_barangay', 'delivery_city'] as $field) {
+            if (trim((string) ($snapshot[$field] ?? '')) === '') {
+                throw new RuntimeException('Selected address is incomplete for checkout.');
+            }
+        }
+    }
+
+    private function normalizeSelectedProductIds(array $selectedProductIds): array
+    {
+        return array_values(array_filter(
+            array_unique(array_map('intval', $selectedProductIds)),
+            static function (int $productId): bool {
+                return $productId > 0;
+            }
+        ));
     }
 
     private function isValidTransition(string $currentStatus, string $nextStatus): bool

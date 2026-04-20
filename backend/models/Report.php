@@ -117,7 +117,9 @@ class Report
 
     public function getOrdersReport(?string $startDate = null, ?string $endDate = null): array
     {
-        $sql = 'SELECT id, customer_id, address_id, status, time_slot, payment_method, total_amount, created_at, updated_at
+        $sql = 'SELECT id, customer_id, address_id, delivery_name, delivery_phone,
+                       delivery_address_line, delivery_barangay, delivery_city,
+                       status, time_slot, payment_method, total_amount, created_at, updated_at
                 FROM orders';
         $params = [];
         $clauses = $this->buildDateRangeClauses('created_at', $startDate, $endDate, $params);
@@ -136,7 +138,8 @@ class Report
     public function getDeliveriesReport(?string $startDate = null, ?string $endDate = null): array
     {
         $sql = 'SELECT d.id, d.order_id, d.staff_id, d.empty_received, d.assigned_at, d.started_at, d.delivered_at, d.notes,
-                       o.status AS order_status, o.customer_id, o.time_slot, o.total_amount
+                       o.status AS order_status, o.customer_id, o.delivery_name, o.delivery_phone,
+                       o.delivery_address_line, o.delivery_barangay, o.delivery_city, o.time_slot, o.total_amount
                 FROM deliveries d
                 INNER JOIN orders o ON o.id = d.order_id';
         $params = [];
@@ -156,7 +159,8 @@ class Report
     public function getSalesReport(?string $startDate = null, ?string $endDate = null): array
     {
         $sql = "SELECT t.id, t.order_id, t.customer_id, t.amount, t.payment_status, t.confirmed_by, t.confirmed_at,
-                       o.status AS order_status, o.created_at AS order_created_at
+                       o.status AS order_status, o.delivery_name, o.delivery_phone, o.delivery_address_line,
+                       o.delivery_barangay, o.delivery_city, o.created_at AS order_created_at
                 FROM transactions t
                 INNER JOIN orders o ON o.id = t.order_id";
         $params = [];

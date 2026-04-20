@@ -30,6 +30,8 @@ CREATE TABLE customer_addresses (
     house_street TEXT NOT NULL,
     barangay_id INT NOT NULL,
     city VARCHAR(100) NOT NULL,
+    recipient_name VARCHAR(100) NOT NULL,
+    contact_number VARCHAR(20) NULL,
     is_default BOOLEAN DEFAULT FALSE,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     CONSTRAINT fk_customer_addresses_customer_id FOREIGN KEY (customer_id) REFERENCES users(id),
@@ -65,6 +67,11 @@ CREATE TABLE orders (
     id INT AUTO_INCREMENT PRIMARY KEY,
     customer_id INT NOT NULL,
     address_id INT NOT NULL,
+    delivery_name VARCHAR(100) NOT NULL,
+    delivery_phone VARCHAR(20) NULL,
+    delivery_address_line TEXT NOT NULL,
+    delivery_barangay VARCHAR(100) NOT NULL,
+    delivery_city VARCHAR(100) NOT NULL,
     status ENUM('Pending', 'Assigned', 'Out for Delivery', 'Delivered', 'Cancelled') DEFAULT 'Pending',
     time_slot ENUM('Morning', 'Afternoon', 'Evening') NOT NULL,
     payment_method ENUM('Cash on Delivery') NOT NULL,
@@ -193,11 +200,11 @@ INSERT INTO service_areas (id, barangay_name, city, status) VALUES
 (3, 'Dolores', 'Mabalacat City', 'active'),
 (4, 'Balibago', 'Angeles City', 'inactive');
 
-INSERT INTO customer_addresses (id, customer_id, label, house_street, barangay_id, city, is_default) VALUES
-(1, 4, 'Home', 'Blk 3 Lot 12, Sto Nino St.', 1, 'Mabalacat City', 1),
-(2, 4, 'Sari-Sari Store', 'McArthur Highway Corner Rizal', 2, 'Mabalacat City', 0),
-(3, 5, 'Home', 'Purok 5, Orchid Lane', 3, 'Mabalacat City', 1),
-(4, 6, 'Apartment', 'Unit 4B, Luna Residences', 2, 'Mabalacat City', 1);
+INSERT INTO customer_addresses (id, customer_id, label, house_street, barangay_id, city, recipient_name, contact_number, is_default) VALUES
+(1, 4, 'Home', 'Blk 3 Lot 12, Sto Nino St.', 1, 'Mabalacat City', 'Ana Reyes', '09170000004', 1),
+(2, 4, 'Sari-Sari Store', 'McArthur Highway Corner Rizal', 2, 'Mabalacat City', 'Ana Reyes', '09170000004', 0),
+(3, 5, 'Home', 'Purok 5, Orchid Lane', 3, 'Mabalacat City', 'Leo Garcia', '09170000005', 1),
+(4, 6, 'Apartment', 'Unit 4B, Luna Residences', 2, 'Mabalacat City', 'Mia Lopez', '09170000006', 1);
 
 INSERT INTO products (id, name, description, size, price_with_return, price_without_return, stock_quantity, image, status) VALUES
 (1, 'LPG Tank Refill', 'Standard household LPG refill.', '11kg', 920.00, 2850.00, 120, 'assets/images/lpg-11kg.png', 'available'),
@@ -210,12 +217,12 @@ INSERT INTO cart_items (id, customer_id, product_id, quantity, return_empty) VAL
 (2, 4, 4, 1, 0),
 (3, 6, 2, 1, 1);
 
-INSERT INTO orders (id, customer_id, address_id, status, time_slot, payment_method, total_amount) VALUES
-(1, 4, 1, 'Delivered', 'Morning', 'Cash on Delivery', 920.00),
-(2, 5, 3, 'Out for Delivery', 'Afternoon', 'Cash on Delivery', 1850.00),
-(3, 4, 2, 'Cancelled', 'Evening', 'Cash on Delivery', 1570.00),
-(4, 6, 4, 'Pending', 'Morning', 'Cash on Delivery', 1850.00),
-(5, 4, 1, 'Delivered', 'Afternoon', 'Cash on Delivery', 920.00);
+INSERT INTO orders (id, customer_id, address_id, delivery_name, delivery_phone, delivery_address_line, delivery_barangay, delivery_city, status, time_slot, payment_method, total_amount) VALUES
+(1, 4, 1, 'Ana Reyes', '09170000004', 'Blk 3 Lot 12, Sto Nino St.', 'Poblacion', 'Mabalacat City', 'Delivered', 'Morning', 'Cash on Delivery', 920.00),
+(2, 5, 3, 'Leo Garcia', '09170000005', 'Purok 5, Orchid Lane', 'Dolores', 'Mabalacat City', 'Out for Delivery', 'Afternoon', 'Cash on Delivery', 1850.00),
+(3, 4, 2, 'Ana Reyes', '09170000004', 'McArthur Highway Corner Rizal', 'Dau', 'Mabalacat City', 'Cancelled', 'Evening', 'Cash on Delivery', 1570.00),
+(4, 6, 4, 'Mia Lopez', '09170000006', 'Unit 4B, Luna Residences', 'Dau', 'Mabalacat City', 'Pending', 'Morning', 'Cash on Delivery', 1850.00),
+(5, 4, 1, 'Ana Reyes', '09170000004', 'Blk 3 Lot 12, Sto Nino St.', 'Poblacion', 'Mabalacat City', 'Delivered', 'Afternoon', 'Cash on Delivery', 920.00);
 
 INSERT INTO order_items (id, order_id, product_id, quantity, return_empty, unit_price, subtotal) VALUES
 (1, 1, 1, 1, 1, 920.00, 920.00),

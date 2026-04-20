@@ -49,4 +49,18 @@ class ServiceArea
 
         return (bool) $stmt->fetch();
     }
+
+    public function findById(int $id): ?array
+    {
+        $stmt = $this->db->prepare(
+            "SELECT id, barangay_name, city, status
+             FROM service_areas
+             WHERE id = :id
+             LIMIT 1"
+        );
+        $stmt->execute(['id' => $id]);
+        $area = $stmt->fetch();
+
+        return $area ?: null;
+    }
 }

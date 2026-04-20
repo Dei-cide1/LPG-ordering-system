@@ -16,13 +16,41 @@ class Order
     public function create(array $data): int
     {
         $stmt = $this->db->prepare(
-            'INSERT INTO orders (customer_id, address_id, status, time_slot, payment_method, total_amount)
-             VALUES (:customer_id, :address_id, :status, :time_slot, :payment_method, :total_amount)'
+            'INSERT INTO orders (
+                customer_id,
+                address_id,
+                delivery_name,
+                delivery_phone,
+                delivery_address_line,
+                delivery_barangay,
+                delivery_city,
+                status,
+                time_slot,
+                payment_method,
+                total_amount
+             ) VALUES (
+                :customer_id,
+                :address_id,
+                :delivery_name,
+                :delivery_phone,
+                :delivery_address_line,
+                :delivery_barangay,
+                :delivery_city,
+                :status,
+                :time_slot,
+                :payment_method,
+                :total_amount
+             )'
         );
 
         $stmt->execute([
             'customer_id' => (int) $data['customer_id'],
             'address_id' => (int) $data['address_id'],
+            'delivery_name' => $data['delivery_name'],
+            'delivery_phone' => $data['delivery_phone'],
+            'delivery_address_line' => $data['delivery_address_line'],
+            'delivery_barangay' => $data['delivery_barangay'],
+            'delivery_city' => $data['delivery_city'],
             'status' => $data['status'] ?? 'Pending',
             'time_slot' => $data['time_slot'],
             'payment_method' => $data['payment_method'] ?? 'Cash on Delivery',
@@ -35,7 +63,9 @@ class Order
     public function findById(int $id): ?array
     {
         $stmt = $this->db->prepare(
-            'SELECT id, customer_id, address_id, status, time_slot, payment_method, total_amount, created_at, updated_at
+            'SELECT id, customer_id, address_id, delivery_name, delivery_phone,
+                    delivery_address_line, delivery_barangay, delivery_city,
+                    status, time_slot, payment_method, total_amount, created_at, updated_at
              FROM orders
              WHERE id = :id
              LIMIT 1'
@@ -49,7 +79,9 @@ class Order
     public function findByIdForUpdate(int $id): ?array
     {
         $stmt = $this->db->prepare(
-            'SELECT id, customer_id, address_id, status, time_slot, payment_method, total_amount, created_at, updated_at
+            'SELECT id, customer_id, address_id, delivery_name, delivery_phone,
+                    delivery_address_line, delivery_barangay, delivery_city,
+                    status, time_slot, payment_method, total_amount, created_at, updated_at
              FROM orders
              WHERE id = :id
              LIMIT 1
@@ -64,7 +96,9 @@ class Order
     public function getByCustomerId(int $customerId, ?int $limit = null, int $offset = 0): array
     {
         $sql =
-            'SELECT id, customer_id, address_id, status, time_slot, payment_method, total_amount, created_at, updated_at
+            'SELECT id, customer_id, address_id, delivery_name, delivery_phone,
+                    delivery_address_line, delivery_barangay, delivery_city,
+                    status, time_slot, payment_method, total_amount, created_at, updated_at
              FROM orders
              WHERE customer_id = :customer_id
              ORDER BY id DESC';
@@ -83,7 +117,9 @@ class Order
     public function getDeliveredByCustomer(int $customerId): array
     {
         $stmt = $this->db->prepare(
-            "SELECT id, customer_id, address_id, status, time_slot, payment_method, total_amount, created_at, updated_at
+            "SELECT id, customer_id, address_id, delivery_name, delivery_phone,
+                    delivery_address_line, delivery_barangay, delivery_city,
+                    status, time_slot, payment_method, total_amount, created_at, updated_at
              FROM orders
              WHERE customer_id = :customer_id
                AND status = 'Delivered'
@@ -111,7 +147,9 @@ class Order
     public function getAll(?int $limit = null, int $offset = 0): array
     {
         $sql =
-            'SELECT id, customer_id, address_id, status, time_slot, payment_method, total_amount, created_at, updated_at
+            'SELECT id, customer_id, address_id, delivery_name, delivery_phone,
+                    delivery_address_line, delivery_barangay, delivery_city,
+                    status, time_slot, payment_method, total_amount, created_at, updated_at
              FROM orders
              ORDER BY id DESC';
         $stmt = $this->db->prepare($limit !== null ? $sql . ' LIMIT :limit OFFSET :offset' : $sql);
@@ -175,9 +213,8 @@ class Order
     {
         $normalizedLimit = max(1, min($limit, 10));
         $stmt = $this->db->prepare(
-            'SELECT o.id, customer.name AS customer_name, o.status, o.total_amount, o.created_at
+            'SELECT o.id, o.delivery_name AS customer_name, o.status, o.total_amount, o.created_at
              FROM orders o
-             INNER JOIN users customer ON customer.id = o.customer_id
              ORDER BY o.created_at DESC, o.id DESC
              LIMIT :limit'
         );

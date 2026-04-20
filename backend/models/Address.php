@@ -16,7 +16,7 @@ class Address
     public function getByCustomer(int $customerId): array
     {
         $stmt = $this->db->prepare(
-            'SELECT id, customer_id, label, house_street, barangay_id, city, is_default, created_at
+            'SELECT id, customer_id, label, house_street, barangay_id, city, recipient_name, contact_number, is_default, created_at
              FROM customer_addresses
              WHERE customer_id = :customer_id
              ORDER BY is_default DESC, id DESC'
@@ -29,9 +29,25 @@ class Address
     public function findById(int $addressId): ?array
     {
         $stmt = $this->db->prepare(
-            'SELECT id, customer_id, label, house_street, barangay_id, city, is_default, created_at
+            'SELECT id, customer_id, label, house_street, barangay_id, city, recipient_name, contact_number, is_default, created_at
              FROM customer_addresses
              WHERE id = :id
+             LIMIT 1'
+        );
+        $stmt->execute(['id' => $addressId]);
+        $address = $stmt->fetch();
+
+        return $address ?: null;
+    }
+
+    public function findCheckoutSnapshotById(int $addressId): ?array
+    {
+        $stmt = $this->db->prepare(
+            'SELECT a.id, a.customer_id, a.label, a.house_street, a.barangay_id, a.city, a.recipient_name, a.contact_number, a.is_default, a.created_at,
+                    sa.barangay_name
+             FROM customer_addresses a
+             INNER JOIN service_areas sa ON sa.id = a.barangay_id
+             WHERE a.id = :id
              LIMIT 1'
         );
         $stmt->execute(['id' => $addressId]);
@@ -43,8 +59,8 @@ class Address
     public function createAddress(array $data): int
     {
         $stmt = $this->db->prepare(
-            'INSERT INTO customer_addresses (customer_id, label, house_street, barangay_id, city, is_default)
-             VALUES (:customer_id, :label, :house_street, :barangay_id, :city, :is_default)'
+            'INSERT INTO customer_addresses (customer_id, label, house_street, barangay_id, city, recipient_name, contact_number, is_default)
+             VALUES (:customer_id, :label, :house_street, :barangay_id, :city, :recipient_name, :contact_number, :is_default)'
         );
         $stmt->execute([
             'customer_id' => (int) $data['customer_id'],
@@ -52,6 +68,8 @@ class Address
             'house_street' => $data['house_street'],
             'barangay_id' => (int) $data['barangay_id'],
             'city' => $data['city'],
+            'recipient_name' => $data['recipient_name'],
+            'contact_number' => $data['contact_number'],
             'is_default' => !empty($data['is_default']) ? 1 : 0,
         ]);
 
@@ -65,7 +83,9 @@ class Address
              SET label = :label,
                  house_street = :house_street,
                  barangay_id = :barangay_id,
-                 city = :city
+                 city = :city,
+                 recipient_name = :recipient_name,
+                 contact_number = :contact_number
              WHERE id = :id'
         );
         $stmt->execute([
@@ -74,6 +94,8 @@ class Address
             'house_street' => $data['house_street'],
             'barangay_id' => (int) $data['barangay_id'],
             'city' => $data['city'],
+            'recipient_name' => $data['recipient_name'],
+            'contact_number' => $data['contact_number'],
         ]);
 
         return $stmt->rowCount() > 0;

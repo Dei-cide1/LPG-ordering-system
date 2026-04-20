@@ -162,9 +162,9 @@ class DeliveryService
 
             if (!array_key_exists($deliveryId, $deliveries)) {
                 $fullAddressParts = array_filter([
-                    trim((string) ($row['address_label'] ?? '')),
-                    trim((string) ($row['house_street'] ?? '')),
-                    trim((string) ($row['city'] ?? '')),
+                    trim((string) ($row['delivery_address_line'] ?? '')),
+                    trim((string) ($row['delivery_barangay'] ?? '')),
+                    trim((string) ($row['delivery_city'] ?? '')),
                 ], static fn(string $value): bool => $value !== '');
 
                 $deliveries[$deliveryId] = [
@@ -180,8 +180,8 @@ class DeliveryService
                     'time_slot' => $row['time_slot'],
                     'total_amount' => $row['total_amount'],
                     'order_created_at' => $row['order_created_at'],
-                    'customer_name' => $row['customer_name'],
-                    'contact_number' => $row['contact_number'],
+                    'customer_name' => $row['delivery_name'],
+                    'contact_number' => $row['delivery_phone'],
                     'full_address' => implode(', ', $fullAddressParts),
                     'payment_status' => $row['payment_status'],
                     'cancellation_reason' => $row['cancellation_reason'],

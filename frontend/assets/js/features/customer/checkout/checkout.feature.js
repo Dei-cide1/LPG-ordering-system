@@ -1,6 +1,7 @@
-﻿// --- checkout.api.js ---
 (function (global) {
     'use strict';
+
+    var CHECKOUT_SELECTION_KEY = 'customer_checkout_selection';
 
     function listAddresses(options) {
         return global.API.get('addresses', options).then(function (response) {
@@ -11,6 +12,30 @@
     function listServiceAreas(options) {
         return global.API.get('service-areas', options).then(function (response) {
             return global.UI.payloadOf(response).service_areas || [];
+        });
+    }
+
+    function createAddress(payload, options) {
+        return global.API.post('addresses', payload, options).then(function (response) {
+            return global.UI.payloadOf(response).address || {};
+        });
+    }
+
+    function updateAddress(addressId, payload, options) {
+        return global.API.put('addresses/' + addressId, payload, options).then(function (response) {
+            return global.UI.payloadOf(response).address || {};
+        });
+    }
+
+    function setDefaultAddress(addressId, options) {
+        return global.API.patch('addresses/' + addressId + '/default', {}, options).then(function (response) {
+            return global.UI.payloadOf(response);
+        });
+    }
+
+    function deleteAddress(addressId, options) {
+        return global.API.del('addresses/' + addressId, {}, options).then(function (response) {
+            return global.UI.payloadOf(response);
         });
     }
 
@@ -32,75 +57,120 @@
         });
     }
 
-    function createAddress(payload, options) {
-        return global.API.post('addresses', payload, options).then(function (response) {
-            return global.UI.payloadOf(response).address || {};
-        });
+    function readSelection() {
+        try {
+            var raw = global.sessionStorage.getItem(CHECKOUT_SELECTION_KEY);
+            if (!raw) {
+                return null;
+            }
+
+            return JSON.parse(raw).map(function (value) {
+                return Number(value || 0);
+            }).filter(function (value) {
+                return value > 0;
+            });
+        } catch (error) {
+            return null;
+        }
     }
 
-    global.CustomerCheckoutApi = {
-        listAddresses: listAddresses,
-        listServiceAreas: listServiceAreas,
-        getCartSummary: getCartSummary,
-        checkout: checkout,
-        buyNow: buyNow,
-        createAddress: createAddress
-    };
-})(window);
+    function writeSelection(productIds) {
+        try {
+            global.sessionStorage.setItem(CHECKOUT_SELECTION_KEY, JSON.stringify(productIds));
+        } catch (error) {
+            // Ignore storage failures.
+        }
+    }
 
+    function clearSelection() {
+        writeSelection([]);
+    }
 
-// --- checkout.ui.js ---
-(function (global) {
-    'use strict';
-
-    function renderSummary(container, cart, buyNowState) {
+    function renderSummary(container, cart, selectedProductIds, buyNowState) {
         if (!container) {
             return;
         }
 
         if (buyNowState && buyNowState.productId > 0 && buyNowState.quantity > 0) {
             container.innerHTML =
-                '<div class="border rounded-3 p-3 bg-light">' +
-                    '<div class="small text-secondary mb-2">Buy Now Summary</div>' +
-                    '<div class="fw-semibold mb-2">Product #' + buyNowState.productId + ' x ' + buyNowState.quantity + '</div>' +
-                    '<div class="small text-secondary">Return empty tank: ' + (buyNowState.returnEmpty ? 'Yes' : 'No') + '</div>' +
+                '<div class="border rounded-4 p-3 bg-white">' +
+                    '<div class="small text-secondary mb-2">Buy Now Item</div>' +
+                    '<div class="fw-semibold mb-1">Product #' + buyNowState.productId + '</div>' +
+                    '<div class="small text-secondary mb-1">Quantity: ' + buyNowState.quantity + '</div>' +
+                    '<div class="small text-secondary">Returning empty tank: ' + (buyNowState.returnEmpty ? 'Yes' : 'No') + '</div>' +
                 '</div>';
             return;
         }
 
-        var items = cart && Array.isArray(cart.items) ? cart.items : [];
+        var items = (cart && Array.isArray(cart.items) ? cart.items : []).filter(function (item) {
+            return selectedProductIds.indexOf(Number(item.product_id || 0)) !== -1;
+        });
+
         if (!items.length) {
-            container.innerHTML = '<div class="border rounded-3 p-3 bg-light">Cart is empty.</div>';
+            container.innerHTML =
+                '<div class="border rounded-4 p-4 bg-white text-center">' +
+                    '<h2 class="h5 mb-2">No items selected</h2>' +
+                    '<p class="text-secondary mb-3">Go back to cart and choose which items you want to check out.</p>' +
+                    '<a href="/frontend/pages/customer/cart.html" class="btn btn-outline-secondary btn-sm">Back to Cart</a>' +
+                '</div>';
+            return;
+        }
+
+        var total = items.reduce(function (sum, item) {
+            return sum + Number(item.subtotal || 0);
+        }, 0);
+
+        container.innerHTML =
+            '<div class="d-grid gap-3">' +
+                items.map(function (item) {
+                    return '' +
+                        '<div class="border rounded-4 p-3 bg-white">' +
+                            '<div class="d-flex justify-content-between gap-3">' +
+                                '<div>' +
+                                    '<div class="fw-semibold">' + global.UI.escapeHtml(item.product_name) + '</div>' +
+                                    '<div class="small text-secondary">' + global.UI.escapeHtml(item.size || 'Standard') + '</div>' +
+                                    '<div class="small text-secondary mt-2">Quantity: ' + Number(item.quantity || 0) + '</div>' +
+                                '</div>' +
+                                '<div class="text-end">' +
+                                    '<div class="small text-secondary">Subtotal</div>' +
+                                    '<div class="fw-semibold">' + global.UI.money(item.subtotal) + '</div>' +
+                                '</div>' +
+                            '</div>' +
+                        '</div>';
+                }).join('') +
+                '<div class="border-top pt-3 d-flex justify-content-between align-items-center">' +
+                    '<div>' +
+                        '<div class="small text-secondary">Total Amount</div>' +
+                        '<div class="small text-secondary">Only selected cart items are included.</div>' +
+                    '</div>' +
+                    '<div class="fs-5 fw-bold">' + global.UI.money(total) + '</div>' +
+                '</div>' +
+            '</div>';
+    }
+
+    function renderSelectedAddress(container, address) {
+        if (!container) {
+            return;
+        }
+
+        if (!address) {
+            container.innerHTML =
+                '<div>' +
+                    '<div class="fw-semibold">No delivery address selected</div>' +
+                    '<div class="small text-secondary">Choose a saved address before placing checkout.</div>' +
+                '</div>';
             return;
         }
 
         container.innerHTML =
-            '<div class="border rounded-3 p-3 bg-light">' +
-                '<div class="small text-secondary mb-2">Cart Summary</div>' +
-                '<ul class="mb-3">' +
-                    items.map(function (item) {
-                        return '<li>' + global.UI.escapeHtml(item.product_name) + ' x ' + Number(item.quantity || 0) + ' <span class="text-secondary">(' + global.UI.money(item.subtotal) + ')</span></li>';
-                    }).join('') +
-                '</ul>' +
-                '<div class="fw-semibold">Total: ' + global.UI.money(cart.total) + '</div>' +
+            '<div>' +
+                '<div class="fw-semibold d-flex align-items-center gap-2">' +
+                    '<span>' + global.UI.escapeHtml(address.label || 'Saved Address') + '</span>' +
+                    (Number(address.is_default) === 1 ? '<span class="badge text-bg-success">Default</span>' : '') +
+                '</div>' +
+                '<div class="text-secondary mt-1">' + global.UI.escapeHtml(address.house_street || '') + '</div>' +
+                '<div class="small text-secondary">' + global.UI.escapeHtml(address.city || '') + '</div>' +
             '</div>';
-    }
-
-    function renderAddressOptions(select, addresses) {
-        if (!select) {
-            return;
-        }
-
-        select.innerHTML = '<option value="">Select an address</option>';
-        (Array.isArray(addresses) ? addresses : []).forEach(function (address) {
-            var option = document.createElement('option');
-            option.value = address.id;
-            option.textContent = address.label + ' - ' + address.house_street + ', ' + address.city;
-            if (Number(address.is_default) === 1) {
-                option.selected = true;
-            }
-            select.appendChild(option);
-        });
     }
 
     function renderServiceAreaOptions(select, areas) {
@@ -110,7 +180,7 @@
 
         select.innerHTML = '<option value="">Select service area</option>';
         (Array.isArray(areas) ? areas : []).forEach(function (area) {
-            var option = document.createElement('option');
+            var option = global.document.createElement('option');
             option.value = area.id;
             option.textContent = area.barangay_name + ', ' + area.city;
             option.dataset.city = area.city;
@@ -118,7 +188,7 @@
         });
     }
 
-    function syncInlineCity(areaSelect, cityInput) {
+    function syncCity(areaSelect, cityInput) {
         if (!areaSelect || !cityInput) {
             return;
         }
@@ -127,214 +197,475 @@
         cityInput.value = selectedOption && selectedOption.dataset ? (selectedOption.dataset.city || '') : '';
     }
 
-    function selectAddress(select, addressId) {
-        if (select) {
-            select.value = String(addressId || '');
+    function fillAddressForm(formFields, address) {
+        formFields.id.value = address ? String(address.id || '') : '';
+        formFields.label.value = address ? (address.label || '') : '';
+        formFields.street.value = address ? (address.house_street || '') : '';
+        formFields.area.value = address ? String(address.barangay_id || '') : '';
+        syncCity(formFields.area, formFields.city);
+        if (!formFields.city.value) {
+            formFields.city.value = address ? (address.city || '') : '';
         }
+        formFields.isDefault.checked = !!(address && Number(address.is_default) === 1);
     }
 
-    function resetInlineAddressForm(form, areaSelect, cityInput) {
-        if (form) {
-            form.reset();
+    function renderAddressSelectionList(container, addresses, selectedAddressId) {
+        if (!container) {
+            return;
         }
 
-        if (areaSelect) {
-            areaSelect.value = '';
+        if (!addresses.length) {
+            container.innerHTML =
+                '<div class="border rounded-4 bg-light p-4 text-center">' +
+                    '<h2 class="h5 mb-2">No saved addresses</h2>' +
+                    '<p class="text-secondary mb-0">Add a delivery address to continue with checkout.</p>' +
+                '</div>';
+            return;
         }
 
-        if (cityInput) {
-            cityInput.value = '';
+        container.innerHTML = addresses.map(function (address) {
+            var isSelected = Number(address.id) === Number(selectedAddressId || 0);
+            return '' +
+                '<article class="border rounded-4 p-3' + (isSelected ? ' border-success bg-light' : '') + '" data-address-id="' + Number(address.id) + '">' +
+                    '<div class="d-flex flex-column flex-lg-row justify-content-between gap-3">' +
+                        '<div>' +
+                            '<div class="d-flex align-items-center gap-2 mb-2">' +
+                                '<h3 class="h6 mb-0">' + global.UI.escapeHtml(address.label || 'Saved Address') + '</h3>' +
+                                (Number(address.is_default) === 1 ? '<span class="badge text-bg-success">Default</span>' : '') +
+                                (isSelected ? '<span class="badge text-bg-dark">Selected</span>' : '') +
+                            '</div>' +
+                            '<div class="text-secondary">' + global.UI.escapeHtml(address.house_street || '') + '</div>' +
+                            '<div class="small text-secondary">' + global.UI.escapeHtml(address.city || '') + '</div>' +
+                        '</div>' +
+                        '<div class="d-flex flex-wrap gap-2 align-items-start">' +
+                            '<button type="button" class="btn btn-aj btn-sm" data-action="select">Use This Address</button>' +
+                            '<button type="button" class="btn btn-outline-secondary btn-sm" data-action="edit">Edit</button>' +
+                            '<button type="button" class="btn btn-outline-primary btn-sm" data-action="default"' + (Number(address.is_default) === 1 ? ' disabled' : '') + '>Set Default</button>' +
+                            '<button type="button" class="btn btn-outline-danger btn-sm" data-action="delete">Delete</button>' +
+                        '</div>' +
+                    '</div>' +
+                '</article>';
+        }).join('');
+    }
+
+    async function bootCheckoutPage() {
+        if (!await global.Auth.requireAuth(['customer'])) {
+            return;
         }
-    }
 
-    global.CustomerCheckoutUI = {
-        renderSummary: renderSummary,
-        renderAddressOptions: renderAddressOptions,
-        renderServiceAreaOptions: renderServiceAreaOptions,
-        syncInlineCity: syncInlineCity,
-        selectAddress: selectAddress,
-        resetInlineAddressForm: resetInlineAddressForm
-    };
-})(window);
+        var params = new URLSearchParams(global.location.search);
+        var pageMessage = document.getElementById('pageMessage');
+        var selectedAddressCard = document.getElementById('selectedAddressCard');
+        var editAddressBtn = document.getElementById('editAddressBtn');
+        var addressSelectionModal = document.getElementById('addressSelectionModal');
+        var clearSelectedAddressBtn = document.getElementById('clearSelectedAddressBtn');
+        var openAddAddressBtn = document.getElementById('openAddAddressBtn');
+        var addressEditModal = document.getElementById('addressEditModal');
+        var addressEditModalTitle = document.getElementById('addressEditModalTitle');
+        var addressEditModalSubtitle = document.getElementById('addressEditModalSubtitle');
+        var addressSelectionList = document.getElementById('addressSelectionList');
+        var addressModalMessage = document.getElementById('addressModalMessage');
+        var addressEditMessage = document.getElementById('addressEditMessage');
+        var addressEditForm = document.getElementById('addressEditForm');
+        var saveAddressEditBtn = document.getElementById('saveAddressEditBtn');
+        var summary = document.getElementById('checkoutSummary');
+        var timeSlotSelect = document.getElementById('timeSlotSelect');
+        var submitBtn = document.getElementById('submitBtn');
+        var pageRequestController = new AbortController();
+        var guard = global.UI.createAsyncGuard();
+        var buyNowState = {
+            productId: Number(params.get('product_id') || 0),
+            quantity: Number(params.get('quantity') || 0),
+            returnEmpty: params.get('return_empty') === 'true'
+        };
+        var state = {
+            status: 'init',
+            error: null,
+            addresses: [],
+            serviceAreas: [],
+            cart: { items: [], total: 0 },
+            selectedProductIds: [],
+            selectedAddressId: null,
+            didExplicitlyClearAddress: false,
+            reopenAddressSelectionOnEditClose: false,
+            addressEditMode: 'edit'
+        };
+        var editFields = {
+            id: document.getElementById('addressEditId'),
+            label: document.getElementById('addressEditLabel'),
+            street: document.getElementById('addressEditStreet'),
+            area: document.getElementById('addressEditBarangayId'),
+            city: document.getElementById('addressEditCity'),
+            isDefault: document.getElementById('addressEditDefault')
+        };
 
+        if (!selectedAddressCard || !editAddressBtn || !summary || !timeSlotSelect || !submitBtn || !addressSelectionModal || !addressEditModal) {
+            return;
+        }
 
-// --- checkout.page.js ---
-(async function () {
-    'use strict';
+        global.UI.bindLogout('logoutBtn');
+        global.CustomerShellUI.bindHeaderName();
 
-    if (!await Auth.requireAuth(['customer'])) {
-        return;
-    }
+        function requestOptions() {
+            return { signal: pageRequestController.signal };
+        }
 
-    var pageMessage = document.getElementById('pageMessage');
-    var summary = document.getElementById('checkoutSummary');
-    var submitBtn = document.getElementById('submitBtn');
-    var addressSelect = document.getElementById('addressSelect');
-    var timeSlotSelect = document.getElementById('timeSlotSelect');
-    var inlineAddressForm = document.getElementById('inlineAddressForm');
-    var saveInlineAddressBtn = document.getElementById('saveInlineAddressBtn');
-    var inlineAreaSelect = document.getElementById('inlineBarangayId');
-    var inlineCity = document.getElementById('inlineCity');
-    var params = new URLSearchParams(window.location.search);
-    var guard = UI.createAsyncGuard();
-    var pageRequestController = new AbortController();
-    var state = {
-        status: 'init',
-        error: null
-    };
-    var buyNowState = {
-        productId: Number(params.get('product_id') || 0),
-        quantity: Number(params.get('quantity') || 0),
-        returnEmpty: params.get('return_empty') === 'true'
-    };
+        function cleanupPage() {
+            guard.startRun();
+            pageRequestController.abort();
+        }
 
-    if (!summary || !submitBtn || !addressSelect || !timeSlotSelect) {
-        return;
-    }
+        function setMessage(type, text) {
+            global.UI.setAlert(pageMessage, type, text);
+        }
 
-    UI.bindLogout('logoutBtn');
-    CustomerShellUI.bindHeaderName();
+        function setAddressModalMessage(type, text) {
+            global.UI.setAlert(addressModalMessage, type, text);
+        }
 
-    function requestOptions() {
-        return { signal: pageRequestController.signal };
-    }
+        function setAddressEditMessage(type, text) {
+            global.UI.setAlert(addressEditMessage, type, text);
+        }
 
-    function cleanupPage() {
-        guard.startRun();
-        pageRequestController.abort();
-    }
+        function getSelectedAddress() {
+            if (state.selectedAddressId == null) {
+                return null;
+            }
 
-    function setMessage(type, text) {
-        UI.setAlert(pageMessage, type, text);
-    }
+            return state.addresses.find(function (address) {
+                return Number(address.id) === Number(state.selectedAddressId);
+            }) || null;
+        }
 
-    async function loadPage() {
-        var runId = guard.startRun();
-        state.status = 'loading';
-        state.error = null;
-        UI.setRequestState(pageMessage, 'loading', 'Loading checkout...');
-
-        try {
-            var results = await Promise.all([
-                CustomerCheckoutApi.listAddresses(requestOptions()),
-                CustomerCheckoutApi.listServiceAreas(requestOptions())
-            ]);
-
-            if (!guard.isRunActive(runId)) {
+        function resolveSelectedAddress() {
+            var selectedAddress = getSelectedAddress();
+            if (selectedAddress) {
+                renderSelectedAddress(selectedAddressCard, selectedAddress);
                 return;
             }
 
-            CustomerCheckoutUI.renderAddressOptions(addressSelect, results[0]);
-            CustomerCheckoutUI.renderServiceAreaOptions(inlineAreaSelect, results[1]);
-            CustomerCheckoutUI.syncInlineCity(inlineAreaSelect, inlineCity);
-
-            if (buyNowState.productId > 0 && buyNowState.quantity > 0) {
-                CustomerCheckoutUI.renderSummary(summary, null, buyNowState);
-                state.status = 'success';
-                UI.setRequestState(pageMessage, 'success');
+            if (state.didExplicitlyClearAddress) {
+                state.selectedAddressId = null;
+                renderSelectedAddress(selectedAddressCard, null);
                 return;
             }
 
-            var cart = await CustomerCheckoutApi.getCartSummary(requestOptions());
-            if (!guard.isRunActive(runId)) {
-                return;
-            }
-            CustomerCheckoutUI.renderSummary(summary, cart, buyNowState);
-            state.status = 'success';
-            UI.setRequestState(pageMessage, 'success');
-        } catch (error) {
-            if (!guard.isRunActive(runId)) {
-                return;
-            }
+            var defaultAddress = state.addresses.find(function (address) {
+                return Number(address.is_default) === 1;
+            }) || null;
 
-            if (API.isAbortError(error)) {
-                return;
-            }
-
-            state.status = 'error';
-            state.error = error;
-            UI.setRequestState(pageMessage, 'error', AppUI.getErrorMessage(error), loadPage);
+            state.selectedAddressId = defaultAddress ? Number(defaultAddress.id) : null;
+            renderSelectedAddress(selectedAddressCard, defaultAddress);
         }
-    }
 
-    submitBtn.addEventListener('click', async function () {
-        setMessage('', '');
-        UI.setButtonLoading(submitBtn, true, 'Submitting...');
+        function filterSelectedCartItems(cart) {
+            var allItems = cart && Array.isArray(cart.items) ? cart.items : [];
+            var selectedIds = readSelection();
 
-        try {
-            var addressId = Number(addressSelect.value || 0);
-            if (!addressId) {
-                throw new Error('Select an address first.');
+            if (!Array.isArray(selectedIds)) {
+                selectedIds = allItems.map(function (item) {
+                    return Number(item.product_id || 0);
+                }).filter(function (productId) {
+                    return productId > 0;
+                });
             }
 
-            var payload;
-            if (buyNowState.productId > 0 && buyNowState.quantity > 0) {
-                payload = await CustomerCheckoutApi.buyNow({
-                    product_id: buyNowState.productId,
-                    quantity: buyNowState.quantity,
-                    return_empty: buyNowState.returnEmpty,
-                    address_id: addressId,
-                    time_slot: timeSlotSelect.value,
-                    payment_method: 'COD'
-                }, requestOptions());
-            } else {
-                payload = await CustomerCheckoutApi.checkout({
-                    address_id: addressId,
-                    time_slot: timeSlotSelect.value
-                }, requestOptions());
-            }
+            state.selectedProductIds = selectedIds.filter(function (productId) {
+                return allItems.some(function (item) {
+                    return Number(item.product_id || 0) === productId;
+                });
+            });
 
-            setMessage('success', 'Order created successfully as order #' + payload.order_id + '.');
-            await loadPage();
-        } catch (error) {
-            if (API.isAbortError(error)) {
-                return;
-            }
-            setMessage('danger', AppUI.getErrorMessage(error));
-        } finally {
-            UI.setButtonLoading(submitBtn, false);
+            return {
+                items: allItems,
+                total: cart && typeof cart.total !== 'undefined' ? cart.total : 0
+            };
         }
-    });
 
-    if (inlineAreaSelect) {
-        inlineAreaSelect.addEventListener('change', function () {
-            CustomerCheckoutUI.syncInlineCity(inlineAreaSelect, inlineCity);
-        });
-    }
+        function renderCheckout() {
+            resolveSelectedAddress();
+            renderSummary(summary, state.cart, state.selectedProductIds, buyNowState);
+            submitBtn.disabled = (!buyNowState.productId && state.selectedProductIds.length === 0) || !getSelectedAddress();
+        }
 
-    if (inlineAddressForm) {
-        inlineAddressForm.addEventListener('submit', async function (event) {
-            event.preventDefault();
-            setMessage('', '');
-            UI.setButtonLoading(saveInlineAddressBtn, true, 'Saving...');
+        function renderAddressSelection() {
+            renderAddressSelectionList(addressSelectionList, state.addresses, state.selectedAddressId);
+        }
+
+        async function refreshAddresses() {
+            state.addresses = await listAddresses(requestOptions());
+
+            if (state.selectedAddressId != null && !getSelectedAddress()) {
+                state.selectedAddressId = null;
+            }
+
+            renderCheckout();
+            renderAddressSelection();
+        }
+
+        function openAddressSelectionModal() {
+            setAddressModalMessage('', '');
+            renderAddressSelection();
+            global.CoreModal.show(addressSelectionModal);
+        }
+
+        function openAddressEditModal(mode, address) {
+            state.addressEditMode = mode;
+            state.reopenAddressSelectionOnEditClose = true;
+            addressEditModalTitle.textContent = mode === 'add' ? 'Add New Delivery Address' : 'Edit Saved Address';
+            addressEditModalSubtitle.textContent = mode === 'add'
+                ? 'Create a new saved address, then return to the address list.'
+                : 'Update the saved address, then return to the address list.';
+            fillAddressForm(editFields, mode === 'edit' ? address : null);
+            setAddressEditMessage('', '');
+            global.CoreModal.hide(addressSelectionModal);
+            global.setTimeout(function () {
+                global.CoreModal.show(addressEditModal);
+            }, 150);
+        }
+
+        function closeAddressEditModal() {
+            global.CoreModal.hide(addressEditModal);
+        }
+
+        async function loadPage() {
+            var runId = guard.startRun();
+            state.status = 'loading';
+            state.error = null;
+            global.UI.setRequestState(pageMessage, 'loading', 'Loading checkout...');
 
             try {
-                var formData = new FormData(inlineAddressForm);
-                var address = await CustomerCheckoutApi.createAddress({
-                    label: formData.get('label'),
-                    house_street: formData.get('house_street'),
-                    barangay_id: Number(formData.get('barangay_id') || 0),
-                    city: inlineCity.value,
-                    is_default: formData.get('is_default') === 'on'
-                }, requestOptions());
+                var results = await Promise.all([
+                    listAddresses(requestOptions()),
+                    listServiceAreas(requestOptions()),
+                    buyNowState.productId > 0 && buyNowState.quantity > 0
+                        ? Promise.resolve({ items: [], total: 0 })
+                        : getCartSummary(requestOptions())
+                ]);
 
-                var addresses = await CustomerCheckoutApi.listAddresses(requestOptions());
-                CustomerCheckoutUI.renderAddressOptions(addressSelect, addresses);
-                CustomerCheckoutUI.selectAddress(addressSelect, address.id || '');
-                CustomerCheckoutUI.resetInlineAddressForm(inlineAddressForm, inlineAreaSelect, inlineCity);
-                setMessage('success', 'Address created successfully.');
-            } catch (error) {
-                if (API.isAbortError(error)) {
+                if (!guard.isRunActive(runId)) {
                     return;
                 }
-                setMessage('danger', AppUI.getErrorMessage(error));
+
+                state.addresses = results[0];
+                state.serviceAreas = results[1];
+                state.cart = filterSelectedCartItems(results[2]);
+                renderServiceAreaOptions(editFields.area, state.serviceAreas);
+                syncCity(editFields.area, editFields.city);
+                renderCheckout();
+                state.status = 'success';
+                global.UI.setRequestState(pageMessage, 'success');
+            } catch (error) {
+                if (!guard.isRunActive(runId) || global.API.isAbortError(error)) {
+                    return;
+                }
+
+                state.status = 'error';
+                state.error = error;
+                global.UI.setRequestState(pageMessage, 'error', global.AppUI.getErrorMessage(error), loadPage);
+            }
+        }
+
+        submitBtn.addEventListener('click', async function () {
+            setMessage('', '');
+            global.UI.setButtonLoading(submitBtn, true, 'Placing...');
+
+            try {
+                var selectedAddress = getSelectedAddress();
+                if (!selectedAddress) {
+                    throw new Error('Choose a delivery address before placing checkout.');
+                }
+
+                var payload;
+                if (buyNowState.productId > 0 && buyNowState.quantity > 0) {
+                    payload = await buyNow({
+                        product_id: buyNowState.productId,
+                        quantity: buyNowState.quantity,
+                        return_empty: buyNowState.returnEmpty,
+                        address_id: Number(selectedAddress.id),
+                        time_slot: timeSlotSelect.value,
+                        payment_method: 'COD'
+                    }, requestOptions());
+                } else {
+                    if (!state.selectedProductIds.length) {
+                        throw new Error('Select at least one cart item before checking out.');
+                    }
+
+                    payload = await checkout({
+                        address_id: Number(selectedAddress.id),
+                        time_slot: timeSlotSelect.value,
+                        selected_product_ids: state.selectedProductIds.slice()
+                    }, requestOptions());
+                    clearSelection();
+                }
+
+                setMessage('success', 'Order created successfully as order #' + payload.order_id + '.');
+                await loadPage();
+            } catch (error) {
+                if (global.API.isAbortError(error)) {
+                    return;
+                }
+
+                setMessage('danger', global.AppUI.getErrorMessage(error));
             } finally {
-                UI.setButtonLoading(saveInlineAddressBtn, false);
+                global.UI.setButtonLoading(submitBtn, false);
             }
         });
+
+        editAddressBtn.addEventListener('click', openAddressSelectionModal);
+
+        clearSelectedAddressBtn.addEventListener('click', function () {
+            state.selectedAddressId = null;
+            state.didExplicitlyClearAddress = true;
+            renderCheckout();
+            renderAddressSelection();
+            setAddressModalMessage('success', 'Delivery address cleared. Choose a saved address to continue.');
+        });
+
+        openAddAddressBtn.addEventListener('click', function () {
+            openAddressEditModal('add', null);
+        });
+
+        addressSelectionList.addEventListener('click', async function (event) {
+            var button = event.target.closest('button[data-action]');
+            if (!button) {
+                return;
+            }
+
+            var card = button.closest('[data-address-id]');
+            var addressId = Number(card && card.getAttribute('data-address-id') || 0);
+            var action = button.getAttribute('data-action');
+            var address = state.addresses.find(function (item) {
+                return Number(item.id) === addressId;
+            }) || null;
+
+            if (!address) {
+                return;
+            }
+
+            if (action === 'select') {
+                state.selectedAddressId = addressId;
+                state.didExplicitlyClearAddress = false;
+                renderCheckout();
+                global.CoreModal.hide(addressSelectionModal);
+                return;
+            }
+
+            if (action === 'edit') {
+                openAddressEditModal('edit', address);
+                return;
+            }
+
+            if (action === 'delete' && !global.confirm('Delete this saved address?')) {
+                return;
+            }
+
+            try {
+                global.UI.setButtonLoading(button, true, 'Working...');
+                setAddressModalMessage('', '');
+
+                if (action === 'default') {
+                    await setDefaultAddress(addressId, requestOptions());
+                    await refreshAddresses();
+                    setAddressModalMessage('success', 'Default address updated successfully.');
+                    return;
+                }
+
+                await deleteAddress(addressId, requestOptions());
+                if (Number(state.selectedAddressId) === addressId) {
+                    state.selectedAddressId = null;
+                }
+                await refreshAddresses();
+                setAddressModalMessage('success', 'Address deleted successfully.');
+            } catch (error) {
+                if (global.API.isAbortError(error)) {
+                    return;
+                }
+
+                setAddressModalMessage('danger', global.AppUI.getErrorMessage(error));
+            } finally {
+                global.UI.setButtonLoading(button, false);
+            }
+        });
+
+        editFields.area.addEventListener('change', function () {
+            syncCity(editFields.area, editFields.city);
+        });
+
+        addressEditModal.addEventListener('click', function (event) {
+            var actionButton = event.target.closest('[data-action]');
+            if (!actionButton) {
+                return;
+            }
+
+            var action = actionButton.getAttribute('data-action');
+            if (action === 'back-to-address-list' || action === 'cancel-address-edit') {
+                closeAddressEditModal();
+            }
+        });
+
+        addressEditModal.addEventListener('hidden.bs.modal', function () {
+            if (!state.reopenAddressSelectionOnEditClose) {
+                return;
+            }
+
+            state.reopenAddressSelectionOnEditClose = false;
+            global.setTimeout(function () {
+                openAddressSelectionModal();
+            }, 150);
+        });
+
+        addressEditForm.addEventListener('submit', async function (event) {
+            event.preventDefault();
+            setAddressEditMessage('', '');
+            global.UI.setButtonLoading(saveAddressEditBtn, true, 'Saving...');
+
+            try {
+                var payload = {
+                    label: editFields.label.value,
+                    house_street: editFields.street.value,
+                    barangay_id: Number(editFields.area.value || 0),
+                    city: editFields.city.value,
+                    is_default: editFields.isDefault.checked
+                };
+                var savedAddress;
+
+                if (state.addressEditMode === 'add') {
+                    savedAddress = await createAddress(payload, requestOptions());
+                } else {
+                    var addressId = Number(editFields.id.value || 0);
+                    if (addressId <= 0) {
+                        throw new Error('Invalid address.');
+                    }
+
+                    savedAddress = await updateAddress(addressId, payload, requestOptions());
+                }
+
+                await refreshAddresses();
+                if (state.addressEditMode === 'add') {
+                    setAddressModalMessage('success', 'New address added. Choose it from the list to use it for checkout.');
+                }
+                if (savedAddress && Number(savedAddress.id || 0) > 0 && Number(savedAddress.is_default) === 1) {
+                    state.selectedAddressId = Number(savedAddress.id);
+                    state.didExplicitlyClearAddress = false;
+                    renderCheckout();
+                }
+                closeAddressEditModal();
+            } catch (error) {
+                if (global.API.isAbortError(error)) {
+                    return;
+                }
+
+                setAddressEditMessage('danger', global.AppUI.getErrorMessage(error));
+            } finally {
+                global.UI.setButtonLoading(saveAddressEditBtn, false);
+            }
+        });
+
+        loadPage();
+        global.addEventListener('beforeunload', cleanupPage);
+        global.addEventListener('pagehide', cleanupPage);
     }
 
-    loadPage();
-    globalThis.addEventListener('beforeunload', cleanupPage);
-    globalThis.addEventListener('pagehide', cleanupPage);
-})();
+    bootCheckoutPage();
+})(window);

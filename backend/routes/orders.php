@@ -129,6 +129,22 @@ switch ($method) {
 
                 $addressId = sanitize_int_input($payload['address_id']);
                 $timeSlot = sanitize_string($payload['time_slot']);
+                $selectedProductIds = [];
+
+                if (array_key_exists('selected_product_ids', $payload)) {
+                    if (!is_array($payload['selected_product_ids'])) {
+                        error_response('selected_product_ids must be an array.', 422);
+                    }
+
+                    foreach ($payload['selected_product_ids'] as $productIdValue) {
+                        $productId = sanitize_int_input($productIdValue);
+                        if ($productId <= 0) {
+                            error_response('selected_product_ids must contain positive integers only.', 422);
+                        }
+
+                        $selectedProductIds[] = $productId;
+                    }
+                }
 
                 if ($addressId <= 0) {
                     error_response('Invalid address id.', 422);
@@ -136,7 +152,7 @@ switch ($method) {
 
                 validate_allowed_value('time_slot', $timeSlot, ['Morning', 'Afternoon', 'Evening']);
 
-                $result = $orderService->createOrderFromCart($customerId, $addressId, $timeSlot);
+                $result = $orderService->createOrderFromCart($customerId, $addressId, $timeSlot, $selectedProductIds);
                 success_response($result, 'Order created successfully from cart.', 201);
             }
 

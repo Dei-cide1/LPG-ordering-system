@@ -5,18 +5,21 @@ declare(strict_types=1);
 require_once __DIR__ . '/../config/database.php';
 require_once __DIR__ . '/../models/Address.php';
 require_once __DIR__ . '/../models/ServiceArea.php';
+require_once __DIR__ . '/../models/User.php';
 
 class AddressService
 {
     private PDO $db;
     private Address $addressModel;
     private ServiceArea $serviceAreaModel;
+    private User $userModel;
 
     public function __construct()
     {
         $this->db = Database::getConnection();
         $this->addressModel = new Address();
         $this->serviceAreaModel = new ServiceArea();
+        $this->userModel = new User();
     }
 
     public function listByCustomer(int $customerId): array
@@ -43,6 +46,8 @@ class AddressService
             'house_street' => $data['house_street'],
             'barangay_id' => (int) $data['barangay_id'],
             'city' => $data['city'],
+            'recipient_name' => $this->resolveRecipientName($customerId),
+            'contact_number' => $this->resolveRecipientPhone($customerId),
             'is_default' => $shouldSetDefault ? 1 : 0,
         ]);
 
@@ -77,6 +82,8 @@ class AddressService
             'house_street' => $data['house_street'],
             'barangay_id' => (int) $data['barangay_id'],
             'city' => $data['city'],
+            'recipient_name' => $this->resolveRecipientName($customerId),
+            'contact_number' => $this->resolveRecipientPhone($customerId),
         ]);
 
         if (!$updated) {
@@ -215,5 +222,26 @@ class AddressService
 
             throw $e;
         }
+    }
+
+    private function resolveRecipientName(int $customerId): string
+    {
+        $user = $this->userModel->findById($customerId);
+        if ($user === null) {
+            throw new RuntimeException('Customer not found.');
+        }
+
+        return (string) ($user['name'] ?? '');
+    }
+
+    private function resolveRecipientPhone(int $customerId): ?string
+    {
+        $user = $this->userModel->findById($customerId);
+        if ($user === null) {
+            throw new RuntimeException('Customer not found.');
+        }
+
+        $phone = trim((string) ($user['contact_number'] ?? ''));
+        return $phone !== '' ? $phone : null;
     }
 }
