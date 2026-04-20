@@ -135,6 +135,27 @@
                 </div>
             </div>
         </div>
+
+        <div class="modal fade" id="checkoutSuccessModal" tabindex="-1" aria-hidden="true" data-bs-backdrop="static" data-bs-keyboard="false">
+            <div class="modal-dialog modal-dialog-centered">
+                <div class="modal-content border-0 shadow-lg">
+                    <div class="modal-header border-0 pb-0">
+                        <div>
+                            <div class="small text-success fw-semibold mb-2">Order Confirmed</div>
+                            <h2 class="modal-title fs-4 mb-1">Order placed successfully</h2>
+                            <div class="small text-secondary">Your order has been received and is now being prepared.</div>
+                        </div>
+                    </div>
+                    <div class="modal-body pt-3">
+                        <div id="checkoutSuccessOrderText" class="fw-semibold mb-2"></div>
+                        <p class="text-secondary mb-0">You can return to the products page whenever you're ready to continue shopping.</p>
+                    </div>
+                    <div class="modal-footer border-0 pt-0">
+                        <button id="returnToProductsBtn" type="button" class="btn btn-aj w-100">Return to Products</button>
+                    </div>
+                </div>
+            </div>
+        </div>
     </template>
 
     <script src="/frontend/assets/js/core/config/config.js"></script>

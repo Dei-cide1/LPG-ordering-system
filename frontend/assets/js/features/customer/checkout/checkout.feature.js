@@ -271,6 +271,9 @@
         var summary = document.getElementById('checkoutSummary');
         var timeSlotSelect = document.getElementById('timeSlotSelect');
         var submitBtn = document.getElementById('submitBtn');
+        var checkoutSuccessModal = document.getElementById('checkoutSuccessModal');
+        var checkoutSuccessOrderText = document.getElementById('checkoutSuccessOrderText');
+        var returnToProductsBtn = document.getElementById('returnToProductsBtn');
         var pageRequestController = new AbortController();
         var guard = global.UI.createAsyncGuard();
         var buyNowState = {
@@ -288,7 +291,9 @@
             selectedAddressId: null,
             didExplicitlyClearAddress: false,
             reopenAddressSelectionOnEditClose: false,
-            addressEditMode: 'edit'
+            addressEditMode: 'edit',
+            completedOrderId: null,
+            successModalVisible: false
         };
         var editFields = {
             id: document.getElementById('addressEditId'),
@@ -299,7 +304,7 @@
             isDefault: document.getElementById('addressEditDefault')
         };
 
-        if (!selectedAddressCard || !editAddressBtn || !summary || !timeSlotSelect || !submitBtn || !addressSelectionModal || !addressEditModal) {
+        if (!selectedAddressCard || !editAddressBtn || !summary || !timeSlotSelect || !submitBtn || !addressSelectionModal || !addressEditModal || !checkoutSuccessModal || !checkoutSuccessOrderText || !returnToProductsBtn) {
             return;
         }
 
@@ -385,7 +390,27 @@
         function renderCheckout() {
             resolveSelectedAddress();
             renderSummary(summary, state.cart, state.selectedProductIds, buyNowState);
-            submitBtn.disabled = (!buyNowState.productId && state.selectedProductIds.length === 0) || !getSelectedAddress();
+            submitBtn.disabled = state.completedOrderId !== null
+                || state.successModalVisible
+                || ((!buyNowState.productId && state.selectedProductIds.length === 0) || !getSelectedAddress());
+        }
+
+        function showSuccessModal(orderId) {
+            state.completedOrderId = Number(orderId || 0) > 0 ? Number(orderId) : null;
+            state.successModalVisible = true;
+            state.selectedProductIds = [];
+            state.cart = { items: [], total: 0 };
+            clearSelection();
+            renderCheckout();
+            setMessage('', '');
+
+            checkoutSuccessOrderText.textContent = state.completedOrderId !== null
+                ? 'Order #' + state.completedOrderId + ' is confirmed.'
+                : 'Your order is confirmed.';
+
+            global.CoreModal.hide(addressSelectionModal);
+            global.CoreModal.hide(addressEditModal);
+            global.CoreModal.show(checkoutSuccessModal);
         }
 
         function renderAddressSelection() {
@@ -496,11 +521,9 @@
                         time_slot: timeSlotSelect.value,
                         selected_product_ids: state.selectedProductIds.slice()
                     }, requestOptions());
-                    clearSelection();
                 }
 
-                setMessage('success', 'Order created successfully as order #' + payload.order_id + '.');
-                await loadPage();
+                showSuccessModal(payload.order_id);
             } catch (error) {
                 if (global.API.isAbortError(error)) {
                     return;
@@ -613,6 +636,20 @@
             global.setTimeout(function () {
                 openAddressSelectionModal();
             }, 150);
+        });
+
+        checkoutSuccessModal.addEventListener('shown.bs.modal', function () {
+            state.successModalVisible = true;
+            renderCheckout();
+        });
+
+        checkoutSuccessModal.addEventListener('hidden.bs.modal', function () {
+            state.successModalVisible = false;
+            renderCheckout();
+        });
+
+        returnToProductsBtn.addEventListener('click', function () {
+            global.location.href = '/frontend/pages/customer/products.html';
         });
 
         addressEditForm.addEventListener('submit', async function (event) {
