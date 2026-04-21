@@ -17,17 +17,6 @@
         return value == null ? '' : String(value).trim().replace(/^Bearer\s+/i, '');
     }
 
-    function isValidTokenShape(token) {
-        if (!token) {
-            return false;
-        }
-
-        var parts = String(token).split('.');
-        return parts.length === 3 && parts.every(function (part) {
-            return String(part || '').trim() !== '';
-        });
-    }
-
     function getConfigPath(key) {
         if (global.AUTH_CONFIG && global.AUTH_CONFIG.paths && global.AUTH_CONFIG.paths[key]) {
             return global.AUTH_CONFIG.paths[key];
@@ -48,7 +37,7 @@
     function saveSession(token, user) {
         var normalizedToken = normalizeToken(token);
 
-        if (!normalizedToken || !isValidTokenShape(normalizedToken)) {
+        if (!normalizedToken) {
             throw new Error('Missing authentication token.');
         }
 
@@ -91,35 +80,6 @@
         return user || null;
     }
 
-    function parseJwtPayload(token) {
-        if (!token || typeof token !== 'string') {
-            return null;
-        }
-
-        var parts = token.split('.');
-        if (parts.length !== 3) {
-            return null;
-        }
-
-        try {
-            var payload = parts[1].replace(/-/g, '+').replace(/_/g, '/');
-            var padded = payload + '='.repeat((4 - (payload.length % 4)) % 4);
-            return JSON.parse(atob(padded));
-        } catch (error) {
-            return null;
-        }
-    }
-
-    function isTokenExpired(token) {
-        var payload = parseJwtPayload(token);
-        if (!payload || !payload.exp) {
-            return false;
-        }
-
-        var now = Math.floor(Date.now() / 1000);
-        return now >= Number(payload.exp);
-    }
-
     async function login(email, password) {
         if (!global.API || typeof global.API.post !== 'function') {
             throw new Error('API module is required before auth module.');
@@ -129,8 +89,7 @@
             email: String(email || '').trim(),
             password: String(password || '')
         }, {
-            skipAuth: true,
-            requestType: 'auth'
+            skipAuth: true
         });
 
         var payload = global.UI && typeof global.UI.payloadOf === 'function'
@@ -160,8 +119,7 @@
                 : '',
             role: payload && payload.role ? String(payload.role).trim() : 'customer'
         }, {
-            skipAuth: true,
-            requestType: 'auth'
+            skipAuth: true
         });
 
         var result = global.UI && typeof global.UI.payloadOf === 'function'
@@ -209,7 +167,7 @@
         try {
             var token = global.localStorage.getItem(TOKEN_STORAGE_KEY);
             token = normalizeToken(token);
-            return isValidTokenShape(token) ? token : null;
+            return token || null;
         } catch (error) {
             return null;
         }
@@ -218,7 +176,7 @@
     function setToken(token) {
         var normalizedToken = normalizeToken(token);
 
-        if (!normalizedToken || !isValidTokenShape(normalizedToken)) {
+        if (!normalizedToken) {
             return getToken();
         }
 
@@ -237,22 +195,12 @@
             return user;
         }
 
-        var token = getToken();
-        var jwtPayload = parseJwtPayload(token);
-
-        if (!jwtPayload || !jwtPayload.role) {
-            return null;
-        }
-
-        return {
-            id: jwtPayload.sub ? Number(jwtPayload.sub) : null,
-            role: jwtPayload.role
-        };
+        return null;
     }
 
     function requireAuth(allowedRoles) {
         var token = getToken();
-        if (!token || isTokenExpired(token)) {
+        if (!token) {
             clearSession();
             global.location.href = getConfigPath('login');
             return null;
@@ -261,9 +209,10 @@
         var user = getUser();
 
         if (!user || !user.role) {
-            clearSession();
-            global.location.href = getConfigPath('login');
-            return null;
+            return {
+                id: null,
+                role: null
+            };
         }
 
         if (Array.isArray(allowedRoles) && allowedRoles.length > 0 && allowedRoles.indexOf(user.role) === -1) {

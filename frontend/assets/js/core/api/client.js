@@ -2,11 +2,7 @@
     'use strict';
 
     var TOKEN_STORAGE_KEY = 'jwt_token';
-    var AUTH_ERROR_MESSAGES = {
-        EXPIRED: 'Session expired. Please sign in again.',
-        INVALID: 'Authentication failed. Please sign in again.',
-        UNAUTHORIZED: 'You are not authorized.'
-    };
+
     function joinUrl(base, path) {
         var cleanBase = String(base || '').replace(/\/+$/, '');
         var cleanPath = String(path || '').replace(/^\/+/, '');
@@ -40,7 +36,7 @@
         try {
             var token = global.localStorage.getItem(TOKEN_STORAGE_KEY);
             token = normalizeToken(token);
-            return isValidTokenShape(token) ? token : null;
+            return token || null;
         } catch (error) {
             return null;
         }
@@ -50,20 +46,9 @@
         return value == null ? '' : String(value).trim().replace(/^Bearer\s+/i, '');
     }
 
-    function isValidTokenShape(token) {
-        if (!token) {
-            return false;
-        }
-
-        var parts = String(token).split('.');
-        return parts.length === 3 && parts.every(function (part) {
-            return String(part || '').trim() !== '';
-        });
-    }
-
     function setToken(token) {
         var normalizedToken = normalizeToken(token);
-        if (!isValidTokenShape(normalizedToken)) {
+        if (!normalizedToken) {
             return getToken();
         }
 
@@ -114,31 +99,10 @@
         return err;
     }
 
-    function buildAuthError(type, status, payload, errors) {
-        var authType = AUTH_ERROR_MESSAGES[type] ? type : 'INVALID';
-        var err = buildError(AUTH_ERROR_MESSAGES[authType], status, payload, errors);
-        err.authType = authType;
-        return err;
-    }
-
     function isPublicAuthRequest(path, config) {
         var normalizedPath = String(path || '').replace(/^\/+/, '');
         var isKnownPublicPath = normalizedPath === 'auth/login' || normalizedPath === 'auth/register';
         return !!(config && config.skipAuth && isKnownPublicPath) || isKnownPublicPath;
-    }
-
-    function validateAuthorizationHeader(value) {
-        if (!value) {
-            return null;
-        }
-
-        var raw = String(value).trim();
-        if (!/^Bearer\s+\S+$/i.test(raw)) {
-            return null;
-        }
-
-        var token = normalizeToken(raw);
-        return isValidTokenShape(token) ? token : null;
     }
 
     async function request(path, options) {
@@ -156,24 +120,17 @@
 
         var publicRequest = isPublicAuthRequest(path, config);
         var protectedRequest = !publicRequest;
-        var token = null;
-        var hadTokenAtSend = false;
 
         if (headers.Authorization) {
-            token = validateAuthorizationHeader(headers.Authorization);
-            if (!token) {
-                throw buildError('Malformed authorization header.', 0, null, null);
-            }
-            headers.Authorization = 'Bearer ' + token;
+            headers.Authorization = 'Bearer ' + normalizeToken(headers.Authorization);
         }
 
         if (protectedRequest && !headers.Authorization) {
-            token = getToken();
+            var token = getToken();
             if (token) {
                 headers.Authorization = 'Bearer ' + token;
             }
         }
-        hadTokenAtSend = !!token;
 
         var body = config.body;
         var isJsonPayload = body != null && !(body instanceof FormData);
@@ -218,9 +175,7 @@
             var httpError;
 
             if (response.status === 401) {
-                httpError = buildAuthError(hadTokenAtSend ? 'EXPIRED' : 'INVALID', response.status, data, httpErrors);
-            } else if (response.status === 403) {
-                httpError = buildAuthError('UNAUTHORIZED', response.status, data, httpErrors);
+                httpError = buildError('Session expired. Please sign in again.', response.status, data, httpErrors);
             } else {
                 var errorMessage =
                     (data && (data.message || data.error)) ||
@@ -238,9 +193,9 @@
 
             if (response.status === 401 && protectedRequest) {
                 emitAuthError({
-                    type: hadTokenAtSend ? 'EXPIRED' : 'INVALID',
                     path: path,
-                    method: method
+                    method: method,
+                    status: response.status
                 });
             }
 

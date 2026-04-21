@@ -40,11 +40,6 @@
     }
 
     function handleAuthError(event) {
-        var detail = event && event.detail ? event.detail : null;
-        if (!detail || !detail.type) {
-            return;
-        }
-
         if (!global.AuthModal || typeof global.AuthModal.open !== 'function') {
             return;
         }
@@ -53,7 +48,7 @@
             return;
         }
 
-        global.AuthModal.open(detail.type);
+        global.AuthModal.open();
     }
 
     function handleStorageEvent(event) {

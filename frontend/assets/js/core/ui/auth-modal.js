@@ -73,7 +73,7 @@
         return modalInstance;
     }
 
-    function setCopy(type) {
+    function setCopy() {
         var element = ensureModal();
         var title = element.querySelector('[data-auth-modal-line="title"]');
         var body = element.querySelector('[data-auth-modal-line="body"]');
@@ -82,23 +82,11 @@
             return;
         }
 
-        if (type === 'INVALID') {
-            title.textContent = 'Authentication failed.';
-            body.textContent = 'Please log in again to continue.';
-            return;
-        }
-
-        if (type === 'UNAUTHORIZED') {
-            title.textContent = 'You are not authorized.';
-            body.textContent = 'Please log in again to continue.';
-            return;
-        }
-
         title.textContent = 'Your session has expired.';
         body.textContent = 'Please log in again to continue.';
     }
 
-    function open(type) {
+    function open() {
         if (active) {
             return;
         }
@@ -108,7 +96,7 @@
             return;
         }
 
-        setCopy(type || 'EXPIRED');
+        setCopy();
         active = true;
         modal.show();
     }
