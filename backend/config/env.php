@@ -3,7 +3,7 @@
 declare(strict_types=1);
 
 if (!function_exists('load_env_file')) {
-    function load_env_file(?string $path = null): void
+    function load_env_file(?string $path = null, bool $overwrite = false): void
     {
         $envPath = $path ?: dirname(__DIR__) . '/.env';
 
@@ -43,7 +43,7 @@ if (!function_exists('load_env_file')) {
             }
 
             $existingValue = getenv($key);
-            if ($existingValue === false || trim((string) $existingValue) === '') {
+            if ($overwrite || $existingValue === false || trim((string) $existingValue) === '') {
                 putenv($key . '=' . $value);
                 $_ENV[$key] = $value;
                 $_SERVER[$key] = $value;
@@ -52,4 +52,24 @@ if (!function_exists('load_env_file')) {
     }
 }
 
-load_env_file();
+if (!function_exists('env_value')) {
+    function env_value(string $key, string $default = ''): string
+    {
+        $value = getenv($key);
+        if ($value !== false && trim((string) $value) !== '') {
+            return (string) $value;
+        }
+
+        if (array_key_exists($key, $_ENV) && trim((string) $_ENV[$key]) !== '') {
+            return (string) $_ENV[$key];
+        }
+
+        if (array_key_exists($key, $_SERVER) && trim((string) $_SERVER[$key]) !== '') {
+            return (string) $_SERVER[$key];
+        }
+
+        return $default;
+    }
+}
+
+load_env_file(null, true);

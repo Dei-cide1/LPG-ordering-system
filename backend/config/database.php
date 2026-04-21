@@ -32,11 +32,17 @@ class Database
             return self::$connection;
         }
 
-        $host = getenv('DB_HOST') ?: 'localhost';
-        $port = getenv('DB_PORT') ?: '3306';
-        $name = getenv('DB_NAME') ?: 'aj_trading';
-        $user = getenv('DB_USER') ?: '';
-        $pass = getenv('DB_PASS') ?: '';
+        load_env_file(null, true);
+
+        $host = env_value('DB_HOST', 'localhost');
+        $port = env_value('DB_PORT', '3306');
+        $name = env_value('DB_NAME', 'aj_trading');
+        $user = env_value('DB_USER', 'root');
+        $pass = env_value('DB_PASS', '');
+
+        if (trim($user) === '') {
+            throw new RuntimeException('Database user is not configured.');
+        }
 
         $dsn = sprintf('mysql:host=%s;port=%s;dbname=%s;charset=utf8mb4', $host, $port, $name);
 

@@ -10,16 +10,16 @@ class TokenService
     {
         $issuedAt = time();
         $payload = array_merge($claims, [
-            'iss' => JWT_ISSUER,
+            'iss' => self::issuer(),
             'iat' => $issuedAt,
-            'exp' => $issuedAt + JWT_TTL_SECONDS,
+            'exp' => $issuedAt + self::ttlSeconds(),
         ]);
 
         $header = ['alg' => 'HS256', 'typ' => 'JWT'];
 
         $encodedHeader = self::base64UrlEncode(json_encode($header, JSON_UNESCAPED_SLASHES));
         $encodedPayload = self::base64UrlEncode(json_encode($payload, JSON_UNESCAPED_SLASHES));
-        $signature = hash_hmac('sha256', $encodedHeader . '.' . $encodedPayload, JWT_SECRET, true);
+        $signature = hash_hmac('sha256', $encodedHeader . '.' . $encodedPayload, self::secret(), true);
 
         return $encodedHeader . '.' . $encodedPayload . '.' . self::base64UrlEncode($signature);
     }
@@ -39,7 +39,7 @@ class TokenService
             return null;
         }
 
-        $expected = hash_hmac('sha256', $encodedHeader . '.' . $encodedPayload, JWT_SECRET, true);
+        $expected = hash_hmac('sha256', $encodedHeader . '.' . $encodedPayload, self::secret(), true);
 
         if (!hash_equals($expected, $signature)) {
             return null;
@@ -78,5 +78,23 @@ class TokenService
         }
 
         return base64_decode(strtr($data, '-_', '+/'), true);
+    }
+
+    private static function secret(): string
+    {
+        load_env_file(null, true);
+        return env_value('JWT_SECRET', defined('JWT_SECRET') ? (string) JWT_SECRET : 'replace-this-secret-in-production');
+    }
+
+    private static function issuer(): string
+    {
+        load_env_file(null, true);
+        return env_value('JWT_ISSUER', defined('JWT_ISSUER') ? (string) JWT_ISSUER : 'aj-trading-system');
+    }
+
+    private static function ttlSeconds(): int
+    {
+        load_env_file(null, true);
+        return (int) env_value('JWT_TTL_SECONDS', defined('JWT_TTL_SECONDS') ? (string) JWT_TTL_SECONDS : '86400');
     }
 }
