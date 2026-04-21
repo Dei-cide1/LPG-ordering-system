@@ -31,6 +31,20 @@ if ($page !== null || $perPage !== null) {
     $offset = ($page - 1) * $perPage;
 }
 
+if (!function_exists('reject_unsupported_order_fields')) {
+    function reject_unsupported_order_fields(array $payload, array $allowedFields): void
+    {
+        $allowed = array_flip($allowedFields);
+
+        foreach (array_keys($payload) as $field) {
+            $field = (string) $field;
+            if (!array_key_exists($field, $allowed)) {
+                error_response('Unsupported request field: ' . $field, 422);
+            }
+        }
+    }
+}
+
 switch ($method) {
     case 'GET':
         try {
@@ -55,9 +69,12 @@ switch ($method) {
 
     case 'POST':
         $payload = get_json_input();
+        $redeemRewards = sanitize_bool_input($payload['redeem_rewards'] ?? false);
 
         try {
             if ($subAction !== null && $subAction !== '' && $nestedAction === 'cancel') {
+                reject_unsupported_order_fields($payload, []);
+
                 $orderId = sanitize_int_input($subAction);
                 if ($orderId <= 0) {
                     error_response('Invalid order id.', 422);
@@ -69,6 +86,8 @@ switch ($method) {
             }
 
             if ($subAction !== null && $subAction !== '' && $nestedAction === 'reorder') {
+                reject_unsupported_order_fields($payload, ['time_slot', 'address_id']);
+
                 $orderId = sanitize_int_input($subAction);
                 if ($orderId <= 0) {
                     error_response('Invalid order id.', 422);
@@ -95,6 +114,16 @@ switch ($method) {
             }
 
             if ($subAction === 'buy-now') {
+                reject_unsupported_order_fields($payload, [
+                    'product_id',
+                    'quantity',
+                    'return_empty',
+                    'address_id',
+                    'time_slot',
+                    'payment_method',
+                    'redeem_rewards',
+                ]);
+
                 validate_required_fields($payload, ['product_id', 'quantity', 'address_id', 'time_slot']);
 
                 $productId = sanitize_int_input($payload['product_id']);
@@ -118,32 +147,42 @@ switch ($method) {
                     $productId,
                     $quantity,
                     $returnEmpty,
-                    $paymentMethod
+                    $paymentMethod,
+                    $redeemRewards
                 );
 
                 success_response($result, 'Buy now order created successfully.', 201);
             }
 
             if ($subAction === 'checkout') {
-                validate_required_fields($payload, ['address_id', 'time_slot']);
+                reject_unsupported_order_fields($payload, [
+                    'address_id',
+                    'time_slot',
+                    'selected_product_ids',
+                    'redeem_rewards',
+                ]);
+
+                validate_required_fields($payload, ['address_id', 'time_slot', 'selected_product_ids']);
 
                 $addressId = sanitize_int_input($payload['address_id']);
                 $timeSlot = sanitize_string($payload['time_slot']);
                 $selectedProductIds = [];
 
-                if (array_key_exists('selected_product_ids', $payload)) {
-                    if (!is_array($payload['selected_product_ids'])) {
-                        error_response('selected_product_ids must be an array.', 422);
+                if (!is_array($payload['selected_product_ids'])) {
+                    error_response('selected_product_ids must be an array.', 422);
+                }
+
+                foreach ($payload['selected_product_ids'] as $productIdValue) {
+                    $productId = sanitize_int_input($productIdValue);
+                    if ($productId <= 0) {
+                        error_response('selected_product_ids must contain positive integers only.', 422);
                     }
 
-                    foreach ($payload['selected_product_ids'] as $productIdValue) {
-                        $productId = sanitize_int_input($productIdValue);
-                        if ($productId <= 0) {
-                            error_response('selected_product_ids must contain positive integers only.', 422);
-                        }
+                    $selectedProductIds[] = $productId;
+                }
 
-                        $selectedProductIds[] = $productId;
-                    }
+                if ($selectedProductIds === []) {
+                    error_response('Select at least one cart item for checkout.', 422);
                 }
 
                 if ($addressId <= 0) {
@@ -152,7 +191,13 @@ switch ($method) {
 
                 validate_allowed_value('time_slot', $timeSlot, ['Morning', 'Afternoon', 'Evening']);
 
-                $result = $orderService->createOrderFromCart($customerId, $addressId, $timeSlot, $selectedProductIds);
+                $result = $orderService->createOrderFromCart(
+                    $customerId,
+                    $addressId,
+                    $timeSlot,
+                    $selectedProductIds,
+                    $redeemRewards
+                );
                 success_response($result, 'Order created successfully from cart.', 201);
             }
 

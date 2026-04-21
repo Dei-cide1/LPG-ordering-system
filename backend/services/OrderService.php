@@ -44,14 +44,23 @@ class OrderService
         $this->transactionService = new TransactionService();
     }
 
-    public function createOrderFromCart(int $customerId, int $addressId, string $timeSlot, array $selectedProductIds = []): array
+    public function createOrderFromCart(
+        int $customerId,
+        int $addressId,
+        string $timeSlot,
+        array $selectedProductIds = [],
+        bool $redeemRewards = false
+    ): array
     {
         $this->validateCreateOrderInput($customerId, $addressId, $timeSlot);
 
         $normalizedProductIds = $this->normalizeSelectedProductIds($selectedProductIds);
-        $cartItems = $normalizedProductIds === []
-            ? $this->cartItemModel->getByCustomerId($customerId)
-            : $this->cartItemModel->getByCustomerAndProductIds($customerId, $normalizedProductIds);
+        if ($normalizedProductIds === []) {
+            throw new RuntimeException('Select at least one cart item for checkout.');
+        }
+
+        $this->productService->assertSellableProductIds($normalizedProductIds);
+        $cartItems = $this->cartItemModel->getByCustomerAndProductIds($customerId, $normalizedProductIds);
 
         if ($cartItems === []) {
             throw new RuntimeException('Cart is empty.');
@@ -66,7 +75,17 @@ class OrderService
             ];
         }
 
-        return $this->createOrder($customerId, $addressId, $timeSlot, $rawItems, true, $normalizedProductIds);
+        $this->productService->assertSellableProductIds(array_column($rawItems, 'product_id'));
+
+        return $this->createOrder(
+            $customerId,
+            $addressId,
+            $timeSlot,
+            $rawItems,
+            true,
+            $normalizedProductIds,
+            $redeemRewards
+        );
     }
 
     public function createBuyNowOrder(
@@ -76,7 +95,8 @@ class OrderService
         int $productId,
         int $quantity,
         bool $returnEmpty,
-        string $paymentMethod = 'Cash on Delivery'
+        string $paymentMethod = 'Cash on Delivery',
+        bool $redeemRewards = false
     ): array {
         $normalizedPaymentMethod = trim($paymentMethod);
         if ($normalizedPaymentMethod === '' || !in_array($normalizedPaymentMethod, ['Cash on Delivery', 'COD'], true)) {
@@ -92,7 +112,9 @@ class OrderService
                 'quantity' => $quantity,
                 'return_empty' => $returnEmpty,
             ]],
-            false
+            false,
+            [],
+            $redeemRewards
         );
     }
 
@@ -175,7 +197,8 @@ class OrderService
         string $timeSlot,
         array $items,
         bool $clearCart = false,
-        array $clearProductIds = []
+        array $clearProductIds = [],
+        bool $redeemRewards = false
     ): array {
         $this->validateCreateOrderInput($customerId, $addressId, $timeSlot);
 
@@ -185,9 +208,9 @@ class OrderService
 
         $deliverySnapshot = $this->validateAddressAndServiceArea($customerId, $addressId);
 
-        $preparedItems = $this->productService->prepareOrderItems($items);
+        $preparedPaidItems = $this->productService->prepareOrderItems($items);
         $totalAmount = 0.0;
-        foreach ($preparedItems as $preparedItem) {
+        foreach ($preparedPaidItems as $preparedItem) {
             $totalAmount += (float) $preparedItem['subtotal'];
         }
 
@@ -197,6 +220,13 @@ class OrderService
         }
 
         try {
+            $preparedRewardItems = $this->rewardService->prepareCheckoutRewardItems(
+                $customerId,
+                $redeemRewards,
+                true
+            );
+            $preparedItems = array_merge($preparedPaidItems, $preparedRewardItems);
+
             $orderId = $this->orderModel->create([
                 'customer_id' => $customerId,
                 'address_id' => $addressId,
@@ -221,6 +251,10 @@ class OrderService
                 } else {
                     $this->cartItemModel->clearByCustomerIdAndProductIds($customerId, $clearProductIds);
                 }
+            }
+
+            if ($preparedRewardItems !== []) {
+                $this->rewardService->consumeCheckoutRewardItems($customerId, $preparedRewardItems);
             }
 
             if ($ownsTransaction) {
@@ -376,11 +410,13 @@ class OrderService
 
         $customerId = (int) $order['customer_id'];
         $completedBeforeCurrentOrder = 0;
+        $completedAfterCurrentOrder = 0;
         $shouldApplyReward = false;
 
         if ($nextStatus === 'Delivered') {
             $completedBeforeCurrentOrder = $this->rewardService->countCompletedOrders($customerId);
-            $shouldApplyReward = $this->rewardService->isRewardMilestoneReached($completedBeforeCurrentOrder);
+            $completedAfterCurrentOrder = $completedBeforeCurrentOrder + 1;
+            $shouldApplyReward = $this->rewardService->isRewardMilestoneReached($completedAfterCurrentOrder);
         }
 
         if ($nextStatus === 'Out for Delivery') {
@@ -397,14 +433,8 @@ class OrderService
             throw new RuntimeException('Order status update failed.');
         }
 
-        if ($nextStatus === 'Delivered' && $shouldApplyReward && !$this->rewardService->hasRewardForOrder($orderId)) {
-            $this->addFreeSoap($orderId);
-            $this->rewardService->logReward([
-                'customer_id' => $customerId,
-                'order_id' => $orderId,
-                'trigger_order' => $completedBeforeCurrentOrder,
-                'reward_order' => $completedBeforeCurrentOrder + 1,
-            ]);
+        if ($nextStatus === 'Delivered' && $shouldApplyReward) {
+            $this->rewardService->awardMilestoneReward($customerId);
         }
 
         $logActorId = $actorUserId ?: $customerId;
@@ -507,32 +537,5 @@ class OrderService
         )) {
             throw new RuntimeException($message);
         }
-    }
-
-    private function addFreeSoap(int $orderId): void
-    {
-        $soapProduct = $this->productService->getProductByName('Free Soap');
-
-        if ($soapProduct === null) {
-            $soapProductId = $this->productService->createProduct([
-                'name' => 'Free Soap',
-                'description' => 'Automatic reward item for every 5 completed orders.',
-                'size' => '1pc',
-                'price_with_return' => 0,
-                'price_without_return' => 0,
-                'stock_quantity' => 999999,
-                'status' => 'available',
-            ]);
-        } else {
-            $soapProductId = (int) $soapProduct['id'];
-        }
-
-        $this->orderItemModel->insertItems($orderId, [[
-            'product_id' => $soapProductId,
-            'quantity' => 1,
-            'return_empty' => false,
-            'unit_price' => 0,
-            'subtotal' => 0,
-        ]]);
     }
 }

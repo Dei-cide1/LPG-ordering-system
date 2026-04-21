@@ -47,6 +47,7 @@ CREATE TABLE products (
     price_without_return DECIMAL(10,2) NOT NULL,
     stock_quantity INT NOT NULL DEFAULT 0,
     image VARCHAR(255),
+    is_reward BOOLEAN NOT NULL DEFAULT FALSE,
     status ENUM('available', 'unavailable') DEFAULT 'available',
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
@@ -118,15 +119,16 @@ CREATE TABLE cancellation_requests (
     CONSTRAINT fk_cancellation_requests_requested_by FOREIGN KEY (requested_by) REFERENCES users(id)
 );
 
-CREATE TABLE rewards (
+CREATE TABLE reward_ledger (
     id INT AUTO_INCREMENT PRIMARY KEY,
-    customer_id INT NOT NULL,
-    order_id INT NOT NULL,
-    trigger_order INT NOT NULL,
-    reward_order INT NOT NULL,
+    user_id INT NOT NULL,
+    product_id INT NOT NULL,
+    quantity INT NOT NULL DEFAULT 0,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-    CONSTRAINT fk_rewards_customer_id FOREIGN KEY (customer_id) REFERENCES users(id),
-    CONSTRAINT fk_rewards_order_id FOREIGN KEY (order_id) REFERENCES orders(id)
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    CONSTRAINT uq_reward_ledger_user_product UNIQUE (user_id, product_id),
+    CONSTRAINT fk_reward_ledger_user_id FOREIGN KEY (user_id) REFERENCES users(id),
+    CONSTRAINT fk_reward_ledger_product_id FOREIGN KEY (product_id) REFERENCES products(id)
 );
 
 CREATE TABLE empty_tanks (
@@ -206,11 +208,12 @@ INSERT INTO customer_addresses (id, customer_id, label, house_street, barangay_i
 (3, 5, 'Home', 'Purok 5, Orchid Lane', 3, 'Mabalacat City', 'Leo Garcia', '09170000005', 1),
 (4, 6, 'Apartment', 'Unit 4B, Luna Residences', 2, 'Mabalacat City', 'Mia Lopez', '09170000006', 1);
 
-INSERT INTO products (id, name, description, size, price_with_return, price_without_return, stock_quantity, image, status) VALUES
-(1, 'LPG Tank Refill', 'Standard household LPG refill.', '11kg', 920.00, 2850.00, 120, 'assets/images/lpg-11kg.png', 'available'),
-(2, 'LPG Tank Refill', 'Medium commercial LPG refill.', '22kg', 1850.00, 5200.00, 75, 'assets/images/lpg-22kg.png', 'available'),
-(3, 'LPG Tank Refill', 'Large commercial LPG refill.', '50kg', 4100.00, 9800.00, 20, 'assets/images/lpg-50kg.png', 'available'),
-(4, 'Regulator + Hose Set', 'Safety regulator with hose bundle.', 'Accessory', 650.00, 650.00, 35, 'assets/images/regulator-hose.png', 'available');
+INSERT INTO products (id, name, description, size, price_with_return, price_without_return, stock_quantity, image, is_reward, status) VALUES
+(1, 'LPG Tank Refill', 'Standard household LPG refill.', '11kg', 920.00, 2850.00, 120, 'assets/images/lpg-11kg.png', 0, 'available'),
+(2, 'LPG Tank Refill', 'Medium commercial LPG refill.', '22kg', 1850.00, 5200.00, 75, 'assets/images/lpg-22kg.png', 0, 'available'),
+(3, 'LPG Tank Refill', 'Large commercial LPG refill.', '50kg', 4100.00, 9800.00, 20, 'assets/images/lpg-50kg.png', 0, 'available'),
+(4, 'Regulator + Hose Set', 'Safety regulator with hose bundle.', 'Accessory', 650.00, 650.00, 35, 'assets/images/regulator-hose.png', 0, 'available'),
+(5, 'Free Soap', 'Reward item attachable only through checkout opt-in.', '1pc', 0.00, 0.00, 999999, 'assets/images/free-soap.png', 1, 'available');
 
 INSERT INTO cart_items (id, customer_id, product_id, quantity, return_empty) VALUES
 (1, 4, 1, 1, 1),
@@ -266,13 +269,13 @@ INSERT INTO password_resets (id, user_id, status, created_at) VALUES
 ALTER TABLE users AUTO_INCREMENT = 7;
 ALTER TABLE service_areas AUTO_INCREMENT = 5;
 ALTER TABLE customer_addresses AUTO_INCREMENT = 5;
-ALTER TABLE products AUTO_INCREMENT = 5;
+ALTER TABLE products AUTO_INCREMENT = 6;
 ALTER TABLE cart_items AUTO_INCREMENT = 4;
 ALTER TABLE orders AUTO_INCREMENT = 6;
 ALTER TABLE order_items AUTO_INCREMENT = 7;
 ALTER TABLE deliveries AUTO_INCREMENT = 4;
 ALTER TABLE cancellation_requests AUTO_INCREMENT = 2;
-ALTER TABLE rewards AUTO_INCREMENT = 1;
+ALTER TABLE reward_ledger AUTO_INCREMENT = 1;
 ALTER TABLE empty_tanks AUTO_INCREMENT = 5;
 ALTER TABLE transactions AUTO_INCREMENT = 4;
 ALTER TABLE activity_logs AUTO_INCREMENT = 5;

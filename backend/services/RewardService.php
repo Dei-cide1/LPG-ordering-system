@@ -3,19 +3,24 @@
 declare(strict_types=1);
 
 require_once __DIR__ . '/../models/Order.php';
-require_once __DIR__ . '/../models/Reward.php';
+require_once __DIR__ . '/../models/Product.php';
+require_once __DIR__ . '/../models/RewardLedger.php';
+require_once __DIR__ . '/ProductService.php';
 
 class RewardService
 {
     private const REWARD_INTERVAL = 5;
+    private const DEFAULT_REWARD_PRODUCT_NAME = 'free soap';
 
     private Order $orderModel;
-    private Reward $rewardModel;
+    private ProductService $productService;
+    private RewardLedger $rewardLedgerModel;
 
     public function __construct()
     {
         $this->orderModel = new Order();
-        $this->rewardModel = new Reward();
+        $this->productService = new ProductService();
+        $this->rewardLedgerModel = new RewardLedger();
     }
 
     public function countCompletedOrders(int $customerId): int
@@ -27,71 +32,151 @@ class RewardService
         return $this->orderModel->countDeliveredByCustomer($customerId);
     }
 
-    public function isRewardMilestoneReached(int $completedBeforeCurrentOrder): bool
+    public function isRewardMilestoneReached(int $completedOrderCount): bool
     {
-        return $completedBeforeCurrentOrder > 0
-            && ($completedBeforeCurrentOrder % self::REWARD_INTERVAL) === 0;
+        return $completedOrderCount > 0
+            && ($completedOrderCount % self::REWARD_INTERVAL) === 0;
     }
 
-    public function hasRewardForOrder(int $orderId): bool
+    public function awardMilestoneReward(int $customerId, int $quantity = 1): void
     {
-        if ($orderId <= 0) {
-            throw new RuntimeException('Invalid order id.');
+        if ($customerId <= 0 || $quantity <= 0) {
+            throw new RuntimeException('Invalid reward award payload.');
         }
 
-        return $this->rewardModel->hasByOrder($orderId);
+        $defaultRewardProduct = $this->resolveDefaultRewardProduct();
+        if ($defaultRewardProduct === null) {
+            return;
+        }
+
+        $this->rewardLedgerModel->incrementQuantity($customerId, (int) $defaultRewardProduct['id'], $quantity);
     }
 
-    public function logReward(array $data): int
-    {
-        $required = ['customer_id', 'order_id', 'trigger_order', 'reward_order'];
-        foreach ($required as $field) {
-            if (!array_key_exists($field, $data)) {
-                throw new RuntimeException('Missing reward log field: ' . $field);
-            }
-        }
-
-        $customerId = (int) $data['customer_id'];
-        $orderId = (int) $data['order_id'];
-        $triggerOrder = (int) $data['trigger_order'];
-        $rewardOrder = (int) $data['reward_order'];
-
-        if ($customerId <= 0 || $orderId <= 0 || $triggerOrder <= 0 || $rewardOrder <= 0) {
-            throw new RuntimeException('Invalid reward log payload.');
-        }
-
-        if ($this->rewardModel->hasByOrder($orderId)) {
-            return 0;
-        }
-
-        return $this->rewardModel->createLog($customerId, $orderId, $triggerOrder, $rewardOrder);
-    }
-
-    public function getRewardHistory(int $customerId): array
+    public function getRewardProgress(int $customerId): array
     {
         if ($customerId <= 0) {
             throw new RuntimeException('Invalid customer id.');
         }
 
-        return $this->rewardModel->getHistoryByCustomer($customerId);
-    }
-
-    public function getRewardProgress(int $customerId): array
-    {
         $completed = $this->countCompletedOrders($customerId);
-
         $next = (int) (ceil(max(1, $completed) / self::REWARD_INTERVAL) * self::REWARD_INTERVAL);
         if ($completed > 0 && ($completed % self::REWARD_INTERVAL) === 0) {
-            $next = $completed;
+            $next = $completed + self::REWARD_INTERVAL;
         }
-
-        $latest = $this->rewardModel->getLatestByCustomer($customerId);
 
         return [
             'completed_orders' => $completed,
             'next_reward_at' => $next,
             'orders_left' => max(0, $next - $completed),
-            'last_reward_at' => $latest ? (int) $latest['trigger_order'] : null,
+            'available_redemptions' => $this->rewardLedgerModel->getTotalAvailableQuantity($customerId),
         ];
+    }
+
+    public function getRewardCatalog(int $customerId): array
+    {
+        if ($customerId <= 0) {
+            throw new RuntimeException('Invalid customer id.');
+        }
+
+        $products = $this->productService->listRewardProducts();
+        $balances = $this->rewardLedgerModel->getBalanceMapByCustomer($customerId);
+        $availableRedemptions = 0;
+
+        $products = array_map(static function (array $product) use ($balances, &$availableRedemptions): array {
+            $availableQuantity = (int) (($balances[(int) $product['id']]['quantity'] ?? 0));
+            $availableRedemptions += $availableQuantity;
+            $product['available_quantity'] = $availableQuantity;
+
+            return $product;
+        }, $products);
+
+        return [
+            'available_redemptions' => $availableRedemptions,
+            'products' => $products,
+        ];
+    }
+
+    public function getRewardLedger(int $customerId): array
+    {
+        if ($customerId <= 0) {
+            throw new RuntimeException('Invalid customer id.');
+        }
+
+        return $this->rewardLedgerModel->getBalancesByCustomer($customerId);
+    }
+
+    public function prepareCheckoutRewardItems(int $customerId, bool $redeemRewards, bool $forUpdate = false): array
+    {
+        if (!$redeemRewards) {
+            return [];
+        }
+
+        $balances = $this->rewardLedgerModel->getBalanceMapByCustomer($customerId, $forUpdate);
+        if ($balances === []) {
+            return [];
+        }
+
+        $requestedProductIds = array_keys($balances);
+        $productsById = $this->productService->getProductsByIds($requestedProductIds);
+        $preparedItems = [];
+
+        foreach ($balances as $productId => $balance) {
+            $quantity = (int) ($balance['quantity'] ?? 0);
+            if ($quantity <= 0) {
+                continue;
+            }
+
+            $product = $productsById[$productId] ?? null;
+            if (!$product || (string) ($product['status'] ?? '') !== 'available' || !Product::isRewardRecord($product)) {
+                throw new RuntimeException('Reward ledger contains an invalid reward product.');
+            }
+
+            if ((int) ($product['stock_quantity'] ?? 0) < $quantity) {
+                throw new RuntimeException('Reward item is out of stock.');
+            }
+
+            $preparedItems[] = [
+                'product_id' => $productId,
+                'quantity' => $quantity,
+                'return_empty' => false,
+                'unit_price' => 0.0,
+                'subtotal' => 0.0,
+            ];
+        }
+
+        return $preparedItems;
+    }
+
+    public function consumeCheckoutRewardItems(int $customerId, array $preparedRewardItems): void
+    {
+        foreach ($preparedRewardItems as $item) {
+            $productId = (int) ($item['product_id'] ?? 0);
+            $quantity = (int) ($item['quantity'] ?? 0);
+            if ($productId <= 0 || $quantity <= 0) {
+                throw new RuntimeException('Invalid reward deduction payload.');
+            }
+
+            $updated = $this->rewardLedgerModel->decrementQuantity($customerId, $productId, $quantity);
+            if (!$updated) {
+                throw new RuntimeException('Unable to deduct redeemed reward quantity.');
+            }
+        }
+    }
+
+    private function resolveDefaultRewardProduct(): ?array
+    {
+        $rewardProducts = $this->productService->listRewardProducts();
+        if ($rewardProducts === []) {
+            return null;
+        }
+
+        foreach ($rewardProducts as $product) {
+            $name = strtolower(trim((string) ($product['name'] ?? '')));
+            if ($name === self::DEFAULT_REWARD_PRODUCT_NAME) {
+                return $product;
+            }
+        }
+
+        return $rewardProducts[0] ?? null;
     }
 }

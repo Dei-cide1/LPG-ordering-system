@@ -20,7 +20,22 @@ class ProductService
 
     public function listAvailableProducts(?int $limit = null, int $offset = 0): array
     {
-        return $this->productModel->getAvailableProducts($limit, $offset);
+        $products = $this->productModel->getAll();
+
+        return $this->sliceProducts(array_values(array_filter($products, static function (array $product): bool {
+            return (string) ($product['status'] ?? '') === 'available'
+                && !Product::isRewardRecord($product);
+        })), $limit, $offset);
+    }
+
+    public function listRewardProducts(?int $limit = null, int $offset = 0): array
+    {
+        $products = $this->productModel->getAll();
+
+        return $this->sliceProducts(array_values(array_filter($products, static function (array $product): bool {
+            return (string) ($product['status'] ?? '') === 'available'
+                && Product::isRewardRecord($product);
+        })), $limit, $offset);
     }
 
     public function listAllProducts(?int $limit = null, int $offset = 0): array
@@ -49,6 +64,30 @@ class ProductService
         return $mapped;
     }
 
+    public function assertSellableProductIds(array $ids): void
+    {
+        $normalized = array_values(array_filter(
+            array_unique(array_map('intval', $ids)),
+            static fn(int $id): bool => $id > 0
+        ));
+
+        if ($normalized === []) {
+            return;
+        }
+
+        $productsById = $this->getProductsByIds($normalized);
+        foreach ($normalized as $productId) {
+            $product = $productsById[$productId] ?? null;
+            if (!$product) {
+                throw new RuntimeException('Product does not exist: ' . $productId);
+            }
+
+            if (Product::isRewardRecord($product)) {
+                throw new RuntimeException('Reward items cannot be purchased through cart or checkout.');
+            }
+        }
+    }
+
     public function getProductById(int $productId): ?array
     {
         return $this->productModel->findById($productId);
@@ -74,7 +113,7 @@ class ProductService
     public function getAvailableProductById(int $productId): array
     {
         $product = $this->productModel->findById($productId);
-        if (!$product || (string) $product['status'] !== 'available') {
+        if (!$product || (string) $product['status'] !== 'available' || Product::isRewardRecord($product)) {
             throw new RuntimeException('Product not found.');
         }
 
@@ -89,6 +128,8 @@ class ProductService
                 throw new RuntimeException('Missing product field: ' . $field);
             }
         }
+
+        $data['is_reward'] = !empty($data['is_reward']);
 
         return $this->productModel->create($data);
     }
@@ -135,6 +176,7 @@ class ProductService
         $priceWithoutReturn = (float) $data['price_without_return'];
         $stockQuantity = (int) $data['stock_quantity'];
         $status = (string) $data['status'];
+        $isReward = !empty($data['is_reward']);
 
         if ($priceWithReturn < 0 || $priceWithoutReturn < 0) {
             throw new RuntimeException('Product prices cannot be negative.');
@@ -155,6 +197,7 @@ class ProductService
             'price_with_return' => $priceWithReturn,
             'price_without_return' => $priceWithoutReturn,
             'stock_quantity' => $stockQuantity,
+            'is_reward' => $isReward,
             'status' => $status,
         ]);
 
@@ -254,6 +297,10 @@ class ProductService
             throw new RuntimeException('Product is unavailable: ' . $productId);
         }
 
+        if (Product::isRewardRecord($product)) {
+            throw new RuntimeException('Reward items cannot be purchased through cart or checkout.');
+        }
+
         if ((int) $product['stock_quantity'] < $quantity) {
             throw new RuntimeException('Insufficient stock for product: ' . $productId);
         }
@@ -296,6 +343,10 @@ class ProductService
             $product = $productsById[$productId] ?? null;
             if (!$product || $product['status'] !== 'available') {
                 throw new RuntimeException('Product is unavailable: ' . $productId);
+            }
+
+            if (Product::isRewardRecord($product)) {
+                throw new RuntimeException('Reward items cannot be purchased through cart or checkout.');
             }
 
             if ((int) $product['stock_quantity'] < $quantity) {
@@ -388,5 +439,18 @@ class ProductService
         }
 
         return '';
+    }
+
+    private function sliceProducts(array $products, ?int $limit, int $offset): array
+    {
+        if ($offset > 0) {
+            $products = array_slice($products, $offset);
+        }
+
+        if ($limit !== null) {
+            $products = array_slice($products, 0, $limit);
+        }
+
+        return array_values($products);
     }
 }

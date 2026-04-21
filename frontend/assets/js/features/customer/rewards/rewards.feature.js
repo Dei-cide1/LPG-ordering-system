@@ -1,4 +1,4 @@
-﻿// --- rewards.api.js ---
+// --- rewards.api.js ---
 (function (global) {
     'use strict';
 
@@ -8,15 +8,15 @@
         });
     }
 
-    function getHistory(options) {
-        return global.API.get('customer/rewards/history', options).then(function (response) {
-            return global.UI.payloadOf(response).history || [];
+    function getCatalog(options) {
+        return global.API.get('customer/rewards/catalog', options).then(function (response) {
+            return global.UI.payloadOf(response) || { products: [], available_redemptions: 0 };
         });
     }
 
     global.CustomerRewardsApi = {
         getProgress: getProgress,
-        getHistory: getHistory
+        getCatalog: getCatalog
     };
 })(window);
 
@@ -36,44 +36,75 @@
         container.innerHTML =
             '<p class="text-uppercase small text-secondary fw-semibold mb-2">Progress</p>' +
             '<h2 class="h4 mb-2">' + completed + ' / ' + cycleTarget + '</h2>' +
-            '<div class="progress mb-3" role="progressbar" aria-valuemin="0" aria-valuemax="' + cycleTarget + '" aria-valuenow="' + completed + '">' +
+            '<div class="progress mb-3" role="progressbar" aria-valuemin="0" aria-valuemax="' + cycleTarget + '" aria-valuenow="' + Math.min(completed, cycleTarget) + '">' +
                 '<div class="progress-bar bg-success" style="width:' + Math.min((completed / cycleTarget) * 100, 100) + '%"></div>' +
             '</div>' +
+            '<div class="mb-2">Available ledger balance: <span class="fw-semibold">' + global.UI.escapeHtml(progress.available_redemptions || 0) + '</span></div>' +
             '<div class="mb-2">Next reward at: <span class="fw-semibold">' + global.UI.escapeHtml(progress.next_reward_at || 'Not available') + '</span></div>' +
-            '<div class="mb-2">Orders left: <span class="fw-semibold">' + global.UI.escapeHtml(progress.orders_left || 0) + '</span></div>' +
-            '<div>Last reward trigger: <span class="fw-semibold">' + global.UI.escapeHtml(progress.last_reward_at || 'None yet') + '</span></div>';
+            '<div>Orders left: <span class="fw-semibold">' + global.UI.escapeHtml(progress.orders_left || 0) + '</span></div>';
     }
 
-    function renderHistory(container, paginationContainer, history, pageState) {
+    function renderCatalog(container, catalog) {
         if (!container) {
             return;
         }
 
-        if (!history.length) {
-            global.UI.renderEmpty(container, 'No rewards yet', 'Reward history will appear here after milestone deliveries.');
-            global.UI.renderPagination(paginationContainer, { currentPage: 1, totalPages: 1 }, 'rewards_page');
+        var products = Array.isArray(catalog && catalog.products) ? catalog.products : [];
+        if (!products.length) {
+            global.UI.renderEmpty(container, 'No reward items available', 'Ask an admin to add reward inventory to the reward catalog.');
             return;
         }
 
-        var pagination = global.UI.paginate(history, pageState.currentPage, pageState.pageSize);
-        pageState.currentPage = pagination.currentPage;
-        global.UI.setPageQuery('rewards_page', pageState.currentPage);
-        global.UI.renderPagination(paginationContainer, pagination, 'rewards_page');
+        container.innerHTML =
+            '<div class="d-flex justify-content-between align-items-start gap-3 mb-3">' +
+                '<div>' +
+                    '<p class="text-uppercase small text-secondary fw-semibold mb-2">Reward Ledger</p>' +
+                    '<h2 class="h5 mb-1">Available Balances</h2>' +
+                    '<div class="small text-secondary">Rewards stay here until you explicitly attach them during checkout.</div>' +
+                '</div>' +
+                '<a href="/frontend/pages/customer/checkout.html" class="btn btn-outline-secondary btn-sm">Open Checkout</a>' +
+            '</div>' +
+            products.map(function (product) {
+                var availableQuantity = Number(product.available_quantity || 0);
+                return '' +
+                    '<div class="border rounded-3 p-3 mb-3">' +
+                        '<div class="d-flex justify-content-between gap-3">' +
+                            '<div>' +
+                                '<div class="fw-semibold">' + global.UI.escapeHtml(product.name || 'Reward Item') + '</div>' +
+                                '<div class="small text-secondary">' + global.UI.escapeHtml(product.size || 'Reward item') + '</div>' +
+                                '<div class="small text-secondary mt-1">Available quantity: ' + availableQuantity + '</div>' +
+                            '</div>' +
+                            '<div class="text-end">' +
+                                '<div class="small text-secondary">Checkout price</div>' +
+                                '<div class="fw-semibold">PHP 0.00</div>' +
+                            '</div>' +
+                        '</div>' +
+                    '</div>';
+            }).join('');
+    }
 
-        container.innerHTML = pagination.items.map(function (entry) {
-            return '' +
-                '<div class="border rounded-3 p-3 mb-3">' +
-                    '<h2 class="h5 mb-2">Reward order #' + entry.reward_order + '</h2>' +
-                    '<div class="text-secondary small mb-2">Created: ' + global.UI.dateTime(entry.created_at) + '</div>' +
-                    '<div>Trigger order: <span class="fw-semibold">' + global.UI.escapeHtml(entry.trigger_order) + '</span></div>' +
-                    '<div>Order id: <span class="fw-semibold">' + global.UI.escapeHtml(entry.order_id) + '</span></div>' +
-                '</div>';
-        }).join('');
+    function renderGuide(container, catalog) {
+        if (!container) {
+            return;
+        }
+
+        var availableRedemptions = Number(catalog && catalog.available_redemptions || 0);
+        container.innerHTML =
+            '<div class="border rounded-3 p-3">' +
+                '<h2 class="h5 mb-2">How Redemption Works</h2>' +
+                '<p class="text-secondary mb-2">Rewards no longer create separate orders. Checkout is now the only place where reward items can be attached.</p>' +
+                '<p class="text-secondary mb-0">' +
+                    (availableRedemptions > 0
+                        ? 'When you are ready, open checkout, switch on Redeem rewards, and place one combined order. Checkout attaches the available ledger balance automatically.'
+                        : 'Complete more delivered orders to build reward balance, then redeem it during checkout when available.') +
+                '</p>' +
+            '</div>';
     }
 
     global.CustomerRewardsUI = {
         renderProgress: renderProgress,
-        renderHistory: renderHistory
+        renderCatalog: renderCatalog,
+        renderGuide: renderGuide
     };
 })(window);
 
@@ -88,18 +119,12 @@
 
     var pageMessage = document.getElementById('pageMessage');
     var progressCard = document.getElementById('progressCard');
+    var redeemCatalog = document.getElementById('redeemCatalog');
     var historyList = document.getElementById('historyList');
-    var rewardsPagination = document.getElementById('rewardsPagination');
     var guard = UI.createAsyncGuard();
     var pageRequestController = new AbortController();
-    var rewardsPageState = {
-        status: 'init',
-        error: null,
-        currentPage: UI.getPageFromQuery('rewards_page', 1),
-        pageSize: 5
-    };
 
-    if (!progressCard || !historyList) {
+    if (!progressCard || !historyList || !redeemCatalog) {
         return;
     }
 
@@ -115,20 +140,14 @@
         pageRequestController.abort();
     }
 
-    function setMessage(type, text) {
-        UI.setAlert(pageMessage, type, text);
-    }
-
     async function loadRewards() {
         var runId = guard.startRun();
-        rewardsPageState.status = 'loading';
-        rewardsPageState.error = null;
         UI.setRequestState(pageMessage, 'loading', 'Loading rewards...');
 
         try {
             var results = await Promise.all([
                 CustomerRewardsApi.getProgress(requestOptions()),
-                CustomerRewardsApi.getHistory(requestOptions())
+                CustomerRewardsApi.getCatalog(requestOptions())
             ]);
 
             if (!guard.isRunActive(runId)) {
@@ -136,34 +155,16 @@
             }
 
             CustomerRewardsUI.renderProgress(progressCard, results[0]);
-            CustomerRewardsUI.renderHistory(historyList, rewardsPagination, results[1], rewardsPageState);
-            rewardsPageState.status = 'success';
+            CustomerRewardsUI.renderCatalog(redeemCatalog, results[1]);
+            CustomerRewardsUI.renderGuide(historyList, results[1]);
             UI.setRequestState(pageMessage, 'success');
         } catch (error) {
-            if (!guard.isRunActive(runId)) {
+            if (!guard.isRunActive(runId) || API.isAbortError(error)) {
                 return;
             }
 
-            if (API.isAbortError(error)) {
-                return;
-            }
-
-            rewardsPageState.status = 'error';
-            rewardsPageState.error = error;
             UI.setRequestState(pageMessage, 'error', AppUI.getErrorMessage(error), loadRewards);
         }
-    }
-
-    if (rewardsPagination) {
-        rewardsPagination.addEventListener('click', function (event) {
-            var button = event.target.closest('button[data-page-target]');
-            if (!button || button.closest('.disabled, .active')) {
-                return;
-            }
-
-            rewardsPageState.currentPage = Number(button.getAttribute('data-page-target') || 1);
-            loadRewards();
-        });
     }
 
     loadRewards();

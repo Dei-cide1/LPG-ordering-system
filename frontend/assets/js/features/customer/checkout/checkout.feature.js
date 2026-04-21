@@ -15,6 +15,12 @@
         });
     }
 
+    function getRewardCatalog(options) {
+        return global.API.get('customer/rewards/catalog', options).then(function (response) {
+            return global.UI.payloadOf(response) || { products: [], available_redemptions: 0 };
+        });
+    }
+
     function createAddress(payload, options) {
         return global.API.post('addresses', payload, options).then(function (response) {
             return global.UI.payloadOf(response).address || {};
@@ -86,27 +92,56 @@
         writeSelection([]);
     }
 
-    function renderSummary(container, cart, selectedProductIds, buyNowState) {
+    function buildAvailableRewardItems(catalog) {
+        var products = Array.isArray(catalog && catalog.products) ? catalog.products : [];
+        var availableItems = [];
+
+        products.forEach(function (product) {
+            var productId = Number(product.id || 0);
+            var availableQuantity = Number(product.available_quantity || 0);
+            if (productId <= 0 || availableQuantity <= 0) {
+                return;
+            }
+
+            availableItems.push({
+                product_id: productId,
+                quantity: availableQuantity,
+                name: product.name || 'Reward item',
+                size: product.size || 'Reward item'
+            });
+        });
+
+        return availableItems;
+    }
+
+    function renderSummary(container, cart, selectedProductIds, buyNowState, rewardCatalog, rewardSelectionEnabled) {
         if (!container) {
             return;
         }
 
+        var rewardItems = rewardSelectionEnabled
+            ? buildAvailableRewardItems(rewardCatalog)
+            : [];
+
         if (buyNowState && buyNowState.productId > 0 && buyNowState.quantity > 0) {
             container.innerHTML =
-                '<div class="border rounded-4 p-3 bg-white">' +
-                    '<div class="small text-secondary mb-2">Buy Now Item</div>' +
-                    '<div class="fw-semibold mb-1">Product #' + buyNowState.productId + '</div>' +
-                    '<div class="small text-secondary mb-1">Quantity: ' + buyNowState.quantity + '</div>' +
-                    '<div class="small text-secondary">Returning empty tank: ' + (buyNowState.returnEmpty ? 'Yes' : 'No') + '</div>' +
+                '<div class="d-grid gap-3">' +
+                    '<div class="border rounded-4 p-3 bg-white">' +
+                        '<div class="small text-secondary mb-2">Buy Now Item</div>' +
+                        '<div class="fw-semibold mb-1">Product #' + buyNowState.productId + '</div>' +
+                        '<div class="small text-secondary mb-1">Quantity: ' + buyNowState.quantity + '</div>' +
+                        '<div class="small text-secondary">Returning empty tank: ' + (buyNowState.returnEmpty ? 'Yes' : 'No') + '</div>' +
+                    '</div>' +
+                    renderRewardSummarySection(rewardItems) +
                 '</div>';
             return;
         }
 
-        var items = (cart && Array.isArray(cart.items) ? cart.items : []).filter(function (item) {
+        var paidItems = (cart && Array.isArray(cart.items) ? cart.items : []).filter(function (item) {
             return selectedProductIds.indexOf(Number(item.product_id || 0)) !== -1;
         });
 
-        if (!items.length) {
+        if (!paidItems.length) {
             container.innerHTML =
                 '<div class="border rounded-4 p-4 bg-white text-center">' +
                     '<h2 class="h5 mb-2">No items selected</h2>' +
@@ -116,13 +151,13 @@
             return;
         }
 
-        var total = items.reduce(function (sum, item) {
+        var total = paidItems.reduce(function (sum, item) {
             return sum + Number(item.subtotal || 0);
         }, 0);
 
         container.innerHTML =
             '<div class="d-grid gap-3">' +
-                items.map(function (item) {
+                paidItems.map(function (item) {
                     return '' +
                         '<div class="border rounded-4 p-3 bg-white">' +
                             '<div class="d-flex justify-content-between gap-3">' +
@@ -138,13 +173,38 @@
                             '</div>' +
                         '</div>';
                 }).join('') +
+                renderRewardSummarySection(rewardItems) +
                 '<div class="border-top pt-3 d-flex justify-content-between align-items-center">' +
                     '<div>' +
                         '<div class="small text-secondary">Total Amount</div>' +
-                        '<div class="small text-secondary">Only selected cart items are included.</div>' +
+                        '<div class="small text-secondary">Reward items are attached at PHP 0.00 only when you opt in.</div>' +
                     '</div>' +
                     '<div class="fs-5 fw-bold">' + global.UI.money(total) + '</div>' +
                 '</div>' +
+            '</div>';
+    }
+
+    function renderRewardSummarySection(rewardItems) {
+        if (!rewardItems.length) {
+            return '';
+        }
+
+        return '' +
+            '<div class="border rounded-4 p-3 bg-white">' +
+                '<div class="small text-secondary mb-2">Reward Items</div>' +
+                rewardItems.map(function (item) {
+                    return '' +
+                        '<div class="d-flex justify-content-between gap-3 mb-2">' +
+                            '<div>' +
+                                '<div class="fw-semibold">' + global.UI.escapeHtml(item.name) + '</div>' +
+                                '<div class="small text-secondary">' + global.UI.escapeHtml(item.size) + '</div>' +
+                            '</div>' +
+                            '<div class="text-end">' +
+                                '<div class="small text-secondary">Qty ' + Number(item.quantity) + '</div>' +
+                                '<div class="fw-semibold">PHP 0.00</div>' +
+                            '</div>' +
+                        '</div>';
+                }).join('') +
             '</div>';
     }
 
@@ -186,6 +246,59 @@
             option.dataset.city = area.city;
             select.appendChild(option);
         });
+    }
+
+    function renderRewardCatalog(container, summaryNode, catalog, enabled) {
+        if (summaryNode) {
+            var totalAvailable = Number(catalog && catalog.available_redemptions || 0);
+            summaryNode.textContent = totalAvailable > 0
+                ? totalAvailable + ' reward item' + (totalAvailable === 1 ? '' : 's') + ' available. Turn on redemption to attach all available rewards to this order.'
+                : 'No reward balance is available for this checkout yet.';
+        }
+
+        if (!container) {
+            return;
+        }
+
+        var products = Array.isArray(catalog && catalog.products) ? catalog.products : [];
+        if (!products.length) {
+            container.innerHTML =
+                '<div class="border rounded-4 p-3 bg-white">' +
+                    '<div class="small text-secondary">No reward items are configured right now.</div>' +
+                '</div>';
+            return;
+        }
+
+        var visibleProducts = products.filter(function (product) {
+            return Number(product.available_quantity || 0) > 0;
+        });
+
+        if (!visibleProducts.length) {
+            container.innerHTML =
+                '<div class="border rounded-4 p-3 bg-white">' +
+                    '<div class="small text-secondary">You do not have reward items available right now.</div>' +
+                '</div>';
+            return;
+        }
+
+        container.innerHTML = visibleProducts.map(function (product) {
+            var availableQuantity = Number(product.available_quantity || 0);
+            return '' +
+                '<div class="border rounded-4 p-3 bg-white">' +
+                    '<div class="d-flex justify-content-between align-items-start gap-3">' +
+                        '<div>' +
+                            '<div class="fw-semibold">' + global.UI.escapeHtml(product.name || 'Reward item') + '</div>' +
+                            '<div class="small text-secondary">' + global.UI.escapeHtml(product.size || 'Reward item') + '</div>' +
+                            '<div class="small text-secondary mt-2">Checkout attaches this at PHP 0.00 only when you opt in.</div>' +
+                        '</div>' +
+                        '<div class="text-end">' +
+                            '<div class="small text-secondary">Available</div>' +
+                            '<div class="fw-semibold">' + availableQuantity + '</div>' +
+                        '</div>' +
+                    '</div>' +
+                    (enabled ? '<div class="small text-success mt-2">Will be attached to this order.</div>' : '') +
+                '</div>';
+        }).join('');
     }
 
     function syncCity(areaSelect, cityInput) {
@@ -271,6 +384,10 @@
         var summary = document.getElementById('checkoutSummary');
         var timeSlotSelect = document.getElementById('timeSlotSelect');
         var submitBtn = document.getElementById('submitBtn');
+        var redeemRewardsToggle = document.getElementById('redeemRewardsToggle');
+        var rewardCheckoutMessage = document.getElementById('rewardCheckoutMessage');
+        var rewardCatalogSummary = document.getElementById('rewardCatalogSummary');
+        var rewardCatalogList = document.getElementById('rewardCatalogList');
         var checkoutSuccessModal = document.getElementById('checkoutSuccessModal');
         var checkoutSuccessOrderText = document.getElementById('checkoutSuccessOrderText');
         var returnToProductsBtn = document.getElementById('returnToProductsBtn');
@@ -287,6 +404,8 @@
             addresses: [],
             serviceAreas: [],
             cart: { items: [], total: 0 },
+            rewardCatalog: { products: [], available_redemptions: 0 },
+            redeemRewards: false,
             selectedProductIds: [],
             selectedAddressId: null,
             didExplicitlyClearAddress: false,
@@ -304,7 +423,7 @@
             isDefault: document.getElementById('addressEditDefault')
         };
 
-        if (!selectedAddressCard || !editAddressBtn || !summary || !timeSlotSelect || !submitBtn || !addressSelectionModal || !addressEditModal || !checkoutSuccessModal || !checkoutSuccessOrderText || !returnToProductsBtn) {
+        if (!selectedAddressCard || !editAddressBtn || !summary || !timeSlotSelect || !submitBtn || !addressSelectionModal || !addressEditModal || !checkoutSuccessModal || !checkoutSuccessOrderText || !returnToProductsBtn || !redeemRewardsToggle || !rewardCatalogList) {
             return;
         }
 
@@ -330,6 +449,10 @@
 
         function setAddressEditMessage(type, text) {
             global.UI.setAlert(addressEditMessage, type, text);
+        }
+
+        function setRewardMessage(type, text) {
+            global.UI.setAlert(rewardCheckoutMessage, type, text);
         }
 
         function getSelectedAddress() {
@@ -389,7 +512,9 @@
 
         function renderCheckout() {
             resolveSelectedAddress();
-            renderSummary(summary, state.cart, state.selectedProductIds, buyNowState);
+            renderSummary(summary, state.cart, state.selectedProductIds, buyNowState, state.rewardCatalog, state.redeemRewards);
+            renderRewardCatalog(rewardCatalogList, rewardCatalogSummary, state.rewardCatalog, state.redeemRewards);
+            redeemRewardsToggle.checked = state.redeemRewards;
             submitBtn.disabled = state.completedOrderId !== null
                 || state.successModalVisible
                 || ((!buyNowState.productId && state.selectedProductIds.length === 0) || !getSelectedAddress());
@@ -399,10 +524,13 @@
             state.completedOrderId = Number(orderId || 0) > 0 ? Number(orderId) : null;
             state.successModalVisible = true;
             state.selectedProductIds = [];
+            state.redeemRewards = false;
             state.cart = { items: [], total: 0 };
+            state.rewardCatalog = { products: [], available_redemptions: 0 };
             clearSelection();
             renderCheckout();
             setMessage('', '');
+            setRewardMessage('', '');
 
             checkoutSuccessOrderText.textContent = state.completedOrderId !== null
                 ? 'Order #' + state.completedOrderId + ' is confirmed.'
@@ -463,6 +591,7 @@
                 var results = await Promise.all([
                     listAddresses(requestOptions()),
                     listServiceAreas(requestOptions()),
+                    getRewardCatalog(requestOptions()),
                     buyNowState.productId > 0 && buyNowState.quantity > 0
                         ? Promise.resolve({ items: [], total: 0 })
                         : getCartSummary(requestOptions())
@@ -474,7 +603,8 @@
 
                 state.addresses = results[0];
                 state.serviceAreas = results[1];
-                state.cart = filterSelectedCartItems(results[2]);
+                state.rewardCatalog = results[2];
+                state.cart = filterSelectedCartItems(results[3]);
                 renderServiceAreaOptions(editFields.area, state.serviceAreas);
                 syncCity(editFields.area, editFields.city);
                 renderCheckout();
@@ -493,6 +623,7 @@
 
         submitBtn.addEventListener('click', async function () {
             setMessage('', '');
+            setRewardMessage('', '');
             global.UI.setButtonLoading(submitBtn, true, 'Placing...');
 
             try {
@@ -503,24 +634,36 @@
 
                 var payload;
                 if (buyNowState.productId > 0 && buyNowState.quantity > 0) {
-                    payload = await buyNow({
+                    var buyNowPayload = {
                         product_id: buyNowState.productId,
                         quantity: buyNowState.quantity,
                         return_empty: buyNowState.returnEmpty,
                         address_id: Number(selectedAddress.id),
                         time_slot: timeSlotSelect.value,
                         payment_method: 'COD'
-                    }, requestOptions());
+                    };
+
+                    if (state.redeemRewards) {
+                        buyNowPayload.redeem_rewards = true;
+                    }
+
+                    payload = await buyNow(buyNowPayload, requestOptions());
                 } else {
                     if (!state.selectedProductIds.length) {
                         throw new Error('Select at least one cart item before checking out.');
                     }
 
-                    payload = await checkout({
+                    var checkoutPayload = {
                         address_id: Number(selectedAddress.id),
                         time_slot: timeSlotSelect.value,
                         selected_product_ids: state.selectedProductIds.slice()
-                    }, requestOptions());
+                    };
+
+                    if (state.redeemRewards) {
+                        checkoutPayload.redeem_rewards = true;
+                    }
+
+                    payload = await checkout(checkoutPayload, requestOptions());
                 }
 
                 showSuccessModal(payload.order_id);
@@ -533,6 +676,14 @@
             } finally {
                 global.UI.setButtonLoading(submitBtn, false);
             }
+        });
+
+        redeemRewardsToggle.addEventListener('change', function () {
+            state.redeemRewards = !!redeemRewardsToggle.checked;
+            if (!state.redeemRewards) {
+                setRewardMessage('', '');
+            }
+            renderCheckout();
         });
 
         editAddressBtn.addEventListener('click', openAddressSelectionModal);

@@ -42,7 +42,8 @@ if (!function_exists('load_env_file')) {
                 $value = substr($value, 1, -1);
             }
 
-            if (getenv($key) === false) {
+            $existingValue = getenv($key);
+            if ($existingValue === false || trim((string) $existingValue) === '') {
                 putenv($key . '=' . $value);
                 $_ENV[$key] = $value;
                 $_SERVER[$key] = $value;

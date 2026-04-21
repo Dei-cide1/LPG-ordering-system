@@ -82,6 +82,13 @@
                                 <option value="unavailable">Unavailable</option>
                             </select>
                         </div>
+                        <div class="col-12">
+                            <div class="form-check">
+                                <input id="productIsReward" name="is_reward" type="checkbox" class="form-check-input" />
+                                <label for="productIsReward" class="form-check-label">Reward item only</label>
+                            </div>
+                            <div class="form-text">Reward items are hidden from normal customer products and cart, then attach only through checkout opt-in.</div>
+                        </div>
                         <div class="col-12 d-grid pt-2">
                             <button type="submit" class="btn btn-primary btn-lg">Add Product</button>
                         </div>
@@ -134,6 +141,12 @@
                                         <option value="available">Available</option>
                                         <option value="unavailable">Unavailable</option>
                                     </select>
+                                </div>
+                                <div class="col-12">
+                                    <div class="form-check">
+                                        <input id="editProductIsReward" name="is_reward" type="checkbox" class="form-check-input" />
+                                        <label for="editProductIsReward" class="form-check-label">Reward item only</label>
+                                    </div>
                                 </div>
                                 <div class="col-sm-6">
                                     <label class="form-label" for="editProductPriceWithReturn">Price With Return</label>

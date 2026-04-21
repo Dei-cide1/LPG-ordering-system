@@ -71,6 +71,26 @@ class CartService
         }
 
         $items = $this->cartItemModel->getDetailedByCustomerId($customerId);
+        $rewardProductIds = [];
+        foreach ($items as $item) {
+            if (Product::isRewardRecord([
+                'is_reward' => $item['is_reward'] ?? 0,
+                'name' => $item['product_name'] ?? '',
+            ])) {
+                $rewardProductIds[] = (int) $item['product_id'];
+            }
+        }
+
+        if ($rewardProductIds !== []) {
+            $this->cartItemModel->clearByCustomerIdAndProductIds($customerId, $rewardProductIds);
+            $items = array_values(array_filter($items, static function (array $item): bool {
+                return !Product::isRewardRecord([
+                    'is_reward' => $item['is_reward'] ?? 0,
+                    'name' => $item['product_name'] ?? '',
+                ]);
+            }));
+        }
+
         $total = 0.0;
 
         foreach ($items as &$item) {
@@ -96,6 +116,14 @@ class CartService
         $product = $this->productModel->findById($productId);
         if (!$product) {
             throw new RuntimeException('Product does not exist.');
+        }
+
+        if (Product::isRewardRecord($product)) {
+            throw new RuntimeException('Reward items cannot be added to the paid cart.');
+        }
+
+        if ((string) ($product['status'] ?? '') !== 'available') {
+            throw new RuntimeException('Product is unavailable.');
         }
 
         return $product;

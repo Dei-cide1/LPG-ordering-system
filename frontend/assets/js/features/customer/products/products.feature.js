@@ -5,7 +5,10 @@
     function listProducts(options) {
         return global.API.get('products', options).then(function (response) {
             var payload = global.UI.payloadOf(response);
-            return Array.isArray(payload.products) ? payload.products : [];
+            var products = Array.isArray(payload.products) ? payload.products : [];
+            return products.filter(function (product) {
+                return !global.CustomerProductsUI.isRewardOnlyProduct(product);
+            });
         });
     }
 
@@ -42,6 +45,10 @@
 
     function getDisplayPrice(product) {
         return Number(product.price_with_return || product.price_without_return || 0);
+    }
+
+    function isRewardOnlyProduct(product) {
+        return Number(product && product.is_reward || 0) === 1;
     }
 
     function setLoading(loadingNode, refreshButton, productGrid, emptyState, isLoading) {
@@ -194,6 +201,7 @@
 
     global.CustomerProductsUI = {
         getDisplayPrice: getDisplayPrice,
+        isRewardOnlyProduct: isRewardOnlyProduct,
         setLoading: setLoading,
         renderCartSummary: renderCartSummary,
         renderRewards: renderRewards,

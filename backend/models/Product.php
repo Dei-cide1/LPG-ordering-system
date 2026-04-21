@@ -13,10 +13,15 @@ class Product
         $this->db = Database::getConnection();
     }
 
+    public static function isRewardRecord(array $product): bool
+    {
+        return !empty($product['is_reward']);
+    }
+
     public function findById(int $id): ?array
     {
         $stmt = $this->db->prepare(
-            'SELECT id, name, description, size, price_with_return, price_without_return, stock_quantity, image, status, created_at
+            'SELECT id, name, description, size, price_with_return, price_without_return, stock_quantity, image, is_reward, status, created_at
              FROM products
              WHERE id = :id
              LIMIT 1'
@@ -30,7 +35,7 @@ class Product
     public function findByName(string $name): ?array
     {
         $stmt = $this->db->prepare(
-            'SELECT id, name, description, size, price_with_return, price_without_return, stock_quantity, image, status, created_at
+            'SELECT id, name, description, size, price_with_return, price_without_return, stock_quantity, image, is_reward, status, created_at
              FROM products
              WHERE name = :name
              LIMIT 1'
@@ -52,7 +57,7 @@ class Product
 
         $placeholders = implode(', ', array_fill(0, count($normalized), '?'));
         $stmt = $this->db->prepare(
-            "SELECT id, name, description, size, price_with_return, price_without_return, stock_quantity, image, status, created_at
+            "SELECT id, name, description, size, price_with_return, price_without_return, stock_quantity, image, is_reward, status, created_at
              FROM products
              WHERE id IN ($placeholders)"
         );
@@ -64,9 +69,34 @@ class Product
     public function getAvailableProducts(?int $limit = null, int $offset = 0): array
     {
         $sql =
-            "SELECT id, name, description, size, price_with_return, price_without_return, stock_quantity, image, status, created_at
+            "SELECT id, name, description, size, price_with_return, price_without_return, stock_quantity, image, is_reward, status, created_at
              FROM products
              WHERE status = 'available'
+               AND is_reward = 0
+             ORDER BY id DESC";
+        $params = [];
+
+        if ($limit !== null) {
+            $sql .= ' LIMIT :limit OFFSET :offset';
+            $params = ['limit' => $limit, 'offset' => $offset];
+        }
+
+        $stmt = $this->db->prepare($sql);
+        foreach ($params as $key => $value) {
+            $stmt->bindValue(':' . $key, $value, PDO::PARAM_INT);
+        }
+        $stmt->execute();
+
+        return $stmt->fetchAll();
+    }
+
+    public function getAvailableRewardProducts(?int $limit = null, int $offset = 0): array
+    {
+        $sql =
+            "SELECT id, name, description, size, price_with_return, price_without_return, stock_quantity, image, is_reward, status, created_at
+             FROM products
+             WHERE status = 'available'
+               AND is_reward = 1
              ORDER BY id DESC";
         $params = [];
 
@@ -87,7 +117,7 @@ class Product
     public function getAll(?int $limit = null, int $offset = 0): array
     {
         $sql =
-            'SELECT id, name, description, size, price_with_return, price_without_return, stock_quantity, image, status, created_at
+            'SELECT id, name, description, size, price_with_return, price_without_return, stock_quantity, image, is_reward, status, created_at
              FROM products
              ORDER BY id DESC';
         $params = [];
@@ -127,8 +157,8 @@ class Product
     public function create(array $data): int
     {
         $stmt = $this->db->prepare(
-            'INSERT INTO products (name, description, size, price_with_return, price_without_return, stock_quantity, image, status)
-             VALUES (:name, :description, :size, :price_with_return, :price_without_return, :stock_quantity, :image, :status)'
+            'INSERT INTO products (name, description, size, price_with_return, price_without_return, stock_quantity, image, is_reward, status)
+             VALUES (:name, :description, :size, :price_with_return, :price_without_return, :stock_quantity, :image, :is_reward, :status)'
         );
 
         $stmt->execute([
@@ -139,6 +169,7 @@ class Product
             'price_without_return' => $data['price_without_return'],
             'stock_quantity' => (int) ($data['stock_quantity'] ?? 0),
             'image' => $data['image'] ?? null,
+            'is_reward' => !empty($data['is_reward']) ? 1 : 0,
             'status' => $data['status'] ?? 'available',
         ]);
 
@@ -195,6 +226,7 @@ class Product
                  price_with_return = :price_with_return,
                  price_without_return = :price_without_return,
                  stock_quantity = :stock_quantity,
+                 is_reward = :is_reward,
                  status = :status
              WHERE id = :id'
         );
@@ -206,6 +238,7 @@ class Product
             'price_with_return' => $data['price_with_return'],
             'price_without_return' => $data['price_without_return'],
             'stock_quantity' => $data['stock_quantity'],
+            'is_reward' => !empty($data['is_reward']) ? 1 : 0,
             'status' => $data['status'],
         ]);
 

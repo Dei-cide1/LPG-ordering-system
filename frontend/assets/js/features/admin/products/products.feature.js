@@ -104,8 +104,11 @@
         var availableCount = products.filter(function (product) {
             return String(product.status || '').toLowerCase() === 'available';
         }).length;
+        var rewardCount = products.filter(function (product) {
+            return Number(product.is_reward || 0) === 1;
+        }).length;
 
-        node.innerHTML = '<strong>' + products.length + '</strong> products <span class="text-muted">|</span> <strong>' + availableCount + '</strong> available';
+        node.innerHTML = '<strong>' + products.length + '</strong> products <span class="text-muted">|</span> <strong>' + availableCount + '</strong> available <span class="text-muted">|</span> <strong>' + rewardCount + '</strong> rewards';
     }
 
     function renderRow(product) {
@@ -122,6 +125,7 @@
                             '<div class="d-flex flex-wrap align-items-center gap-2 mb-1">' +
                                 '<h3 class="product-list-row__title">' + global.UI.escapeHtml(product.name) + '</h3>' +
                                 statusBadge(product.status) +
+                                (Number(product.is_reward || 0) === 1 ? '<span class="badge rounded-pill text-bg-warning">Reward</span>' : '') +
                             '</div>' +
                             '<div class="product-list-row__meta">' +
                                 '<span>ID #' + global.UI.escapeHtml(product.id) + '</span>' +
@@ -253,6 +257,7 @@
         editProductForm.elements.price_with_return.value = product.price_with_return || 0;
         editProductForm.elements.price_without_return.value = product.price_without_return || 0;
         editProductForm.elements.status.value = product.status || 'available';
+        editProductForm.elements.is_reward.checked = Number(product.is_reward || 0) === 1;
         editProductForm.elements.image.value = product.image || '';
         editProductForm.elements.image_file.value = '';
         AdminProductsUI.renderEditPreview(editProductImagePreview, product);
@@ -332,6 +337,7 @@
             productForm.reset();
             productForm.elements.stock_quantity.value = 0;
             productForm.elements.status.value = 'available';
+            productForm.elements.is_reward.checked = false;
             createProductModal.show();
         });
     }
@@ -353,12 +359,14 @@
                 price_without_return: Number(formData.get('price_without_return') || 0),
                 stock_quantity: Number(formData.get('stock_quantity') || 0),
                 image: formData.get('image'),
-                status: formData.get('status')
+                status: formData.get('status'),
+                is_reward: formData.get('is_reward') === 'on'
             }, requestOptions());
 
             productForm.reset();
             productForm.elements.stock_quantity.value = 0;
             productForm.elements.status.value = 'available';
+            productForm.elements.is_reward.checked = false;
             if (createProductModal) {
                 createProductModal.hide();
             }
@@ -408,7 +416,8 @@
                 price_without_return: Number(editProductForm.elements.price_without_return.value || 0),
                 stock_quantity: Number(getProductById(productId).stock_quantity || 0),
                 status: editProductForm.elements.status.value,
-                image: editProductForm.elements.image.value
+                image: editProductForm.elements.image.value,
+                is_reward: editProductForm.elements.is_reward.checked
             }, requestOptions());
             if (editProductModal) {
                 editProductModal.hide();

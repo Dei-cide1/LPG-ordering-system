@@ -20,30 +20,38 @@ $method = strtoupper($_SERVER['REQUEST_METHOD'] ?? '');
 
 switch ($action) {
     case 'rewards':
-        if ($method !== 'GET') {
-            header('Allow: GET');
-            error_response('Method not allowed.', 405);
-        }
-
         $rewardService = new RewardService();
         $subAction = $segments[2] ?? null;
 
-        try {
-            if ($subAction === null || $subAction === '' || $subAction === 'history') {
-                $history = $rewardService->getRewardHistory($customerId);
-                success_response(['history' => $history], 'Reward history retrieved successfully.');
-            }
+        switch ($method) {
+            case 'GET':
+                try {
+                    if ($subAction === null || $subAction === '' || $subAction === 'history') {
+                        $ledger = $rewardService->getRewardLedger($customerId);
+                        success_response(['ledger' => $ledger], 'Reward ledger retrieved successfully.');
+                    }
 
-            if ($subAction === 'progress') {
-                $progress = $rewardService->getRewardProgress($customerId);
-                success_response($progress, 'Reward progress retrieved successfully.');
-            }
+                    if ($subAction === 'progress') {
+                        $progress = $rewardService->getRewardProgress($customerId);
+                        success_response($progress, 'Reward progress retrieved successfully.');
+                    }
 
-            error_response('Invalid rewards route.', 404);
-        } catch (RuntimeException $e) {
-            error_response($e->getMessage(), 422);
-        } catch (Throwable $e) {
-            error_response('Unable to retrieve rewards at the moment.', 500);
+                    if ($subAction === 'catalog') {
+                        $catalog = $rewardService->getRewardCatalog($customerId);
+                        success_response($catalog, 'Reward catalog retrieved successfully.');
+                    }
+
+                    error_response('Invalid rewards route.', 404);
+                } catch (RuntimeException $e) {
+                    error_response($e->getMessage(), 422);
+                } catch (Throwable $e) {
+                    error_response('Unable to retrieve rewards at the moment.', 500);
+                }
+                break;
+
+            default:
+                header('Allow: GET');
+                error_response('Method not allowed.', 405);
         }
         break;
 

@@ -13,7 +13,7 @@
         <section class="customer-helper-card">
             <div class="customer-page-kicker mb-2">Reward Tracking</div>
             <h1 class="h4 customer-page-heading">Rewards</h1>
-            <p class="customer-page-subtitle">View backend-calculated reward progress and reward history.</p>
+            <p class="customer-page-subtitle">Track reward progress, review available ledger balances, and redeem only from checkout.</p>
         </section>
     </template>
     <template id="customerPageContentTemplate">
@@ -24,11 +24,13 @@
                 <section class="customer-panel">
                     <div id="progressCard"></div>
                 </section>
+                <section class="customer-panel mt-4">
+                    <div id="redeemCatalog"></div>
+                </section>
             </div>
             <div class="col-12 col-lg-8">
                 <section class="customer-panel">
                     <div id="historyList"></div>
-                    <div id="rewardsPagination" class="d-none pt-2"></div>
                 </section>
             </div>
         </div>

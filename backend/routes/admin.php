@@ -245,6 +245,7 @@ switch ($action) {
                 $payload['stock_quantity'] = sanitize_int_input($payload['stock_quantity'] ?? 0);
                 $payload['status'] = isset($payload['status']) ? sanitize_string($payload['status']) : 'available';
                 $payload['image'] = sanitize_nullable_string($payload['image'] ?? null);
+                $payload['is_reward'] = sanitize_bool_input($payload['is_reward'] ?? false);
 
                 if ($payload['price_with_return'] < 0 || $payload['price_without_return'] < 0) {
                     error_response('Product prices cannot be negative.', 422);
@@ -282,6 +283,7 @@ switch ($action) {
                 $payload['price_without_return'] = (float) $payload['price_without_return'];
                 $payload['stock_quantity'] = sanitize_int_input($payload['stock_quantity']);
                 $payload['status'] = sanitize_string($payload['status']);
+                $payload['is_reward'] = sanitize_bool_input($payload['is_reward'] ?? false);
 
                 if ($payload['price_with_return'] < 0 || $payload['price_without_return'] < 0) {
                     error_response('Product prices cannot be negative.', 422);
