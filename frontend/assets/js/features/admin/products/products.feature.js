@@ -91,6 +91,31 @@
         return '<span class="badge rounded-pill ' + badgeClass + '">' + global.UI.escapeHtml(label) + '</span>';
     }
 
+    function filterProducts(products, filters) {
+        var search = String(filters && filters.search || '').trim().toLowerCase();
+        var status = String(filters && filters.status || '').trim().toLowerCase();
+        var type = String(filters && filters.type || '').trim().toLowerCase();
+        var stock = String(filters && filters.stock || '').trim().toLowerCase();
+
+        return (Array.isArray(products) ? products : []).filter(function (product) {
+            var normalizedStatus = String(product.status || '').toLowerCase();
+            var isReward = Number(product.is_reward || 0) === 1;
+            var stockQuantity = Number(product.stock_quantity || 0);
+            var haystack = [
+                String(product.id || ''),
+                String(product.name || ''),
+                String(product.size || '')
+            ].join(' ').toLowerCase();
+
+            var matchesSearch = !search || haystack.indexOf(search) !== -1;
+            var matchesStatus = !status || normalizedStatus === status;
+            var matchesType = !type || (type === 'reward' ? isReward : !isReward);
+            var matchesStock = !stock || (stock === 'in_stock' ? stockQuantity > 0 : stockQuantity <= 0);
+
+            return matchesSearch && matchesStatus && matchesType && matchesStock;
+        });
+    }
+
     function renderSummary(node, products) {
         if (!node) {
             return;
@@ -176,6 +201,7 @@
 
     global.AdminProductsUI = {
         renderContractWarning: renderContractWarning,
+        filterProducts: filterProducts,
         renderProductsList: renderProductsList,
         renderEditPreview: renderEditPreview
     };
@@ -193,6 +219,12 @@
     var pageMessage = document.getElementById('pageMessage');
     var productsList = document.getElementById('productsList');
     var productsSummary = document.getElementById('productsSummary');
+    var productSearchInput = document.getElementById('productSearchInput');
+    var refreshProductsButton = document.getElementById('refreshProductsButton');
+    var productStatusFilter = document.getElementById('productStatusFilter');
+    var productTypeFilter = document.getElementById('productTypeFilter');
+    var productStockFilter = document.getElementById('productStockFilter');
+    var resetProductsFilterButton = document.getElementById('resetProductsFilterButton');
     var productForm = document.getElementById('productForm');
     var contractWarning = document.getElementById('contractWarning');
     var openCreateProductModalButton = document.getElementById('openCreateProductModal');
@@ -216,7 +248,13 @@
         status: 'init',
         error: null,
         products: [],
-        selectedProductId: null
+        selectedProductId: null,
+        filters: {
+            search: '',
+            status: '',
+            type: '',
+            stock: ''
+        }
     };
 
     if (!productsList || !productForm || !editProductForm || !restockProductForm) {
@@ -237,6 +275,26 @@
 
     function setMessage(type, text) {
         UI.setAlert(pageMessage, type, text);
+    }
+
+    function syncFilterControls() {
+        if (productSearchInput) {
+            productSearchInput.value = state.filters.search;
+        }
+        if (productStatusFilter) {
+            productStatusFilter.value = state.filters.status;
+        }
+        if (productTypeFilter) {
+            productTypeFilter.value = state.filters.type;
+        }
+        if (productStockFilter) {
+            productStockFilter.value = state.filters.stock;
+        }
+    }
+
+    function renderProducts() {
+        var visibleProducts = AdminProductsUI.filterProducts(state.products, state.filters);
+        AdminProductsUI.renderProductsList(productsList, visibleProducts, productsSummary);
     }
 
     function getProductById(productId) {
@@ -310,7 +368,8 @@
                 return;
             }
             state.products = products.slice();
-            AdminProductsUI.renderProductsList(productsList, state.products, productsSummary);
+            syncFilterControls();
+            renderProducts();
             state.status = 'success';
             UI.setRequestState(pageMessage, 'success');
         } catch (error) {
@@ -339,6 +398,58 @@
             productForm.elements.status.value = 'available';
             productForm.elements.is_reward.checked = false;
             createProductModal.show();
+        });
+    }
+
+    if (productSearchInput) {
+        productSearchInput.addEventListener('input', function () {
+            state.filters.search = String(productSearchInput.value || '').trim();
+            renderProducts();
+        });
+    }
+
+    if (productStatusFilter) {
+        productStatusFilter.addEventListener('change', function () {
+            state.filters.status = productStatusFilter.value || '';
+            renderProducts();
+        });
+    }
+
+    if (productTypeFilter) {
+        productTypeFilter.addEventListener('change', function () {
+            state.filters.type = productTypeFilter.value || '';
+            renderProducts();
+        });
+    }
+
+    if (productStockFilter) {
+        productStockFilter.addEventListener('change', function () {
+            state.filters.stock = productStockFilter.value || '';
+            renderProducts();
+        });
+    }
+
+    if (resetProductsFilterButton) {
+        resetProductsFilterButton.addEventListener('click', function () {
+            state.filters = {
+                search: state.filters.search,
+                status: '',
+                type: '',
+                stock: ''
+            };
+            syncFilterControls();
+            renderProducts();
+        });
+    }
+
+    if (refreshProductsButton) {
+        refreshProductsButton.addEventListener('click', async function () {
+            UI.setButtonLoading(refreshProductsButton, true, 'Refreshing...');
+            try {
+                await loadProducts();
+            } finally {
+                UI.setButtonLoading(refreshProductsButton, false);
+            }
         });
     }
 

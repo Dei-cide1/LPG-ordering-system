@@ -414,8 +414,13 @@
     }
 
     if (refreshOrdersBtn) {
-        refreshOrdersBtn.addEventListener('click', function () {
-            loadPage(false);
+        refreshOrdersBtn.addEventListener('click', async function () {
+            UI.setButtonLoading(refreshOrdersBtn, true, 'Refreshing...');
+            try {
+                await loadPage(false);
+            } finally {
+                UI.setButtonLoading(refreshOrdersBtn, false);
+            }
         });
     }
 

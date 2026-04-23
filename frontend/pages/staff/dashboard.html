@@ -79,6 +79,19 @@
 
         <div id="operationsWrap">
             <section class="rider-card mb-4">
+                <div class="d-flex flex-column flex-lg-row justify-content-between align-items-lg-center gap-3">
+                    <div>
+                        <div class="customer-page-kicker mb-2">Queue Controls</div>
+                        <h2 class="h5 mb-0">Refresh Or Filter Rider Work</h2>
+                    </div>
+                    <div class="d-flex gap-2">
+                        <button id="refreshDashboardBtn" type="button" class="btn btn-outline-primary">Refresh</button>
+                        <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#riderDashboardFilterModal">Filter</button>
+                    </div>
+                </div>
+            </section>
+
+            <section class="rider-card mb-4">
                 <div class="d-flex flex-column flex-lg-row justify-content-between gap-3 align-items-lg-center mb-3">
                     <div>
                         <div class="customer-page-kicker mb-2">Live Deliveries</div>
@@ -100,6 +113,31 @@
             </section>
         </div>
     </template>
+
+    <div class="modal fade" id="riderDashboardFilterModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content border-0">
+                <div class="modal-header">
+                    <div>
+                        <div class="customer-page-kicker mb-1">Queue Filter</div>
+                        <h2 class="modal-title h4 mb-0">Filter Active And Assigned Work</h2>
+                    </div>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <div id="riderTimeSlotFilterGroup" class="btn-group flex-wrap" role="group" aria-label="Rider time slot filter">
+                        <button type="button" class="btn btn-outline-secondary active" data-time-slot="">All</button>
+                        <button type="button" class="btn btn-outline-secondary" data-time-slot="MORNING">Morning</button>
+                        <button type="button" class="btn btn-outline-secondary" data-time-slot="AFTERNOON">Afternoon</button>
+                        <button type="button" class="btn btn-outline-secondary" data-time-slot="EVENING">Evening</button>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Close</button>
+                </div>
+            </div>
+        </div>
+    </div>
 
     <div class="modal fade" id="deliveryModal" tabindex="-1" aria-hidden="true">
         <div class="modal-dialog modal-lg modal-dialog-centered">

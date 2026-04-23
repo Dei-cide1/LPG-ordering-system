@@ -87,6 +87,12 @@
         });
     }
 
+    function filterByTimeSlot(deliveries, timeSlot) {
+        return (Array.isArray(deliveries) ? deliveries : []).filter(function (delivery) {
+            return !timeSlot || String(delivery.time_slot || '') === timeSlot;
+        });
+    }
+
     function summarizeDeliveries(deliveries) {
         var source = Array.isArray(deliveries) ? deliveries : [];
 
@@ -174,18 +180,20 @@
         }
     }
 
-    function renderTabContent(panel, pagination, deliveries, currentTab, availability, page, hasNextPage) {
+    function renderTabContent(panel, pagination, deliveries, currentTab, availability, page, hasNextPage, timeSlot) {
+        var filteredDeliveries = filterByTimeSlot(deliveries, timeSlot);
+
         if (!panel) {
             return;
         }
 
-        if (!deliveries.length) {
+        if (!filteredDeliveries.length) {
             global.UI.renderEmpty(panel, 'No deliveries found', 'There are no deliveries in this tab for the current rider account.');
             renderPagination(pagination, 1, false);
             return;
         }
 
-        panel.innerHTML = deliveries.map(function (delivery) {
+        panel.innerHTML = filteredDeliveries.map(function (delivery) {
             var isAssigned = delivery.order_status === 'Assigned';
             var action = currentTab === 'active'
                 ? (isAssigned ? 'start' : 'complete')
@@ -268,6 +276,7 @@
         summarizeDeliveries: summarizeDeliveries,
         renderSummary: renderSummary,
         renderTabButtons: renderTabButtons,
+        filterByTimeSlot: filterByTimeSlot,
         renderPagination: renderPagination,
         renderLoading: renderLoading,
         renderTabContent: renderTabContent,
@@ -289,6 +298,8 @@
     var summaryContainer = document.getElementById('deliveriesSummary');
     var panel = document.getElementById('deliveriesTabPanel');
     var pagination = document.getElementById('deliveriesPagination');
+    var timeSlotFilterGroup = document.getElementById('deliveriesTimeSlotFilterGroup');
+    var refreshDeliveriesBtn = document.getElementById('refreshDeliveriesBtn');
     var modalElement = document.getElementById('deliveryHistoryModal');
     var modalBody = document.getElementById('deliveryHistoryBody');
     var modalTitle = document.getElementById('deliveryHistoryTitle');
@@ -320,6 +331,7 @@
         },
         selectedDelivery: null,
         pageSize: 5,
+        timeSlot: '',
         pages: {
             active: 1,
             delivered: 1,
@@ -330,6 +342,7 @@
         requestInFlight: false,
         actionInFlight: false,
         modalOpen: false,
+        pendingRefresh: false,
         summarySignature: '',
         tabSignature: ''
     };
@@ -395,6 +408,7 @@
         var scrollY = globalThis.scrollY || 0;
         RiderDeliveriesUI.renderSummary(summaryContainer, state.summary);
         RiderDeliveriesUI.renderTabButtons(state.currentTab);
+        syncTimeSlotFilterButtons();
         RiderDeliveriesUI.renderTabContent(
             panel,
             pagination,
@@ -402,9 +416,22 @@
             state.currentTab,
             state.availability,
             currentPage(),
-            state.hasNextPage
+            state.hasNextPage,
+            state.timeSlot
         );
         globalThis.scrollTo(scrollX, scrollY);
+    }
+
+    function syncTimeSlotFilterButtons() {
+        if (!timeSlotFilterGroup) {
+            return;
+        }
+
+        Array.prototype.forEach.call(timeSlotFilterGroup.querySelectorAll('[data-time-slot]'), function (button) {
+            var isActive = button.getAttribute('data-time-slot') === state.timeSlot;
+            button.classList.toggle('active', isActive);
+            button.setAttribute('aria-pressed', isActive ? 'true' : 'false');
+        });
     }
 
     function buildSummarySignature(summary) {
@@ -416,7 +443,8 @@
         return JSON.stringify({
             availability: availability || '',
             hasNextPage: !!hasNextPage,
-            deliveries: (Array.isArray(deliveries) ? deliveries : []).map(function (delivery) {
+            timeSlot: state.timeSlot || '',
+            deliveries: RiderDeliveriesUI.filterByTimeSlot(deliveries, state.timeSlot).map(function (delivery) {
                 return [
                     delivery.order_id,
                     delivery.order_status,
@@ -472,6 +500,7 @@
         var runId;
 
         if (state.requestInFlight || state.actionInFlight || state.modalOpen) {
+            state.pendingRefresh = !isInitialLoad;
             return false;
         }
 
@@ -537,6 +566,10 @@
         } finally {
             if (guard.isRunActive(runId)) {
                 state.requestInFlight = false;
+                if (state.pendingRefresh && !state.actionInFlight && !state.modalOpen) {
+                    state.pendingRefresh = false;
+                    refreshPage(false);
+                }
             }
         }
     }
@@ -573,10 +606,16 @@
     deliveriesSection.addEventListener('click', function (event) {
         var tabButton = event.target.closest('[data-tab]');
         if (tabButton) {
-            state.currentTab = tabButton.getAttribute('data-tab');
+            var nextTab = tabButton.getAttribute('data-tab');
+            if (nextTab === state.currentTab) {
+                return;
+            }
+
+            state.currentTab = nextTab;
             setCurrentPage(1);
             setMessage('', '');
             state.status = 'loading';
+            RiderDeliveriesUI.renderTabButtons(state.currentTab);
             refreshPage(false);
             return;
         }
@@ -592,6 +631,34 @@
             }
         }
     });
+
+    if (timeSlotFilterGroup) {
+        timeSlotFilterGroup.addEventListener('click', function (event) {
+            var button = event.target.closest('[data-time-slot]');
+            if (!button) {
+                return;
+            }
+
+            var nextTimeSlot = button.getAttribute('data-time-slot') || '';
+            if (nextTimeSlot === state.timeSlot) {
+                return;
+            }
+
+            state.timeSlot = nextTimeSlot;
+            renderTabContent();
+        });
+    }
+
+    if (refreshDeliveriesBtn) {
+        refreshDeliveriesBtn.addEventListener('click', async function () {
+            UI.setButtonLoading(refreshDeliveriesBtn, true, 'Refreshing...');
+            try {
+                await refreshPage(false);
+            } finally {
+                UI.setButtonLoading(refreshDeliveriesBtn, false);
+            }
+        });
+    }
 
     panel.addEventListener('click', function (event) {
         var button = event.target.closest('button[data-action]');

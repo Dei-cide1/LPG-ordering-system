@@ -15,17 +15,14 @@
 
         <section class="card border-0 shadow-sm mb-4">
             <div class="card-body">
-                <div class="row g-3 align-items-end">
-                    <div class="col-12 col-md-3"><label for="logUserId" class="form-label fw-semibold">User ID</label><input id="logUserId" type="number" min="1" class="form-control" placeholder="Optional" /></div>
-                    <div class="col-12 col-md-3"><label for="logAction" class="form-label fw-semibold">Action</label><input id="logAction" class="form-control" placeholder="e.g. UPDATE_USER_STATUS" /></div>
-                    <div class="col-12 col-md-3"><label for="logReferenceType" class="form-label fw-semibold">Reference Type</label><input id="logReferenceType" class="form-control" placeholder="Optional" /></div>
-                    <div class="col-12 col-md-3"><label for="logSearch" class="form-label fw-semibold">Search</label><input id="logSearch" class="form-control" placeholder="Description or action" /></div>
-                    <div class="col-12 col-md-3"><label for="logStartDate" class="form-label fw-semibold">Start Date</label><input id="logStartDate" type="date" class="form-control" /></div>
-                    <div class="col-12 col-md-3"><label for="logEndDate" class="form-label fw-semibold">End Date</label><input id="logEndDate" type="date" class="form-control" /></div>
-                    <div class="col-12 col-md-2"><label for="logPerPage" class="form-label fw-semibold">Rows</label><select id="logPerPage" class="form-select"><option value="10">10</option><option value="20">20</option><option value="50">50</option></select></div>
-                    <div class="col-12 col-md-4 d-flex gap-2">
-                        <button id="loadLogsBtn" type="button" class="btn btn-primary flex-fill">Apply Filters</button>
-                        <button id="resetLogsBtn" type="button" class="btn btn-outline-secondary">Reset</button>
+                <div class="d-flex flex-column flex-lg-row gap-3 align-items-lg-center">
+                    <div class="flex-grow-1">
+                        <label for="logSearch" class="form-label fw-semibold">Search</label>
+                        <input id="logSearch" class="form-control" placeholder="Description or action" />
+                    </div>
+                    <div class="d-flex gap-2 align-self-stretch align-self-lg-end">
+                        <button id="refreshLogsBtn" type="button" class="btn btn-outline-primary">Refresh</button>
+                        <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#logsFilterModal">Filter</button>
                     </div>
                 </div>
             </div>
@@ -39,6 +36,34 @@
             </div>
         </section>
     </template>
+
+    <div class="modal fade" id="logsFilterModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content border-0">
+                <div class="modal-header">
+                    <div>
+                        <div class="customer-page-kicker mb-1">Log Filters</div>
+                        <h2 class="modal-title h4 mb-0">Refine Activity Logs</h2>
+                    </div>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="row g-3">
+                        <div class="col-12 col-md-6"><label for="logUserId" class="form-label fw-semibold">User ID</label><input id="logUserId" type="number" min="1" class="form-control" placeholder="Optional" /></div>
+                        <div class="col-12 col-md-6"><label for="logAction" class="form-label fw-semibold">Action</label><input id="logAction" class="form-control" placeholder="e.g. UPDATE_USER_STATUS" /></div>
+                        <div class="col-12 col-md-6"><label for="logReferenceType" class="form-label fw-semibold">Reference Type</label><input id="logReferenceType" class="form-control" placeholder="Optional" /></div>
+                        <div class="col-12 col-md-6"><label for="logPerPage" class="form-label fw-semibold">Rows</label><select id="logPerPage" class="form-select"><option value="10">10</option><option value="20">20</option><option value="50">50</option></select></div>
+                        <div class="col-12 col-md-6"><label for="logStartDate" class="form-label fw-semibold">Start Date</label><input id="logStartDate" type="date" class="form-control" /></div>
+                        <div class="col-12 col-md-6"><label for="logEndDate" class="form-label fw-semibold">End Date</label><input id="logEndDate" type="date" class="form-control" /></div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button id="resetLogsBtn" type="button" class="btn btn-outline-secondary">Reset</button>
+                    <button id="loadLogsBtn" type="button" class="btn btn-primary" data-bs-dismiss="modal">Apply Filters</button>
+                </div>
+            </div>
+        </div>
+    </div>
 
     <script src="/frontend/assets/js/core/config/config.js"></script>
     <script src="/frontend/assets/js/core/api/client.js"></script>

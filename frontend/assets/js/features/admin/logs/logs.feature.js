@@ -134,6 +134,7 @@
     var logsSummary = document.getElementById('logsSummary');
     var logsPagination = document.getElementById('logsPagination');
     var loadLogsBtn = document.getElementById('loadLogsBtn');
+    var refreshLogsBtn = document.getElementById('refreshLogsBtn');
     var resetLogsBtn = document.getElementById('resetLogsBtn');
     var logUserId = document.getElementById('logUserId');
     var logAction = document.getElementById('logAction');
@@ -262,9 +263,34 @@
         loadLogs();
     });
 
+    if (refreshLogsBtn) {
+        refreshLogsBtn.addEventListener('click', async function () {
+            state.page = 1;
+            state.perPage = Number(logPerPage && logPerPage.value || state.perPage || 10);
+            UI.setButtonLoading(refreshLogsBtn, true, 'Refreshing...');
+            try {
+                await loadLogs();
+            } finally {
+                UI.setButtonLoading(refreshLogsBtn, false);
+            }
+        });
+    }
+
     if (resetLogsBtn) {
         resetLogsBtn.addEventListener('click', function () {
             resetFilters();
+            loadLogs();
+        });
+    }
+
+    if (logSearch) {
+        logSearch.addEventListener('keydown', function (event) {
+            if (event.key !== 'Enter') {
+                return;
+            }
+
+            event.preventDefault();
+            state.page = 1;
             loadLogs();
         });
     }

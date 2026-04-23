@@ -88,8 +88,11 @@
         }
     }
 
-    function renderPanels(deliveries, availability, elements) {
-        var grouped = global.RiderDeliveryUI.groupDeliveries(deliveries);
+    function renderPanels(deliveries, availability, elements, timeSlot) {
+        var filteredDeliveries = (Array.isArray(deliveries) ? deliveries : []).filter(function (delivery) {
+            return !timeSlot || String(delivery.time_slot || '') === timeSlot;
+        });
+        var grouped = global.RiderDeliveryUI.groupDeliveries(filteredDeliveries);
         var offline = global.RiderShared.isOffline(availability);
         var activeDeliveryPanel = elements.activeDeliveryPanel;
         var assignedQueuePanel = elements.assignedQueuePanel;
@@ -216,6 +219,8 @@
     var pageMessage = document.getElementById('pageMessage');
     var activeDeliveryPanel = document.getElementById('activeDeliveryPanel');
     var assignedQueuePanel = document.getElementById('assignedQueuePanel');
+    var timeSlotFilterGroup = document.getElementById('riderTimeSlotFilterGroup');
+    var refreshDashboardBtn = document.getElementById('refreshDashboardBtn');
     var operationsWrap = document.getElementById('operationsWrap');
     var offlineNotice = document.getElementById('offlineNotice');
     var toggleBtn = document.getElementById('toggleAvailabilityBtn');
@@ -242,6 +247,7 @@
         profile: null,
         availability: null,
         deliveries: [],
+        timeSlot: '',
         selectedDelivery: null,
         requestInFlight: false,
         actionInFlight: false,
@@ -308,7 +314,20 @@
     }
 
     function renderPanels() {
-        RiderDashboardUI.renderPanels(dashboardState.deliveries, dashboardState.availability, elements);
+        RiderDashboardUI.renderPanels(dashboardState.deliveries, dashboardState.availability, elements, dashboardState.timeSlot);
+        syncTimeSlotFilterButtons();
+    }
+
+    function syncTimeSlotFilterButtons() {
+        if (!timeSlotFilterGroup) {
+            return;
+        }
+
+        Array.prototype.forEach.call(timeSlotFilterGroup.querySelectorAll('[data-time-slot]'), function (button) {
+            var isActive = button.getAttribute('data-time-slot') === dashboardState.timeSlot;
+            button.classList.toggle('active', isActive);
+            button.setAttribute('aria-pressed', isActive ? 'true' : 'false');
+        });
     }
 
     function buildDatasetSignature(availability, deliveries) {
@@ -652,6 +671,29 @@
 
         openDeliveryModal(delivery, button.getAttribute('data-action'));
     });
+
+    if (timeSlotFilterGroup) {
+        timeSlotFilterGroup.addEventListener('click', function (event) {
+            var button = event.target.closest('[data-time-slot]');
+            if (!button) {
+                return;
+            }
+
+            dashboardState.timeSlot = button.getAttribute('data-time-slot') || '';
+            renderPanels();
+        });
+    }
+
+    if (refreshDashboardBtn) {
+        refreshDashboardBtn.addEventListener('click', async function () {
+            UI.setButtonLoading(refreshDashboardBtn, true, 'Refreshing...');
+            try {
+                await refreshDashboardState(false);
+            } finally {
+                UI.setButtonLoading(refreshDashboardBtn, false);
+            }
+        });
+    }
 
     modalActionBtn.addEventListener('click', async function () {
         var action = modalActionBtn.dataset.action || '';
