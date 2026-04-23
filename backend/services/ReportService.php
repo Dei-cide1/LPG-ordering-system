@@ -47,7 +47,7 @@ class ReportService
                 'order_id' => (int) $row['order_id'],
                 'staff_id' => (int) $row['staff_id'],
                 'expected' => (int) $row['declared_return_qty'],
-                'received' => !empty($row['empty_received']) ? (int) $row['declared_return_qty'] : 0,
+                'received' => (int) ($row['returned_qty'] ?? 0),
             ];
         }
 
@@ -177,16 +177,11 @@ class ReportService
 
     private function getEmptyTankSummary(): array
     {
-        $rows = $this->reportModel->getEmptyTanksWithProductMeta();
-
-        $totalQuantity = 0;
-        foreach ($rows as $row) {
-            $totalQuantity += (int) $row['quantity'];
-        }
+        $totals = $this->getEmptyReturnTotals();
 
         return [
-            'total_quantity' => $totalQuantity,
-            'by_product' => $rows,
+            'total_quantity' => $totals['confirmed_returned'],
+            'by_product' => [],
         ];
     }
 
@@ -208,7 +203,7 @@ class ReportService
 
         $missingQuantity = 0;
         foreach ($rows as $row) {
-            $missingQuantity += (int) $row['declared_return_qty'];
+            $missingQuantity += max(0, (int) $row['declared_return_qty'] - (int) ($row['returned_qty'] ?? 0));
         }
 
         return [

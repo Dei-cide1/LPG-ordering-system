@@ -113,13 +113,31 @@
                 </div>
                 <div class="modal-body">
                     <div id="deliveryModalBody"></div>
-                    <div id="deliveryModalEmptyWrap" class="form-check mt-3 d-none">
-                        <input class="form-check-input" type="checkbox" id="deliveryModalEmptyReceived">
-                        <label class="form-check-label" for="deliveryModalEmptyReceived">Empty Tank Received</label>
+                    <div id="deliveryModalReturnWrap" class="border rounded-3 p-3 mt-3 d-none">
+                        <label class="form-label fw-semibold" for="deliveryModalReturnedQty">Returned empty cylinders</label>
+                        <div class="input-group">
+                            <input class="form-control" type="number" min="0" step="1" id="deliveryModalReturnedQty">
+                            <button type="button" id="deliveryModalReturnBtn" class="btn btn-outline-primary">Save Quantity</button>
+                        </div>
+                        <div class="form-text" id="deliveryModalReturnHelp">Save the returned quantity before marking the delivery complete.</div>
+                    </div>
+                    <div id="deliveryModalFailureWrap" class="border rounded-3 p-3 mt-3 d-none">
+                        <label class="form-label fw-semibold" for="deliveryModalFailureReason">Failure reason</label>
+                        <select class="form-select mb-2" id="deliveryModalFailureReason">
+                            <option value="CUSTOMER_NOT_AVAILABLE">Customer not available</option>
+                            <option value="CUSTOMER_REFUSED">Customer refused delivery</option>
+                            <option value="NO_EMPTY_TANK_FOR_EXCHANGE">No empty tank for exchange</option>
+                            <option value="WRONG_ADDRESS">Wrong address</option>
+                            <option value="OTHER">Other</option>
+                        </select>
+                        <label class="form-label fw-semibold" for="deliveryModalFailureNotes">Notes</label>
+                        <textarea class="form-control" id="deliveryModalFailureNotes" rows="2" placeholder="Required if reason is Other"></textarea>
+                        <div class="form-text">Use failed only when the gas was not handed over.</div>
                     </div>
                 </div>
                 <div class="modal-footer">
                     <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Close</button>
+                    <button type="button" id="deliveryModalFailBtn" class="btn btn-outline-danger d-none">Mark Failed</button>
                     <button type="button" id="deliveryModalActionBtn" class="btn btn-aj d-none">Confirm</button>
                 </div>
             </div>

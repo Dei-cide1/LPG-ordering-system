@@ -6,9 +6,11 @@ require_once __DIR__ . '/../helpers/utils.php';
 require_once __DIR__ . '/../middleware/auth_jwt.php';
 require_once __DIR__ . '/../middleware/validation.php';
 require_once __DIR__ . '/../services/OrderService.php';
+require_once __DIR__ . '/../services/StaffService.php';
 
-$authUser = require_auth(['customer']);
-$customerId = (int) $authUser['id'];
+$authUser = require_auth(['customer', 'staff']);
+$authRole = (string) $authUser['role'];
+$customerId = $authRole === 'customer' ? (int) $authUser['id'] : 0;
 $method = strtoupper($_SERVER['REQUEST_METHOD'] ?? '');
 $orderService = new OrderService();
 $subAction = $segments[1] ?? null;
@@ -47,6 +49,10 @@ if (!function_exists('reject_unsupported_order_fields')) {
 
 switch ($method) {
     case 'GET':
+        if ($authRole !== 'customer') {
+            error_response('Forbidden.', 403);
+        }
+
         try {
             if ($subAction !== null && $subAction !== '') {
                 $orderId = sanitize_int_input($subAction);
@@ -72,6 +78,18 @@ switch ($method) {
         $redeemRewards = sanitize_bool_input($payload['redeem_rewards'] ?? false);
 
         try {
+            if ($subAction !== null && $subAction !== '' && $nestedAction === 'return-cylinders') {
+                if ($authRole !== 'staff') {
+                    error_response('Forbidden.', 403);
+                }
+
+                error_response('Cylinder returns must be submitted with delivery completion.', 400);
+            }
+
+            if ($authRole !== 'customer') {
+                error_response('Forbidden.', 403);
+            }
+
             if ($subAction !== null && $subAction !== '' && $nestedAction === 'cancel') {
                 reject_unsupported_order_fields($payload, []);
 
@@ -117,20 +135,20 @@ switch ($method) {
                 reject_unsupported_order_fields($payload, [
                     'product_id',
                     'quantity',
-                    'return_empty',
+                    'purchase_type',
                     'address_id',
                     'time_slot',
                     'payment_method',
                     'redeem_rewards',
                 ]);
 
-                validate_required_fields($payload, ['product_id', 'quantity', 'address_id', 'time_slot']);
+                validate_required_fields($payload, ['product_id', 'quantity', 'address_id', 'time_slot', 'purchase_type']);
 
                 $productId = sanitize_int_input($payload['product_id']);
                 $quantity = sanitize_int_input($payload['quantity']);
                 $addressId = sanitize_int_input($payload['address_id']);
                 $timeSlot = sanitize_string($payload['time_slot']);
-                $returnEmpty = sanitize_bool_input($payload['return_empty'] ?? false);
+                $purchaseType = sanitize_string($payload['purchase_type']);
                 $paymentMethod = sanitize_string($payload['payment_method'] ?? 'COD');
 
                 if ($productId <= 0 || $quantity <= 0 || $addressId <= 0) {
@@ -146,7 +164,7 @@ switch ($method) {
                     $timeSlot,
                     $productId,
                     $quantity,
-                    $returnEmpty,
+                    $purchaseType,
                     $paymentMethod,
                     $redeemRewards
                 );
@@ -202,6 +220,10 @@ switch ($method) {
             }
 
             error_response('Invalid orders route.', 404);
+        } catch (DomainException $e) {
+            error_response($e->getMessage(), 400);
+        } catch (InvalidArgumentException $e) {
+            error_response($e->getMessage(), 422);
         } catch (RuntimeException $e) {
             error_response($e->getMessage(), 422);
         } catch (Throwable $e) {

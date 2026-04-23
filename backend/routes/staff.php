@@ -78,17 +78,70 @@ switch ($action) {
             error_response('Invalid order id.', 422);
         }
 
-        $emptyReceived = array_key_exists('empty_received', $payload)
-            ? sanitize_bool_input($payload['empty_received'])
-            : false;
+        $returnedQty = null;
+        if (array_key_exists('returned_qty', $payload)) {
+            if (filter_var($payload['returned_qty'], FILTER_VALIDATE_INT) === false) {
+                error_response('returned_qty must be an integer.', 422);
+            }
+
+            $returnedQty = sanitize_int_input($payload['returned_qty']);
+            if ($returnedQty < 0) {
+                error_response('returned_qty cannot be negative.', 422);
+            }
+        }
 
         try {
-            $staffService->completeDelivery($staffId, $orderId, $emptyReceived);
+            $staffService->completeDelivery($staffId, $orderId, $returnedQty);
             success_response([], 'Delivery completed successfully.');
+        } catch (InvalidArgumentException $e) {
+            error_response($e->getMessage(), 422);
         } catch (RuntimeException $e) {
             error_response($e->getMessage(), 422);
         } catch (Throwable $e) {
             error_response('Unable to complete delivery at the moment.', 500);
+        }
+        break;
+
+    case 'fail':
+        if ($method !== 'POST') {
+            header('Allow: POST');
+            error_response('Method not allowed.', 405);
+        }
+
+        $payload = get_json_input();
+        validate_required_fields($payload, ['order_id', 'failure_reason']);
+
+        $orderId = sanitize_int_input($payload['order_id']);
+        $failureReason = sanitize_string($payload['failure_reason']);
+        $failureNotes = array_key_exists('failure_notes', $payload)
+            ? sanitize_nullable_string($payload['failure_notes'])
+            : null;
+
+        if ($orderId <= 0) {
+            error_response('Invalid order id.', 422);
+        }
+
+        validate_allowed_value('failure_reason', $failureReason, [
+            'CUSTOMER_NOT_AVAILABLE',
+            'CUSTOMER_REFUSED',
+            'NO_EMPTY_TANK_FOR_EXCHANGE',
+            'WRONG_ADDRESS',
+            'OTHER',
+        ]);
+
+        if ($failureReason === 'OTHER' && ($failureNotes === null || $failureNotes === '')) {
+            error_response('failure_notes is required when failure_reason is OTHER.', 422);
+        }
+
+        try {
+            $staffService->failDelivery($staffId, $orderId, $failureReason, $failureNotes);
+            success_response([], 'Delivery marked failed successfully.');
+        } catch (InvalidArgumentException $e) {
+            error_response($e->getMessage(), 422);
+        } catch (RuntimeException $e) {
+            error_response($e->getMessage(), 422);
+        } catch (Throwable $e) {
+            error_response('Unable to mark delivery failed at the moment.', 500);
         }
         break;
 

@@ -40,7 +40,7 @@
         }
 
         var activeKey = document.body.dataset.customerActive || '';
-        var brandSubtitle = document.body.dataset.customerBrandSubtitle || 'Customer ordering and LPG refill catalog';
+        var brandSubtitle = document.body.dataset.customerBrandSubtitle || 'Customer ordering and LPG cylinder catalog';
         var showCartBadge = document.body.dataset.customerShowCartBadge === '1';
         var sidebarExtra = templateHtml('customerSidebarTemplate');
         var pageContent = templateHtml('customerPageContentTemplate');

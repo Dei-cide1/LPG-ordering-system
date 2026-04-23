@@ -24,7 +24,10 @@ class Delivery
                 notes = VALUES(notes),
                 assigned_at = NOW(),
                 started_at = NULL,
-                delivered_at = NULL'
+                delivered_at = NULL,
+                failed_at = NULL,
+                failure_reason = NULL,
+                failure_notes = NULL'
         );
         $stmt->execute([
             'order_id' => $orderId,
@@ -96,19 +99,29 @@ class Delivery
         }
 
         $sql =
-            'SELECT d.id, d.order_id, d.staff_id, d.empty_received, d.assigned_at, d.started_at, d.delivered_at, d.notes,
-                    o.status AS order_status, o.time_slot, o.total_amount, o.created_at AS order_created_at,
+            "SELECT d.id, d.order_id, d.staff_id, d.empty_received, d.assigned_at, d.started_at, d.delivered_at,
+                    d.failed_at, d.failure_reason, d.failure_notes, d.notes,
+                    o.status AS order_status, o.time_slot, o.total_amount, o.purchase_type,
+                    (
+                        SELECT COALESCE(SUM(expected_item.quantity), 0)
+                        FROM order_items expected_item
+                        WHERE expected_item.order_id = o.id
+                          AND expected_item.unit_price > 0
+                          AND expected_item.purchase_type = 'EXCHANGE'
+                    ) AS expected_return,
+                    o.cylinder_qty, o.requires_return, o.returned_qty, o.return_status, o.returned_at, o.returned_by,
+                    o.created_at AS order_created_at,
                     o.delivery_name, o.delivery_phone, o.delivery_address_line, o.delivery_barangay, o.delivery_city,
                     transaction.payment_status, cancellation.reason AS cancellation_reason,
                     item.id AS order_item_id, item.product_id, product.name AS product_name,
-                    item.quantity, item.return_empty, item.unit_price, item.subtotal
+                    item.quantity, item.purchase_type AS item_purchase_type, item.return_empty, item.unit_price, item.subtotal
              FROM deliveries d
              INNER JOIN orders o ON o.id = d.order_id
              LEFT JOIN transactions transaction ON transaction.order_id = o.id
              LEFT JOIN cancellation_requests cancellation ON cancellation.order_id = o.id
              LEFT JOIN order_items item ON item.order_id = o.id
              LEFT JOIN products product ON product.id = item.product_id
-             WHERE d.staff_id = :staff_id';
+             WHERE d.staff_id = :staff_id";
 
         if ($statusPlaceholders !== [] && $limit === null) {
             $sql .= ' AND o.status IN (' . implode(', ', $statusPlaceholders) . ')';
@@ -139,7 +152,8 @@ class Delivery
     public function getAll(?int $limit = null, int $offset = 0): array
     {
         $sql =
-            'SELECT d.id, d.order_id, d.staff_id, d.empty_received, d.assigned_at, d.started_at, d.delivered_at, d.notes,
+            'SELECT d.id, d.order_id, d.staff_id, d.empty_received, d.assigned_at, d.started_at, d.delivered_at,
+                    d.failed_at, d.failure_reason, d.failure_notes, d.notes,
                     o.status AS order_status, o.time_slot, o.total_amount, o.created_at AS order_created_at
              FROM deliveries d
              INNER JOIN orders o ON o.id = d.order_id
@@ -157,7 +171,8 @@ class Delivery
     public function findByOrder(int $orderId): ?array
     {
         $stmt = $this->db->prepare(
-            'SELECT id, order_id, staff_id, empty_received, assigned_at, started_at, delivered_at, notes
+            'SELECT id, order_id, staff_id, empty_received, assigned_at, started_at, delivered_at,
+                    failed_at, failure_reason, failure_notes, notes
              FROM deliveries
              WHERE order_id = :order_id
              LIMIT 1'
@@ -171,7 +186,8 @@ class Delivery
     public function findByOrderAndStaff(int $orderId, int $staffId): ?array
     {
         $stmt = $this->db->prepare(
-            'SELECT d.id, d.order_id, d.staff_id, d.empty_received, d.assigned_at, d.started_at, d.delivered_at, d.notes,
+            'SELECT d.id, d.order_id, d.staff_id, d.empty_received, d.assigned_at, d.started_at, d.delivered_at,
+                    d.failed_at, d.failure_reason, d.failure_notes, d.notes,
                     o.status AS order_status
              FROM deliveries d
              INNER JOIN orders o ON o.id = d.order_id
@@ -199,16 +215,35 @@ class Delivery
         return $stmt->rowCount() > 0;
     }
 
-    public function complete(int $deliveryId, bool $emptyReceived): bool
+    public function complete(int $deliveryId): bool
     {
         $stmt = $this->db->prepare(
             'UPDATE deliveries
-             SET empty_received = :empty_received, delivered_at = NOW()
+             SET delivered_at = NOW()
              WHERE id = :delivery_id'
         );
         $stmt->execute([
             'delivery_id' => $deliveryId,
-            'empty_received' => $emptyReceived ? 1 : 0,
+        ]);
+
+        return $stmt->rowCount() > 0;
+    }
+
+    public function fail(int $deliveryId, string $failureReason, ?string $failureNotes): bool
+    {
+        $stmt = $this->db->prepare(
+            'UPDATE deliveries
+             SET failed_at = NOW(),
+                 failure_reason = :failure_reason,
+                 failure_notes = :failure_notes
+             WHERE id = :delivery_id
+               AND failed_at IS NULL
+               AND delivered_at IS NULL'
+        );
+        $stmt->execute([
+            'delivery_id' => $deliveryId,
+            'failure_reason' => $failureReason,
+            'failure_notes' => $failureNotes,
         ]);
 
         return $stmt->rowCount() > 0;

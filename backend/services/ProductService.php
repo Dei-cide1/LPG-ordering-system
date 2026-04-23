@@ -286,7 +286,7 @@ class ProductService
     {
         $productId = (int) ($item['product_id'] ?? 0);
         $quantity = (int) ($item['quantity'] ?? 0);
-        $returnEmpty = !empty($item['return_empty']);
+        $purchaseType = $this->normalizePurchaseType((string) ($item['purchase_type'] ?? 'PURCHASE'));
 
         if ($productId <= 0 || $quantity <= 0) {
             throw new RuntimeException('Invalid order item payload.');
@@ -305,13 +305,14 @@ class ProductService
             throw new RuntimeException('Insufficient stock for product: ' . $productId);
         }
 
-        $unitPrice = $returnEmpty ? (float) $product['price_with_return'] : (float) $product['price_without_return'];
+        $unitPrice = $purchaseType === 'EXCHANGE' ? (float) $product['price_with_return'] : (float) $product['price_without_return'];
         $subtotal = $unitPrice * $quantity;
 
         return [
             'product_id' => $productId,
             'quantity' => $quantity,
-            'return_empty' => $returnEmpty,
+            'purchase_type' => $purchaseType,
+            'return_empty' => false,
             'unit_price' => $unitPrice,
             'subtotal' => $subtotal,
         ];
@@ -334,7 +335,7 @@ class ProductService
         foreach ($items as $item) {
             $productId = (int) ($item['product_id'] ?? 0);
             $quantity = (int) ($item['quantity'] ?? 0);
-            $returnEmpty = !empty($item['return_empty']);
+            $purchaseType = $this->normalizePurchaseType((string) ($item['purchase_type'] ?? 'PURCHASE'));
 
             if ($productId <= 0 || $quantity <= 0) {
                 throw new RuntimeException('Invalid order item payload.');
@@ -353,11 +354,12 @@ class ProductService
                 throw new RuntimeException('Insufficient stock for product: ' . $productId);
             }
 
-            $unitPrice = $returnEmpty ? (float) $product['price_with_return'] : (float) $product['price_without_return'];
+            $unitPrice = $purchaseType === 'EXCHANGE' ? (float) $product['price_with_return'] : (float) $product['price_without_return'];
             $preparedItems[] = [
                 'product_id' => $productId,
                 'quantity' => $quantity,
-                'return_empty' => $returnEmpty,
+                'purchase_type' => $purchaseType,
+                'return_empty' => false,
                 'unit_price' => $unitPrice,
                 'subtotal' => $unitPrice * $quantity,
             ];
@@ -439,6 +441,17 @@ class ProductService
         }
 
         return '';
+    }
+
+    private function normalizePurchaseType(string $purchaseType): string
+    {
+        $normalized = strtoupper(trim($purchaseType));
+
+        if (!in_array($normalized, ['EXCHANGE', 'PURCHASE'], true)) {
+            throw new RuntimeException('Invalid purchase type.');
+        }
+
+        return $normalized;
     }
 
     private function sliceProducts(array $products, ?int $limit, int $offset): array

@@ -56,40 +56,24 @@ class Report
         return (float) $stmt->fetchColumn();
     }
 
-    public function getEmptyTanksWithProductMeta(): array
-    {
-        $stmt = $this->db->query(
-            'SELECT et.product_id, p.name AS product_name, p.size AS product_size, et.quantity, et.updated_at
-             FROM empty_tanks et
-             INNER JOIN products p ON p.id = et.product_id
-             ORDER BY et.product_id ASC'
-        );
-
-        return $stmt->fetchAll();
-    }
-
     public function getDeclaredReturnQuantityTotal(): int
     {
         return (int) $this->db->query(
             "SELECT COALESCE(SUM(oi.quantity), 0)
              FROM orders o
-             INNER JOIN deliveries d ON d.order_id = o.id
              INNER JOIN order_items oi ON oi.order_id = o.id
              WHERE o.status = 'Delivered'
-               AND oi.return_empty = 1"
+               AND oi.unit_price > 0
+               AND oi.purchase_type = 'EXCHANGE'"
         )->fetchColumn();
     }
 
     public function getConfirmedReturnedQuantityTotal(): int
     {
         return (int) $this->db->query(
-            "SELECT COALESCE(SUM(oi.quantity), 0)
-             FROM orders o
-             INNER JOIN deliveries d ON d.order_id = o.id
-             INNER JOIN order_items oi ON oi.order_id = o.id
-             WHERE o.status = 'Delivered'
-               AND oi.return_empty = 1
-               AND d.empty_received = 1"
+            "SELECT COALESCE(SUM(returned_qty), 0)
+             FROM orders
+             WHERE return_status IN ('COMPLETE', 'MISSING')"
         )->fetchColumn();
     }
 
@@ -99,17 +83,22 @@ class Report
             "SELECT o.id AS order_id,
                     d.staff_id,
                     o.customer_id,
-                    oi.product_id,
-                    oi.quantity AS declared_return_qty,
-                    d.empty_received,
+                    (
+                        SELECT COALESCE(SUM(oi.quantity), 0)
+                        FROM order_items oi
+                        WHERE oi.order_id = o.id
+                          AND oi.unit_price > 0
+                          AND oi.purchase_type = 'EXCHANGE'
+                    ) AS declared_return_qty,
+                    o.returned_qty,
+                    o.return_status,
+                    o.returned_at,
+                    o.returned_by,
                     d.delivered_at
              FROM orders o
              INNER JOIN deliveries d ON d.order_id = o.id
-             INNER JOIN order_items oi ON oi.order_id = o.id
-             WHERE o.status = 'Delivered'
-               AND oi.return_empty = 1
-               AND (d.empty_received = 0 OR d.empty_received IS NULL)
-             ORDER BY o.id DESC, oi.product_id ASC"
+             WHERE o.return_status = 'MISSING'
+             ORDER BY o.id DESC"
         );
 
         return $stmt->fetchAll();
@@ -117,10 +106,26 @@ class Report
 
     public function getOrdersReport(?string $startDate = null, ?string $endDate = null): array
     {
-        $sql = 'SELECT id, customer_id, address_id, delivery_name, delivery_phone,
+        $sql = "SELECT id, customer_id, address_id, delivery_name, delivery_phone,
                        delivery_address_line, delivery_barangay, delivery_city,
-                       status, time_slot, payment_method, total_amount, created_at, updated_at
-                FROM orders';
+                       status, time_slot, payment_method, total_amount, purchase_type,
+                       CASE WHEN (
+                           SELECT COALESCE(SUM(oi.quantity), 0)
+                           FROM order_items oi
+                           WHERE oi.order_id = orders.id
+                             AND oi.unit_price > 0
+                             AND oi.purchase_type = 'EXCHANGE'
+                       ) > 0 THEN 1 ELSE 0 END AS requires_return,
+                       (
+                           SELECT COALESCE(SUM(oi.quantity), 0)
+                           FROM order_items oi
+                           WHERE oi.order_id = orders.id
+                             AND oi.unit_price > 0
+                             AND oi.purchase_type = 'EXCHANGE'
+                       ) AS expected_return,
+                       returned_qty, return_status, returned_at, returned_by,
+                       created_at, updated_at
+                FROM orders";
         $params = [];
         $clauses = $this->buildDateRangeClauses('created_at', $startDate, $endDate, $params);
 
@@ -137,11 +142,27 @@ class Report
 
     public function getDeliveriesReport(?string $startDate = null, ?string $endDate = null): array
     {
-        $sql = 'SELECT d.id, d.order_id, d.staff_id, d.empty_received, d.assigned_at, d.started_at, d.delivered_at, d.notes,
+        $sql = "SELECT d.id, d.order_id, d.staff_id, d.empty_received, d.assigned_at, d.started_at, d.delivered_at,
+                       d.failed_at, d.failure_reason, d.failure_notes, d.notes,
                        o.status AS order_status, o.customer_id, o.delivery_name, o.delivery_phone,
-                       o.delivery_address_line, o.delivery_barangay, o.delivery_city, o.time_slot, o.total_amount
+                       o.delivery_address_line, o.delivery_barangay, o.delivery_city, o.time_slot, o.total_amount, o.purchase_type,
+                       CASE WHEN (
+                           SELECT COALESCE(SUM(oi.quantity), 0)
+                           FROM order_items oi
+                           WHERE oi.order_id = o.id
+                             AND oi.unit_price > 0
+                             AND oi.purchase_type = 'EXCHANGE'
+                       ) > 0 THEN 1 ELSE 0 END AS requires_return,
+                       (
+                           SELECT COALESCE(SUM(oi.quantity), 0)
+                           FROM order_items oi
+                           WHERE oi.order_id = o.id
+                             AND oi.unit_price > 0
+                             AND oi.purchase_type = 'EXCHANGE'
+                       ) AS expected_return,
+                       o.returned_qty, o.return_status, o.returned_at, o.returned_by
                 FROM deliveries d
-                INNER JOIN orders o ON o.id = d.order_id';
+                INNER JOIN orders o ON o.id = d.order_id";
         $params = [];
         $clauses = $this->buildDateRangeClauses('d.assigned_at', $startDate, $endDate, $params);
 

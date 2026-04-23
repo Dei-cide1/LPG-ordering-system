@@ -16,17 +16,18 @@ class CartService
         $this->productModel = new Product();
     }
 
-    public function addItem(int $customerId, int $productId, int $quantity, bool $returnEmpty): array
+    public function addItem(int $customerId, int $productId, int $quantity, string $purchaseType): array
     {
         $this->validateCartPayload($customerId, $productId, $quantity);
+        $purchaseType = $this->normalizePurchaseType($purchaseType);
         $this->validateProductExists($productId);
 
         $existingItem = $this->cartItemModel->findByCustomerAndProduct($customerId, $productId);
         if ($existingItem) {
             $newQuantity = (int) $existingItem['quantity'] + $quantity;
-            $this->cartItemModel->updateItem((int) $existingItem['id'], $newQuantity, $returnEmpty);
+            $this->cartItemModel->updateItem((int) $existingItem['id'], $newQuantity, $purchaseType);
         } else {
-            $this->cartItemModel->createItem($customerId, $productId, $quantity, $returnEmpty);
+            $this->cartItemModel->createItem($customerId, $productId, $quantity, $purchaseType);
         }
 
         return $this->computeCartTotal($customerId);
@@ -46,9 +47,10 @@ class CartService
         return $this->computeCartTotal($customerId);
     }
 
-    public function updateQuantity(int $customerId, int $productId, int $quantity, bool $returnEmpty): array
+    public function updateQuantity(int $customerId, int $productId, int $quantity, string $purchaseType): array
     {
         $this->validateCartPayload($customerId, $productId, $quantity);
+        $purchaseType = $this->normalizePurchaseType($purchaseType);
         $this->validateProductExists($productId);
 
         $existingItem = $this->cartItemModel->findByCustomerAndProduct($customerId, $productId);
@@ -56,7 +58,7 @@ class CartService
             throw new RuntimeException('Cart item not found.');
         }
 
-        $updated = $this->cartItemModel->updateItem((int) $existingItem['id'], $quantity, $returnEmpty);
+        $updated = $this->cartItemModel->updateItem((int) $existingItem['id'], $quantity, $purchaseType);
         if (!$updated && (int) $existingItem['quantity'] !== $quantity) {
             throw new RuntimeException('Unable to update cart item.');
         }
@@ -94,7 +96,10 @@ class CartService
         $total = 0.0;
 
         foreach ($items as &$item) {
-            $unitPrice = !empty($item['return_empty'])
+            $purchaseType = $this->normalizePurchaseType((string) ($item['purchase_type'] ?? 'PURCHASE'));
+            $item['purchase_type'] = $purchaseType;
+            $item['return_empty'] = 0;
+            $unitPrice = $purchaseType === 'EXCHANGE'
                 ? (float) $item['price_with_return']
                 : (float) $item['price_without_return'];
 
@@ -139,4 +144,16 @@ class CartService
             throw new RuntimeException('Quantity must be greater than zero.');
         }
     }
+
+    private function normalizePurchaseType(string $purchaseType): string
+    {
+        $normalized = strtoupper(trim($purchaseType));
+
+        if (!in_array($normalized, ['EXCHANGE', 'PURCHASE'], true)) {
+            throw new RuntimeException('Invalid purchase type.');
+        }
+
+        return $normalized;
+    }
+
 }

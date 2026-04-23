@@ -59,6 +59,7 @@
             <div class="d-flex flex-wrap gap-2 mb-4">
                 <button type="button" class="btn rider-tab active" data-tab="active">Active</button>
                 <button type="button" class="btn rider-tab" data-tab="delivered">Delivered</button>
+                <button type="button" class="btn rider-tab" data-tab="failed">Failed</button>
                 <button type="button" class="btn rider-tab" data-tab="cancelled">Cancelled</button>
             </div>
             <div id="deliveriesTabPanel"></div>
@@ -77,12 +78,30 @@
                     <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
                 </div>
                 <div class="modal-body" id="deliveryHistoryBody"></div>
-                <div id="deliveryHistoryEmptyWrap" class="form-check mt-3 ms-3 d-none">
-                    <input class="form-check-input" type="checkbox" id="deliveryHistoryEmptyReceived">
-                    <label class="form-check-label" for="deliveryHistoryEmptyReceived">Empty Tank Received</label>
+                <div id="deliveryHistoryReturnWrap" class="border rounded-3 p-3 m-3 d-none">
+                    <label class="form-label fw-semibold" for="deliveryHistoryReturnedQty">Returned empty cylinders</label>
+                    <div class="input-group">
+                        <input class="form-control" type="number" min="0" step="1" id="deliveryHistoryReturnedQty">
+                        <button type="button" id="deliveryHistoryReturnBtn" class="btn btn-outline-primary">Save Quantity</button>
+                    </div>
+                    <div class="form-text" id="deliveryHistoryReturnHelp">Save the returned quantity before marking the delivery complete.</div>
+                </div>
+                <div id="deliveryHistoryFailureWrap" class="border rounded-3 p-3 m-3 d-none">
+                    <label class="form-label fw-semibold" for="deliveryHistoryFailureReason">Failure reason</label>
+                    <select class="form-select mb-2" id="deliveryHistoryFailureReason">
+                        <option value="CUSTOMER_NOT_AVAILABLE">Customer not available</option>
+                        <option value="CUSTOMER_REFUSED">Customer refused delivery</option>
+                        <option value="NO_EMPTY_TANK_FOR_EXCHANGE">No empty tank for exchange</option>
+                        <option value="WRONG_ADDRESS">Wrong address</option>
+                        <option value="OTHER">Other</option>
+                    </select>
+                    <label class="form-label fw-semibold" for="deliveryHistoryFailureNotes">Notes</label>
+                    <textarea class="form-control" id="deliveryHistoryFailureNotes" rows="2" placeholder="Required if reason is Other"></textarea>
+                    <div class="form-text">Use failed only when the gas was not handed over.</div>
                 </div>
                 <div class="modal-footer">
                     <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Close</button>
+                    <button type="button" id="deliveryHistoryFailBtn" class="btn btn-outline-danger d-none">Mark Failed</button>
                     <button type="button" id="deliveryHistoryActionBtn" class="btn btn-aj d-none">Mark as Delivered</button>
                 </div>
             </div>

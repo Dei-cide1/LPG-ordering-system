@@ -51,6 +51,19 @@
         });
     }
 
+    function updateCartItem(payload, options) {
+        return global.API.put('cart', payload, options).then(function (response) {
+            return global.UI.payloadOf(response) || { items: [], total: 0 };
+        });
+    }
+
+    function listProducts(options) {
+        return global.API.get('products', options).then(function (response) {
+            var payload = global.UI.payloadOf(response);
+            return Array.isArray(payload.products) ? payload.products : [];
+        });
+    }
+
     function checkout(payload, options) {
         return global.API.post('orders/checkout', payload, options).then(function (response) {
             return global.UI.payloadOf(response);
@@ -114,7 +127,7 @@
         return availableItems;
     }
 
-    function renderSummary(container, cart, selectedProductIds, buyNowState, rewardCatalog, rewardSelectionEnabled) {
+    function renderSummary(container, cart, selectedProductIds, buyNowState, buyNowProduct, rewardCatalog, rewardSelectionEnabled, purchaseType) {
         if (!container) {
             return;
         }
@@ -122,17 +135,43 @@
         var rewardItems = rewardSelectionEnabled
             ? buildAvailableRewardItems(rewardCatalog)
             : [];
+        var typeLabel = purchaseType === 'EXCHANGE'
+            ? 'With Empty Tank / Exchange'
+            : 'Without Empty Tank / Purchase';
 
         if (buyNowState && buyNowState.productId > 0 && buyNowState.quantity > 0) {
+            var buyNowUnitPrice = purchaseType === 'EXCHANGE'
+                ? Number(buyNowProduct && buyNowProduct.price_with_return || 0)
+                : Number(buyNowProduct && buyNowProduct.price_without_return || 0);
+            var buyNowSubtotal = buyNowUnitPrice * Number(buyNowState.quantity || 0);
+            var buyNowDeliveryFee = 0;
+            var buyNowTotal = buyNowSubtotal + buyNowDeliveryFee;
+
             container.innerHTML =
                 '<div class="d-grid gap-3">' +
                     '<div class="border rounded-4 p-3 bg-white">' +
                         '<div class="small text-secondary mb-2">Buy Now Item</div>' +
-                        '<div class="fw-semibold mb-1">Product #' + buyNowState.productId + '</div>' +
+                        '<div class="fw-semibold mb-1">' + global.UI.escapeHtml(buyNowProduct && buyNowProduct.name || ('Product #' + buyNowState.productId)) + '</div>' +
+                        '<div class="small text-secondary mb-1">' + global.UI.escapeHtml(buyNowProduct && buyNowProduct.size || 'Standard size') + '</div>' +
                         '<div class="small text-secondary mb-1">Quantity: ' + buyNowState.quantity + '</div>' +
-                        '<div class="small text-secondary">Returning empty tank: ' + (buyNowState.returnEmpty ? 'Yes' : 'No') + '</div>' +
+                        '<div class="small text-secondary">Purchase type: ' + global.UI.escapeHtml(typeLabel) + '</div>' +
+                        '<button type="button" class="btn btn-outline-secondary btn-sm mt-3" data-action="edit-checkout-item" data-source="buy-now" data-product-id="' + buyNowState.productId + '">Edit Item</button>' +
                     '</div>' +
                     renderRewardSummarySection(rewardItems) +
+                    '<div class="border-top pt-3">' +
+                        '<div class="d-flex justify-content-between small text-secondary mb-2">' +
+                            '<span>Subtotal</span>' +
+                            '<span>' + global.UI.money(buyNowSubtotal) + '</span>' +
+                        '</div>' +
+                        '<div class="d-flex justify-content-between small text-secondary mb-2">' +
+                            '<span>Delivery fee</span>' +
+                            '<span>' + global.UI.money(buyNowDeliveryFee) + '</span>' +
+                        '</div>' +
+                        '<div class="d-flex justify-content-between align-items-center">' +
+                            '<div class="small text-secondary">Total Amount</div>' +
+                            '<div class="fs-5 fw-bold">' + global.UI.money(buyNowTotal) + '</div>' +
+                        '</div>' +
+                    '</div>' +
                 '</div>';
             return;
         }
@@ -154,17 +193,21 @@
         var total = paidItems.reduce(function (sum, item) {
             return sum + Number(item.subtotal || 0);
         }, 0);
+        var deliveryFee = 0;
+        var grandTotal = total + deliveryFee;
 
         container.innerHTML =
             '<div class="d-grid gap-3">' +
                 paidItems.map(function (item) {
                     return '' +
-                        '<div class="border rounded-4 p-3 bg-white">' +
+                        '<div class="border rounded-4 p-3 bg-white" data-checkout-product-id="' + Number(item.product_id || 0) + '">' +
                             '<div class="d-flex justify-content-between gap-3">' +
                                 '<div>' +
                                     '<div class="fw-semibold">' + global.UI.escapeHtml(item.product_name) + '</div>' +
                                     '<div class="small text-secondary">' + global.UI.escapeHtml(item.size || 'Standard') + '</div>' +
                                     '<div class="small text-secondary mt-2">Quantity: ' + Number(item.quantity || 0) + '</div>' +
+                                    '<div class="small text-secondary">Purchase type: ' + global.UI.escapeHtml(item.purchase_type === 'EXCHANGE' ? 'Exchange' : 'Purchase') + '</div>' +
+                                    '<button type="button" class="btn btn-outline-secondary btn-sm mt-3" data-action="edit-checkout-item" data-source="cart" data-product-id="' + Number(item.product_id || 0) + '">Edit Item</button>' +
                                 '</div>' +
                                 '<div class="text-end">' +
                                     '<div class="small text-secondary">Subtotal</div>' +
@@ -174,12 +217,22 @@
                         '</div>';
                 }).join('') +
                 renderRewardSummarySection(rewardItems) +
-                '<div class="border-top pt-3 d-flex justify-content-between align-items-center">' +
-                    '<div>' +
-                        '<div class="small text-secondary">Total Amount</div>' +
-                        '<div class="small text-secondary">Reward items are attached at PHP 0.00 only when you opt in.</div>' +
+                '<div class="border-top pt-3">' +
+                    '<div class="d-flex justify-content-between small text-secondary mb-2">' +
+                        '<span>Subtotal</span>' +
+                        '<span>' + global.UI.money(total) + '</span>' +
                     '</div>' +
-                    '<div class="fs-5 fw-bold">' + global.UI.money(total) + '</div>' +
+                    '<div class="d-flex justify-content-between small text-secondary mb-2">' +
+                        '<span>Delivery fee</span>' +
+                        '<span>' + global.UI.money(deliveryFee) + '</span>' +
+                    '</div>' +
+                    '<div class="d-flex justify-content-between align-items-center">' +
+                        '<div>' +
+                            '<div class="small text-secondary">Total Amount</div>' +
+                            '<div class="small text-secondary">Reward items are attached at PHP 0.00 only when you opt in.</div>' +
+                        '</div>' +
+                        '<div class="fs-5 fw-bold">' + global.UI.money(grandTotal) + '</div>' +
+                    '</div>' +
                 '</div>' +
             '</div>';
     }
@@ -381,6 +434,11 @@
         var addressEditMessage = document.getElementById('addressEditMessage');
         var addressEditForm = document.getElementById('addressEditForm');
         var saveAddressEditBtn = document.getElementById('saveAddressEditBtn');
+        var itemEditModal = document.getElementById('checkoutItemEditModal');
+        var itemEditTitle = document.getElementById('checkoutItemEditTitle');
+        var itemEditMessage = document.getElementById('checkoutItemEditMessage');
+        var itemEditForm = document.getElementById('checkoutItemEditForm');
+        var saveItemEditBtn = document.getElementById('saveCheckoutItemEditBtn');
         var summary = document.getElementById('checkoutSummary');
         var timeSlotSelect = document.getElementById('timeSlotSelect');
         var submitBtn = document.getElementById('submitBtn');
@@ -396,7 +454,7 @@
         var buyNowState = {
             productId: Number(params.get('product_id') || 0),
             quantity: Number(params.get('quantity') || 0),
-            returnEmpty: params.get('return_empty') === 'true'
+            purchaseType: normalizePurchaseType(params.get('purchase_type') || 'EXCHANGE')
         };
         var state = {
             status: 'init',
@@ -404,8 +462,10 @@
             addresses: [],
             serviceAreas: [],
             cart: { items: [], total: 0 },
+            buyNowProduct: null,
             rewardCatalog: { products: [], available_redemptions: 0 },
             redeemRewards: false,
+            purchaseType: buyNowState.purchaseType,
             selectedProductIds: [],
             selectedAddressId: null,
             didExplicitlyClearAddress: false,
@@ -422,8 +482,14 @@
             city: document.getElementById('addressEditCity'),
             isDefault: document.getElementById('addressEditDefault')
         };
+        var itemEditFields = {
+            productId: document.getElementById('checkoutItemEditProductId'),
+            source: document.getElementById('checkoutItemEditSource'),
+            quantity: document.getElementById('checkoutItemEditQuantity'),
+            purchaseTypeInputs: document.querySelectorAll('input[name="checkoutItemEditPurchaseType"]')
+        };
 
-        if (!selectedAddressCard || !editAddressBtn || !summary || !timeSlotSelect || !submitBtn || !addressSelectionModal || !addressEditModal || !checkoutSuccessModal || !checkoutSuccessOrderText || !returnToProductsBtn || !redeemRewardsToggle || !rewardCatalogList) {
+        if (!selectedAddressCard || !editAddressBtn || !summary || !timeSlotSelect || !submitBtn || !addressSelectionModal || !addressEditModal || !itemEditModal || !itemEditForm || !checkoutSuccessModal || !checkoutSuccessOrderText || !returnToProductsBtn || !redeemRewardsToggle || !rewardCatalogList) {
             return;
         }
 
@@ -453,6 +519,73 @@
 
         function setRewardMessage(type, text) {
             global.UI.setAlert(rewardCheckoutMessage, type, text);
+        }
+
+        function setItemEditMessage(type, text) {
+            global.UI.setAlert(itemEditMessage, type, text);
+        }
+
+        function normalizePurchaseType(value) {
+            var normalized = String(value || '').toUpperCase();
+            return normalized === 'PURCHASE' ? 'PURCHASE' : 'EXCHANGE';
+        }
+
+        function getItemEditPurchaseType() {
+            var selected = Array.prototype.find.call(itemEditFields.purchaseTypeInputs, function (input) {
+                return input.checked;
+            });
+
+            return normalizePurchaseType(selected ? selected.value : 'EXCHANGE');
+        }
+
+        function syncItemEditPurchaseType(value) {
+            var normalized = normalizePurchaseType(value);
+            Array.prototype.forEach.call(itemEditFields.purchaseTypeInputs, function (input) {
+                input.checked = normalizePurchaseType(input.value) === normalized;
+            });
+        }
+
+        function findSelectedCartItem(productId) {
+            var items = state.cart && Array.isArray(state.cart.items) ? state.cart.items : [];
+            return items.find(function (item) {
+                return Number(item.product_id || 0) === Number(productId);
+            }) || null;
+        }
+
+        function openItemEditModal(source, productId) {
+            var quantity = 1;
+            var purchaseType = state.purchaseType;
+            var title = 'Edit Item';
+
+            if (source === 'buy-now') {
+                quantity = Number(buyNowState.quantity || 1);
+                purchaseType = state.purchaseType;
+                title = buyNowProductName();
+            } else {
+                var item = findSelectedCartItem(productId);
+                if (!item) {
+                    setMessage('danger', 'Unable to find that checkout item.');
+                    return;
+                }
+
+                quantity = Number(item.quantity || 1);
+                purchaseType = item.purchase_type || 'EXCHANGE';
+                title = item.product_name || 'Checkout item';
+            }
+
+            itemEditTitle.textContent = title;
+            itemEditFields.productId.value = String(productId || 0);
+            itemEditFields.source.value = source;
+            itemEditFields.quantity.value = String(Math.max(1, quantity));
+            syncItemEditPurchaseType(purchaseType);
+            setItemEditMessage('', '');
+            global.CoreModal.show(itemEditModal);
+        }
+
+        function buyNowProductName() {
+            return state.buyNowProduct && state.buyNowProduct.name
+                ? state.buyNowProduct.name
+                : 'Buy Now Item';
         }
 
         function getSelectedAddress() {
@@ -512,7 +645,8 @@
 
         function renderCheckout() {
             resolveSelectedAddress();
-            renderSummary(summary, state.cart, state.selectedProductIds, buyNowState, state.rewardCatalog, state.redeemRewards);
+            state.purchaseType = normalizePurchaseType(buyNowState.purchaseType || state.purchaseType);
+            renderSummary(summary, state.cart, state.selectedProductIds, buyNowState, state.buyNowProduct, state.rewardCatalog, state.redeemRewards, state.purchaseType);
             renderRewardCatalog(rewardCatalogList, rewardCatalogSummary, state.rewardCatalog, state.redeemRewards);
             redeemRewardsToggle.checked = state.redeemRewards;
             submitBtn.disabled = state.completedOrderId !== null
@@ -593,6 +727,9 @@
                     listServiceAreas(requestOptions()),
                     getRewardCatalog(requestOptions()),
                     buyNowState.productId > 0 && buyNowState.quantity > 0
+                        ? listProducts(requestOptions())
+                        : Promise.resolve([]),
+                    buyNowState.productId > 0 && buyNowState.quantity > 0
                         ? Promise.resolve({ items: [], total: 0 })
                         : getCartSummary(requestOptions())
                 ]);
@@ -604,7 +741,12 @@
                 state.addresses = results[0];
                 state.serviceAreas = results[1];
                 state.rewardCatalog = results[2];
-                state.cart = filterSelectedCartItems(results[3]);
+                state.buyNowProduct = Array.isArray(results[3])
+                    ? results[3].find(function (product) {
+                        return Number(product.id || 0) === Number(buyNowState.productId);
+                    }) || null
+                    : null;
+                state.cart = filterSelectedCartItems(results[4]);
                 renderServiceAreaOptions(editFields.area, state.serviceAreas);
                 syncCity(editFields.area, editFields.city);
                 renderCheckout();
@@ -637,7 +779,7 @@
                     var buyNowPayload = {
                         product_id: buyNowState.productId,
                         quantity: buyNowState.quantity,
-                        return_empty: buyNowState.returnEmpty,
+                        purchase_type: state.purchaseType,
                         address_id: Number(selectedAddress.id),
                         time_slot: timeSlotSelect.value,
                         payment_method: 'COD'
@@ -684,6 +826,62 @@
                 setRewardMessage('', '');
             }
             renderCheckout();
+        });
+
+        summary.addEventListener('click', function (event) {
+            var button = event.target.closest('button[data-action="edit-checkout-item"]');
+            if (!button) {
+                return;
+            }
+
+            openItemEditModal(
+                button.getAttribute('data-source') || 'cart',
+                Number(button.getAttribute('data-product-id') || 0)
+            );
+        });
+
+        itemEditForm.addEventListener('submit', async function (event) {
+            event.preventDefault();
+            setItemEditMessage('', '');
+
+            var source = itemEditFields.source.value || 'cart';
+            var productId = Number(itemEditFields.productId.value || 0);
+            var quantity = Number(itemEditFields.quantity.value || 0);
+            var purchaseType = getItemEditPurchaseType();
+
+            if (productId <= 0 || !Number.isInteger(quantity) || quantity <= 0) {
+                setItemEditMessage('danger', 'Enter a valid quantity.');
+                return;
+            }
+
+            global.UI.setButtonLoading(saveItemEditBtn, true, 'Saving...');
+
+            try {
+                if (source === 'buy-now') {
+                    buyNowState.quantity = quantity;
+                    buyNowState.purchaseType = purchaseType;
+                    state.purchaseType = purchaseType;
+                } else {
+                    var nextCart = await updateCartItem({
+                        product_id: productId,
+                        quantity: quantity,
+                        purchase_type: purchaseType
+                    }, requestOptions());
+                    state.cart = filterSelectedCartItems(nextCart);
+                }
+
+                renderCheckout();
+                global.CoreModal.hide(itemEditModal);
+                setMessage('success', 'Checkout item updated.');
+            } catch (error) {
+                if (global.API.isAbortError(error)) {
+                    return;
+                }
+
+                setItemEditMessage('danger', global.AppUI.getErrorMessage(error));
+            } finally {
+                global.UI.setButtonLoading(saveItemEditBtn, false);
+            }
         });
 
         editAddressBtn.addEventListener('click', openAddressSelectionModal);

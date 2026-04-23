@@ -52,23 +52,44 @@
         return status === 'Delivered';
     }
 
+    function returnStatusText(order) {
+        if (Number(order && order.requires_return || 0) !== 1) {
+            return 'No empty-cylinder return required';
+        }
+
+        var expected = Number(order.expected_return || 0);
+        var returned = Number(order.returned_qty || 0);
+        var status = String(order.return_status || 'PENDING');
+
+        if (status === 'COMPLETE') {
+            return 'Complete';
+        }
+
+        if (status === 'MISSING') {
+            return 'Missing (' + Math.max(0, expected - returned) + ' not returned)';
+        }
+
+        return 'Pending';
+    }
+
     function orderTimeline(order) {
         var status = order && order.status ? String(order.status) : 'Pending';
         var steps = ['Pending', 'Assigned', 'Out for Delivery', 'Delivered'];
         var currentIndex = steps.indexOf(status);
-        if (status === 'Cancelled') {
+        if (status === 'Cancelled' || status === 'Failed') {
             currentIndex = 1;
         }
 
         return '' +
             '<div class="d-flex flex-wrap gap-2 align-items-center">' +
                 steps.map(function (step, index) {
-                    var klass = index <= currentIndex && status !== 'Cancelled'
+                    var klass = index <= currentIndex && status !== 'Cancelled' && status !== 'Failed'
                         ? 'bg-success-subtle border-success text-success'
                         : 'bg-light text-secondary';
                     return '<span class="badge border ' + klass + '">' + global.UI.escapeHtml(step) + '</span>';
                 }).join('') +
                 (status === 'Cancelled' ? '<span class="badge text-bg-secondary">Cancelled</span>' : '') +
+                (status === 'Failed' ? '<span class="badge text-bg-danger">Failed</span>' : '') +
             '</div>';
     }
 
@@ -111,6 +132,8 @@
                 '<div class="col-12 col-md-6"><div class="border rounded-3 p-3 h-100"><div class="small text-secondary">Updated</div><div class="fw-semibold">' + global.UI.dateTime(order.updated_at) + '</div></div></div>' +
                 '<div class="col-12 col-md-6"><div class="border rounded-3 p-3 h-100"><div class="small text-secondary">Time Slot</div><div class="fw-semibold">' + global.UI.escapeHtml(order.time_slot || 'Not available') + '</div></div></div>' +
                 '<div class="col-12 col-md-6"><div class="border rounded-3 p-3 h-100"><div class="small text-secondary">Payment Method</div><div class="fw-semibold">' + global.UI.escapeHtml(order.payment_method || 'COD') + '</div></div></div>' +
+                '<div class="col-12 col-md-6"><div class="border rounded-3 p-3 h-100"><div class="small text-secondary">Purchase Type</div><div class="fw-semibold">' + global.UI.escapeHtml(order.purchase_type || 'PURCHASE') + '</div></div></div>' +
+                '<div class="col-12"><div class="border rounded-3 p-3 h-100"><div class="small text-secondary">Empty-cylinder return</div><div class="fw-semibold">' + global.UI.escapeHtml(returnStatusText(order)) + '</div></div></div>' +
             '</div>' +
             '<h3 class="h5 mb-3">Items</h3>' +
             (items.length
@@ -149,6 +172,8 @@
                         '<div>' + global.AppUI.statusBadge(order.status) + '</div>' +
                     '</div>' +
                     '<div class="small text-secondary">Time slot: ' + global.UI.escapeHtml(order.time_slot || 'Not available') + '</div>' +
+                    '<div class="small text-secondary">Purchase type: ' + global.UI.escapeHtml(order.purchase_type || 'PURCHASE') + '</div>' +
+                    '<div class="small text-secondary">Empty return: ' + global.UI.escapeHtml(returnStatusText(order)) + '</div>' +
                     '<div class="fw-semibold">Total: ' + global.UI.money(order.total_amount) + '</div>' +
                     '<div class="d-flex flex-wrap gap-2 pt-1">' +
                         '<button type="button" class="btn btn-outline-secondary btn-sm" data-action="details">View Details</button>' +
@@ -229,7 +254,7 @@
 
     function buildOrdersSignature(orders) {
         return JSON.stringify((Array.isArray(orders) ? orders : []).map(function (order) {
-            return [order.id, order.status, order.updated_at];
+            return [order.id, order.status, order.updated_at, order.purchase_type, order.expected_return, order.returned_qty, order.return_status];
         }));
     }
 
@@ -242,6 +267,10 @@
             id: order.id,
             status: order.status,
             updated_at: order.updated_at,
+            purchase_type: order.purchase_type,
+            expected_return: order.expected_return,
+            returned_qty: order.returned_qty,
+            return_status: order.return_status,
             item_count: Array.isArray(order.items) ? order.items.length : 0
         });
     }

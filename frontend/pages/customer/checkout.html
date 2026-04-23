@@ -7,7 +7,7 @@
     <link href="/frontend/assets/vendor/bootstrap/bootstrap.min.css" rel="stylesheet" />
     <link href="/frontend/assets/css/customer-shell.css" rel="stylesheet" />
 </head>
-<body data-page="customer-checkout" data-customer-active="checkout" data-customer-brand-subtitle="Customer ordering and LPG refill catalog" class="customer-shell-page">
+<body data-page="customer-checkout" data-customer-active="checkout" data-customer-brand-subtitle="Customer ordering and LPG cylinder catalog" class="customer-shell-page">
     <main id="customerLayoutRoot" class="container py-4 py-lg-5 customer-shell"></main>
     <template id="customerSidebarTemplate">
         <section class="customer-helper-card">
@@ -107,6 +107,48 @@
                             <button id="openAddAddressBtn" type="button" class="btn btn-outline-primary">Add New Delivery Address</button>
                         </div>
                         <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Close</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="modal fade" id="checkoutItemEditModal" tabindex="-1" aria-hidden="true">
+            <div class="modal-dialog modal-dialog-centered">
+                <div class="modal-content border-0 shadow-lg">
+                    <div class="modal-header">
+                        <div>
+                            <h2 id="checkoutItemEditTitle" class="modal-title fs-5 mb-1">Edit Item</h2>
+                            <div id="checkoutItemEditSubtitle" class="small text-secondary">Update quantity or purchase type before placing the order.</div>
+                        </div>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                    </div>
+                    <div class="modal-body">
+                        <div id="checkoutItemEditMessage" class="alert d-none" role="alert"></div>
+                        <form id="checkoutItemEditForm" class="row g-3">
+                            <input id="checkoutItemEditProductId" type="hidden" />
+                            <input id="checkoutItemEditSource" type="hidden" />
+                            <div class="col-12">
+                                <label for="checkoutItemEditQuantity" class="form-label fw-semibold">Quantity</label>
+                                <input id="checkoutItemEditQuantity" type="number" min="1" value="1" class="form-control" required />
+                            </div>
+                            <div class="col-12">
+                                <label class="form-label fw-semibold d-block">Purchase Type</label>
+                                <label class="border rounded-3 p-3 bg-white d-block mb-2">
+                                    <input class="form-check-input me-2" type="radio" name="checkoutItemEditPurchaseType" value="EXCHANGE" />
+                                    <span class="fw-semibold">Exchange</span>
+                                    <span class="d-block small text-secondary mt-1">With empty tank.</span>
+                                </label>
+                                <label class="border rounded-3 p-3 bg-white d-block">
+                                    <input class="form-check-input me-2" type="radio" name="checkoutItemEditPurchaseType" value="PURCHASE" />
+                                    <span class="fw-semibold">Purchase</span>
+                                    <span class="d-block small text-secondary mt-1">Without empty tank.</span>
+                                </label>
+                            </div>
+                        </form>
+                    </div>
+                    <div class="modal-footer justify-content-between">
+                        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+                        <button id="saveCheckoutItemEditBtn" type="submit" form="checkoutItemEditForm" class="btn btn-aj">Save Item</button>
                     </div>
                 </div>
             </div>

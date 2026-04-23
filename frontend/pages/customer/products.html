@@ -105,6 +105,26 @@
             font-weight: 700;
         }
 
+        .product-price-stack {
+            display: grid;
+            gap: 0.65rem;
+        }
+
+        .product-price-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 1rem;
+            padding: 0.75rem 0.85rem;
+            border: 1px solid var(--aj-border);
+            border-radius: 0.85rem;
+            background: rgba(255, 255, 255, 0.78);
+        }
+
+        .product-price-row strong {
+            white-space: nowrap;
+        }
+
         .empty-state {
             border: 2px dashed var(--aj-border);
             border-radius: 1rem;
@@ -114,7 +134,7 @@
         }
     </style>
 </head>
-<body data-page="customer-products" data-customer-active="products" data-customer-brand-subtitle="Customer ordering and LPG refill catalog" data-customer-show-cart-badge="1" class="customer-shell-page">
+<body data-page="customer-products" data-customer-active="products" data-customer-brand-subtitle="Customer ordering and LPG cylinder catalog" data-customer-show-cart-badge="1" class="customer-shell-page">
     <main id="customerLayoutRoot" class="container py-4 py-lg-5 customer-shell"></main>
     <template id="customerSidebarTemplate">
         <section class="quick-panel">
@@ -203,7 +223,7 @@
                                     <label class="form-label fw-semibold d-block">Tank Return</label>
                                     <div class="form-check form-switch mt-2">
                                         <input id="modalReturnEmpty" data-role="return-empty" class="form-check-input" type="checkbox">
-                                        <label class="form-check-label" for="modalReturnEmpty">Returning empty tank</label>
+                                        <label class="form-check-label" for="modalReturnEmpty">With Empty Tank / Exchange</label>
                                     </div>
                                 </div>
                             </div>

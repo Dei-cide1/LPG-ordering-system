@@ -30,10 +30,25 @@
         });
     }
 
-    function completeDelivery(orderId, emptyReceived, options) {
-        return global.API.post('staff/complete', {
+    function completeDelivery(orderId, returnedQty, options) {
+        var payload = {
+            order_id: Number(orderId)
+        };
+
+        if (returnedQty !== null && typeof returnedQty !== 'undefined') {
+            payload.returned_qty = Number(returnedQty);
+        }
+
+        return global.API.post('staff/complete', payload, options).then(function (response) {
+            return global.UI.payloadOf(response);
+        });
+    }
+
+    function failDelivery(orderId, failureReason, failureNotes, options) {
+        return global.API.post('staff/fail', {
             order_id: Number(orderId),
-            empty_received: !!emptyReceived
+            failure_reason: failureReason,
+            failure_notes: failureNotes || ''
         }, options).then(function (response) {
             return global.UI.payloadOf(response);
         });
@@ -44,7 +59,8 @@
         listDeliveries: listDeliveries,
         updateAvailability: updateAvailability,
         startDelivery: startDelivery,
-        completeDelivery: completeDelivery
+        completeDelivery: completeDelivery,
+        failDelivery: failDelivery
     };
 })(window);
 
@@ -125,26 +141,58 @@
         elements.modalKicker.textContent = mode === 'complete' ? 'Out for Delivery' : 'Assigned Delivery';
         elements.modalBody.innerHTML = global.RiderDeliveryUI.deliveryModalBody(delivery);
 
+        var requiresReturn = Number(delivery.requires_return || 0) === 1;
+        var returnIsPending = requiresReturn && String(delivery.return_status || 'PENDING') === 'PENDING';
+
         if (mode === 'complete') {
             elements.modalActionBtn.classList.remove('d-none');
             elements.modalActionBtn.dataset.action = 'complete';
             elements.modalActionBtn.textContent = 'Mark as Delivered';
             elements.modalActionBtn.disabled = disableComplete;
-            elements.modalEmptyWrap.classList.remove('d-none');
+            elements.modalFailBtn.classList.remove('d-none');
+            elements.modalFailBtn.disabled = disableComplete;
+            elements.modalReturnWrap.classList.toggle('d-none', !returnIsPending);
+            elements.modalFailureWrap.classList.remove('d-none');
         } else if (mode === 'start') {
             elements.modalActionBtn.classList.remove('d-none');
             elements.modalActionBtn.dataset.action = 'start';
             elements.modalActionBtn.textContent = 'Start Delivery';
             elements.modalActionBtn.disabled = disableStart;
-            elements.modalEmptyWrap.classList.add('d-none');
+            elements.modalFailBtn.classList.add('d-none');
+            elements.modalFailBtn.disabled = false;
+            elements.modalReturnWrap.classList.add('d-none');
+            elements.modalFailureWrap.classList.add('d-none');
         } else {
             elements.modalActionBtn.classList.add('d-none');
             elements.modalActionBtn.dataset.action = '';
             elements.modalActionBtn.disabled = false;
-            elements.modalEmptyWrap.classList.add('d-none');
+            elements.modalFailBtn.classList.add('d-none');
+            elements.modalFailBtn.disabled = false;
+            elements.modalReturnWrap.classList.add('d-none');
+            elements.modalFailureWrap.classList.add('d-none');
         }
 
-        elements.modalEmptyCheckbox.checked = !!delivery.empty_received;
+        if (elements.modalReturnedQty) {
+            var draftReturnedQty = typeof delivery.draft_returned_qty !== 'undefined'
+                ? delivery.draft_returned_qty
+                : delivery.returned_qty;
+            elements.modalReturnedQty.value = String(draftReturnedQty || 0);
+            elements.modalReturnedQty.max = String(delivery.expected_return || 0);
+        }
+
+        if (elements.modalReturnHelp) {
+            elements.modalReturnHelp.textContent = requiresReturn
+                ? 'Expected return: ' + Number(delivery.expected_return || 0) + ' empty cylinder(s).'
+                : 'This order does not require an empty-cylinder return.';
+        }
+
+        if (elements.modalFailureReason) {
+            elements.modalFailureReason.value = 'CUSTOMER_NOT_AVAILABLE';
+        }
+
+        if (elements.modalFailureNotes) {
+            elements.modalFailureNotes.value = '';
+        }
     }
 
     global.RiderDashboardUI = {
@@ -176,8 +224,14 @@
     var modalTitle = document.getElementById('deliveryModalTitle');
     var modalKicker = document.getElementById('deliveryModalKicker');
     var modalActionBtn = document.getElementById('deliveryModalActionBtn');
-    var modalEmptyWrap = document.getElementById('deliveryModalEmptyWrap');
-    var modalEmptyCheckbox = document.getElementById('deliveryModalEmptyReceived');
+    var modalReturnWrap = document.getElementById('deliveryModalReturnWrap');
+    var modalReturnedQty = document.getElementById('deliveryModalReturnedQty');
+    var modalReturnBtn = document.getElementById('deliveryModalReturnBtn');
+    var modalReturnHelp = document.getElementById('deliveryModalReturnHelp');
+    var modalFailureWrap = document.getElementById('deliveryModalFailureWrap');
+    var modalFailureReason = document.getElementById('deliveryModalFailureReason');
+    var modalFailureNotes = document.getElementById('deliveryModalFailureNotes');
+    var modalFailBtn = document.getElementById('deliveryModalFailBtn');
     var deliveryModal = modalElement ? new bootstrap.Modal(modalElement) : null;
     var guard = UI.createAsyncGuard();
     var pageRequestController = new AbortController();
@@ -204,8 +258,13 @@
         modalTitle: modalTitle,
         modalKicker: modalKicker,
         modalActionBtn: modalActionBtn,
-        modalEmptyWrap: modalEmptyWrap,
-        modalEmptyCheckbox: modalEmptyCheckbox
+        modalReturnWrap: modalReturnWrap,
+        modalReturnedQty: modalReturnedQty,
+        modalReturnHelp: modalReturnHelp,
+        modalFailureWrap: modalFailureWrap,
+        modalFailureReason: modalFailureReason,
+        modalFailureNotes: modalFailureNotes,
+        modalFailBtn: modalFailBtn
     };
 
     if (!activeDeliveryPanel || !assignedQueuePanel || !toggleBtn) {
@@ -262,8 +321,12 @@
                     delivery.staff_id,
                     delivery.started_at,
                     delivery.delivered_at,
+                    delivery.failed_at,
+                    delivery.failure_reason,
                     delivery.assigned_at,
-                    delivery.empty_received
+                    delivery.expected_return,
+                    delivery.returned_qty,
+                    delivery.return_status
                 ];
             })
         });
@@ -280,7 +343,7 @@
         deliveryModal.show();
     }
 
-    function applyDeliveryActionLocally(action, delivery, emptyReceived) {
+    function applyDeliveryActionLocally(action, delivery) {
         if (!delivery) {
             return;
         }
@@ -299,7 +362,9 @@
             } else if (action === 'complete') {
                 nextItem.order_status = 'Delivered';
                 nextItem.delivered_at = now;
-                nextItem.empty_received = emptyReceived ? 1 : 0;
+            } else if (action === 'fail') {
+                nextItem.order_status = 'Failed';
+                nextItem.failed_at = now;
             }
 
             return nextItem;
@@ -435,8 +500,132 @@
         }
 
         if (action === 'complete') {
-            await RiderDashboardApi.completeDelivery(delivery.order_id, modalEmptyCheckbox.checked, requestOptions());
+            await RiderDashboardApi.completeDelivery(
+                delivery.order_id,
+                getReturnedQtyForCompletion(delivery),
+                requestOptions()
+            );
             setMessage('success', 'Delivery completed successfully.');
+        }
+    }
+
+    function validateReturnedQty(delivery, returnedQty) {
+        var expectedReturn = Number(delivery && delivery.expected_return || 0);
+
+        if (!Number.isInteger(returnedQty) || returnedQty < 0) {
+            setMessage('danger', 'Returned quantity must be zero or more.');
+            return false;
+        }
+
+        if (expectedReturn > 0 && returnedQty > expectedReturn) {
+            setMessage('danger', 'Returned quantity cannot exceed the expected return.');
+            return false;
+        }
+
+        return true;
+    }
+
+    function saveCylinderReturnDraft() {
+        if (!dashboardState.selectedDelivery || !modalReturnedQty || !modalReturnBtn) {
+            return;
+        }
+
+        var returnedQty = Number(modalReturnedQty.value || 0);
+        if (!validateReturnedQty(dashboardState.selectedDelivery, returnedQty)) {
+            return;
+        }
+
+        dashboardState.deliveries = dashboardState.deliveries.map(function (item) {
+            if (Number(item.order_id) !== Number(dashboardState.selectedDelivery.order_id)) {
+                return item;
+            }
+
+            return Object.assign({}, item, {
+                draft_returned_qty: returnedQty
+            });
+        });
+
+        dashboardState.selectedDelivery = Object.assign({}, dashboardState.selectedDelivery, {
+            draft_returned_qty: returnedQty
+        });
+        setMessage('success', 'Returned quantity saved. It will be submitted when you mark the delivery delivered.');
+        RiderDashboardUI.renderModal(
+            dashboardState.selectedDelivery,
+            'complete',
+            dashboardState.availability,
+            elements
+        );
+        renderPanels();
+    }
+
+    function getReturnedQtyForCompletion(delivery) {
+        var requiresReturn = Number(delivery.requires_return || 0) === 1;
+        var returnIsPending = requiresReturn && String(delivery.return_status || 'PENDING') === 'PENDING';
+
+        if (!returnIsPending) {
+            return null;
+        }
+
+        var returnedQty = modalReturnedQty
+            ? Number(modalReturnedQty.value || 0)
+            : Number(delivery.draft_returned_qty || 0);
+
+        if (!validateReturnedQty(delivery, returnedQty)) {
+            throw new Error('Fix the returned quantity before marking the delivery delivered.');
+        }
+
+        return returnedQty;
+    }
+
+    function getFailurePayload() {
+        var failureReason = modalFailureReason ? String(modalFailureReason.value || '') : '';
+        var failureNotes = modalFailureNotes ? String(modalFailureNotes.value || '').trim() : '';
+
+        if (!failureReason) {
+            throw new Error('Choose a failure reason.');
+        }
+
+        if (failureReason === 'OTHER' && !failureNotes) {
+            throw new Error('Enter failure notes when reason is Other.');
+        }
+
+        return {
+            failureReason: failureReason,
+            failureNotes: failureNotes
+        };
+    }
+
+    async function failSelectedDelivery() {
+        if (!dashboardState.selectedDelivery || !modalFailBtn || modalFailBtn.disabled) {
+            return;
+        }
+
+        setMessage('', '');
+        dashboardState.actionInFlight = true;
+        UI.setButtonLoading(modalFailBtn, true, 'Failing...');
+
+        try {
+            var payload = getFailurePayload();
+            await RiderDashboardApi.failDelivery(
+                dashboardState.selectedDelivery.order_id,
+                payload.failureReason,
+                payload.failureNotes,
+                requestOptions()
+            );
+            applyDeliveryActionLocally('fail', dashboardState.selectedDelivery);
+            setMessage('success', 'Delivery marked failed successfully.');
+            dashboardState.modalOpen = false;
+            dashboardState.selectedDelivery = null;
+            deliveryModal.hide();
+            await refreshDashboardState(false);
+        } catch (error) {
+            if (API.isAbortError(error)) {
+                return;
+            }
+            setMessage('danger', AppUI.getErrorMessage(error));
+        } finally {
+            dashboardState.actionInFlight = false;
+            UI.setButtonLoading(modalFailBtn, false);
         }
     }
 
@@ -476,7 +665,7 @@
 
         try {
             await runAction(action, dashboardState.selectedDelivery);
-            applyDeliveryActionLocally(action, dashboardState.selectedDelivery, modalEmptyCheckbox.checked);
+            applyDeliveryActionLocally(action, dashboardState.selectedDelivery);
             dashboardState.modalOpen = false;
             dashboardState.selectedDelivery = null;
             deliveryModal.hide();
@@ -514,6 +703,14 @@
             UI.setButtonLoading(toggleBtn, false);
         }
     });
+
+    if (modalReturnBtn) {
+        modalReturnBtn.addEventListener('click', saveCylinderReturnDraft);
+    }
+
+    if (modalFailBtn) {
+        modalFailBtn.addEventListener('click', failSelectedDelivery);
+    }
 
     if (modalElement) {
         modalElement.addEventListener('shown.bs.modal', function () {

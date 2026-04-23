@@ -57,6 +57,7 @@ CREATE TABLE cart_items (
     customer_id INT NOT NULL,
     product_id INT NOT NULL,
     quantity INT NOT NULL,
+    purchase_type ENUM('EXCHANGE','PURCHASE') NOT NULL DEFAULT 'PURCHASE',
     return_empty BOOLEAN DEFAULT FALSE,
     added_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     CONSTRAINT uq_cart_customer_product UNIQUE (customer_id, product_id),
@@ -73,14 +74,22 @@ CREATE TABLE orders (
     delivery_address_line TEXT NOT NULL,
     delivery_barangay VARCHAR(100) NOT NULL,
     delivery_city VARCHAR(100) NOT NULL,
-    status ENUM('Pending', 'Assigned', 'Out for Delivery', 'Delivered', 'Cancelled') DEFAULT 'Pending',
+    status ENUM('Pending', 'Assigned', 'Out for Delivery', 'Delivered', 'Failed', 'Cancelled') DEFAULT 'Pending',
     time_slot ENUM('Morning', 'Afternoon', 'Evening') NOT NULL,
     payment_method ENUM('Cash on Delivery') NOT NULL,
     total_amount DECIMAL(10,2) NOT NULL,
+    purchase_type ENUM('EXCHANGE','PURCHASE') NOT NULL DEFAULT 'PURCHASE',
+    cylinder_qty INT NOT NULL DEFAULT 0,
+    requires_return TINYINT(1) NOT NULL DEFAULT 0,
+    returned_qty INT NOT NULL DEFAULT 0,
+    return_status ENUM('PENDING','COMPLETE','MISSING') DEFAULT 'PENDING',
+    returned_at TIMESTAMP NULL,
+    returned_by INT NULL,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
     CONSTRAINT fk_orders_customer_id FOREIGN KEY (customer_id) REFERENCES users(id),
-    CONSTRAINT fk_orders_address_id FOREIGN KEY (address_id) REFERENCES customer_addresses(id)
+    CONSTRAINT fk_orders_address_id FOREIGN KEY (address_id) REFERENCES customer_addresses(id),
+    CONSTRAINT fk_orders_returned_by FOREIGN KEY (returned_by) REFERENCES users(id)
 );
 
 CREATE TABLE order_items (
@@ -88,6 +97,7 @@ CREATE TABLE order_items (
     order_id INT NOT NULL,
     product_id INT NOT NULL,
     quantity INT NOT NULL,
+    purchase_type ENUM('EXCHANGE','PURCHASE') NOT NULL DEFAULT 'PURCHASE',
     return_empty BOOLEAN DEFAULT FALSE,
     unit_price DECIMAL(10,2) NOT NULL,
     subtotal DECIMAL(10,2) NOT NULL,
@@ -103,6 +113,9 @@ CREATE TABLE deliveries (
     assigned_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     started_at TIMESTAMP NULL,
     delivered_at TIMESTAMP NULL,
+    failed_at TIMESTAMP NULL,
+    failure_reason ENUM('CUSTOMER_NOT_AVAILABLE','CUSTOMER_REFUSED','NO_EMPTY_TANK_FOR_EXCHANGE','WRONG_ADDRESS','OTHER') NULL,
+    failure_notes TEXT NULL,
     notes TEXT NULL,
     CONSTRAINT fk_deliveries_order_id FOREIGN KEY (order_id) REFERENCES orders(id),
     CONSTRAINT fk_deliveries_staff_id FOREIGN KEY (staff_id) REFERENCES users(id)
@@ -129,14 +142,6 @@ CREATE TABLE reward_ledger (
     CONSTRAINT uq_reward_ledger_user_product UNIQUE (user_id, product_id),
     CONSTRAINT fk_reward_ledger_user_id FOREIGN KEY (user_id) REFERENCES users(id),
     CONSTRAINT fk_reward_ledger_product_id FOREIGN KEY (product_id) REFERENCES products(id)
-);
-
-CREATE TABLE empty_tanks (
-    id INT AUTO_INCREMENT PRIMARY KEY,
-    product_id INT NOT NULL UNIQUE,
-    quantity INT NOT NULL DEFAULT 0,
-    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-    CONSTRAINT fk_empty_tanks_product_id FOREIGN KEY (product_id) REFERENCES products(id)
 );
 
 CREATE TABLE transactions (
@@ -209,51 +214,45 @@ INSERT INTO customer_addresses (id, customer_id, label, house_street, barangay_i
 (4, 6, 'Apartment', 'Unit 4B, Luna Residences', 2, 'Mabalacat City', 'Mia Lopez', '09170000006', 1);
 
 INSERT INTO products (id, name, description, size, price_with_return, price_without_return, stock_quantity, image, is_reward, status) VALUES
-(1, 'LPG Tank Refill', 'Standard household LPG refill.', '11kg', 920.00, 2850.00, 120, 'assets/images/lpg-11kg.png', 0, 'available'),
-(2, 'LPG Tank Refill', 'Medium commercial LPG refill.', '22kg', 1850.00, 5200.00, 75, 'assets/images/lpg-22kg.png', 0, 'available'),
-(3, 'LPG Tank Refill', 'Large commercial LPG refill.', '50kg', 4100.00, 9800.00, 20, 'assets/images/lpg-50kg.png', 0, 'available'),
-(4, 'Regulator + Hose Set', 'Safety regulator with hose bundle.', 'Accessory', 650.00, 650.00, 35, 'assets/images/regulator-hose.png', 0, 'available'),
+(1, 'LPG Cylinder', 'Standard household LPG cylinder.', '11kg', 920.00, 2850.00, 120, 'assets/images/lpg-11kg.png', 0, 'available'),
+(2, 'LPG Cylinder', 'Medium commercial LPG cylinder.', '22kg', 1850.00, 5200.00, 75, 'assets/images/lpg-22kg.png', 0, 'available'),
+(3, 'LPG Cylinder', 'Large commercial LPG cylinder.', '50kg', 4100.00, 9800.00, 20, 'assets/images/lpg-50kg.png', 0, 'available'),
 (5, 'Free Soap', 'Reward item attachable only through checkout opt-in.', '1pc', 0.00, 0.00, 999999, 'assets/images/free-soap.png', 1, 'available');
 
-INSERT INTO cart_items (id, customer_id, product_id, quantity, return_empty) VALUES
-(1, 4, 1, 1, 1),
-(2, 4, 4, 1, 0),
-(3, 6, 2, 1, 1);
+INSERT INTO cart_items (id, customer_id, product_id, quantity, purchase_type, return_empty) VALUES
+(1, 4, 1, 1, 'EXCHANGE', 0),
+(3, 6, 2, 1, 'EXCHANGE', 0);
 
-INSERT INTO orders (id, customer_id, address_id, delivery_name, delivery_phone, delivery_address_line, delivery_barangay, delivery_city, status, time_slot, payment_method, total_amount) VALUES
-(1, 4, 1, 'Ana Reyes', '09170000004', 'Blk 3 Lot 12, Sto Nino St.', 'Poblacion', 'Mabalacat City', 'Delivered', 'Morning', 'Cash on Delivery', 920.00),
-(2, 5, 3, 'Leo Garcia', '09170000005', 'Purok 5, Orchid Lane', 'Dolores', 'Mabalacat City', 'Out for Delivery', 'Afternoon', 'Cash on Delivery', 1850.00),
-(3, 4, 2, 'Ana Reyes', '09170000004', 'McArthur Highway Corner Rizal', 'Dau', 'Mabalacat City', 'Cancelled', 'Evening', 'Cash on Delivery', 1570.00),
-(4, 6, 4, 'Mia Lopez', '09170000006', 'Unit 4B, Luna Residences', 'Dau', 'Mabalacat City', 'Pending', 'Morning', 'Cash on Delivery', 1850.00),
-(5, 4, 1, 'Ana Reyes', '09170000004', 'Blk 3 Lot 12, Sto Nino St.', 'Poblacion', 'Mabalacat City', 'Delivered', 'Afternoon', 'Cash on Delivery', 920.00);
+INSERT INTO orders (id, customer_id, address_id, delivery_name, delivery_phone, delivery_address_line, delivery_barangay, delivery_city, status, time_slot, payment_method, total_amount, purchase_type, cylinder_qty, requires_return, returned_qty, return_status, returned_at, returned_by) VALUES
+(1, 4, 1, 'Ana Reyes', '09170000004', 'Blk 3 Lot 12, Sto Nino St.', 'Poblacion', 'Mabalacat City', 'Delivered', 'Morning', 'Cash on Delivery', 920.00, 'EXCHANGE', 0, 0, 1, 'COMPLETE', '2026-03-24 09:10:00', 2),
+(2, 5, 3, 'Leo Garcia', '09170000005', 'Purok 5, Orchid Lane', 'Dolores', 'Mabalacat City', 'Out for Delivery', 'Afternoon', 'Cash on Delivery', 1850.00, 'EXCHANGE', 0, 0, 0, 'PENDING', NULL, NULL),
+(3, 4, 2, 'Ana Reyes', '09170000004', 'McArthur Highway Corner Rizal', 'Dau', 'Mabalacat City', 'Cancelled', 'Evening', 'Cash on Delivery', 2850.00, 'PURCHASE', 0, 0, 0, 'COMPLETE', NULL, NULL),
+(4, 6, 4, 'Mia Lopez', '09170000006', 'Unit 4B, Luna Residences', 'Dau', 'Mabalacat City', 'Pending', 'Morning', 'Cash on Delivery', 5200.00, 'PURCHASE', 0, 0, 0, 'COMPLETE', NULL, NULL),
+(5, 4, 1, 'Ana Reyes', '09170000004', 'Blk 3 Lot 12, Sto Nino St.', 'Poblacion', 'Mabalacat City', 'Delivered', 'Afternoon', 'Cash on Delivery', 1840.00, 'EXCHANGE', 0, 0, 1, 'MISSING', '2026-03-26 15:20:00', 3),
+(6, 5, 3, 'Leo Garcia', '09170000005', 'Purok 5, Orchid Lane', 'Dolores', 'Mabalacat City', 'Failed', 'Evening', 'Cash on Delivery', 920.00, 'EXCHANGE', 0, 0, 0, 'PENDING', NULL, NULL);
 
-INSERT INTO order_items (id, order_id, product_id, quantity, return_empty, unit_price, subtotal) VALUES
-(1, 1, 1, 1, 1, 920.00, 920.00),
-(2, 2, 2, 1, 1, 1850.00, 1850.00),
-(3, 3, 1, 1, 1, 920.00, 920.00),
-(4, 3, 4, 1, 0, 650.00, 650.00),
-(5, 4, 2, 1, 1, 1850.00, 1850.00),
-(6, 5, 1, 1, 1, 920.00, 920.00);
+INSERT INTO order_items (id, order_id, product_id, quantity, purchase_type, return_empty, unit_price, subtotal) VALUES
+(1, 1, 1, 1, 'EXCHANGE', 0, 920.00, 920.00),
+(2, 2, 2, 1, 'EXCHANGE', 0, 1850.00, 1850.00),
+(3, 3, 1, 1, 'PURCHASE', 0, 2850.00, 2850.00),
+(5, 4, 2, 1, 'PURCHASE', 0, 5200.00, 5200.00),
+(6, 5, 1, 2, 'EXCHANGE', 0, 920.00, 1840.00),
+(7, 6, 1, 1, 'EXCHANGE', 0, 920.00, 920.00);
 
-INSERT INTO deliveries (id, order_id, staff_id, empty_received, assigned_at, started_at, delivered_at, notes) VALUES
-(1, 1, 2, 1, '2026-03-24 08:00:00', '2026-03-24 08:20:00', '2026-03-24 09:10:00', 'Paid and received empty tank.'),
-(2, 2, 2, 0, '2026-03-28 13:00:00', '2026-03-28 13:20:00', NULL, 'Customer requested contact before arrival.'),
-(3, 5, 3, 1, '2026-03-26 14:00:00', '2026-03-26 14:20:00', '2026-03-26 15:20:00', 'Delivered successfully.');
+INSERT INTO deliveries (id, order_id, staff_id, empty_received, assigned_at, started_at, delivered_at, failed_at, failure_reason, failure_notes, notes) VALUES
+(1, 1, 2, 1, '2026-03-24 08:00:00', '2026-03-24 08:20:00', '2026-03-24 09:10:00', NULL, NULL, NULL, 'Paid and received expected empty tank.'),
+(2, 2, 2, 0, '2026-03-28 13:00:00', '2026-03-28 13:20:00', NULL, NULL, NULL, NULL, 'Customer requested contact before arrival.'),
+(3, 5, 3, 1, '2026-03-26 14:00:00', '2026-03-26 14:20:00', '2026-03-26 15:20:00', NULL, NULL, NULL, 'Delivered with one missing empty cylinder.'),
+(4, 6, 2, 0, '2026-03-28 17:00:00', '2026-03-28 17:20:00', NULL, '2026-03-28 17:45:00', 'NO_EMPTY_TANK_FOR_EXCHANGE', 'Customer could not provide the empty cylinder, so delivery was not completed.', 'Failed exchange delivery attempt.');
 
 INSERT INTO cancellation_requests (id, order_id, requested_by, reason, status) VALUES
 (1, 3, 4, 'Customer changed schedule due to travel.', 'Pending');
 
-
-INSERT INTO empty_tanks (id, product_id, quantity) VALUES
-(1, 1, 0),
-(2, 2, 0),
-(3, 3, 0),
-(4, 4, 0);
-
 INSERT INTO transactions (id, order_id, customer_id, amount, payment_status, confirmed_by, confirmed_at) VALUES
 (1, 1, 4, 920.00, 'Paid', 2, '2026-03-24 09:10:00'),
 (2, 2, 5, 1850.00, 'Unpaid', NULL, NULL),
-(3, 5, 4, 920.00, 'Paid', 3, '2026-03-26 15:20:00');
+(3, 5, 4, 1840.00, 'Paid', 3, '2026-03-26 15:20:00'),
+(4, 6, 5, 920.00, 'Unpaid', NULL, NULL);
 
 INSERT INTO activity_logs (id, user_id, action, description, reference_id, reference_type, created_at) VALUES
 (1, 1, 'CREATE_PRODUCT', 'Admin created initial LPG products.', 1, 'product', '2026-03-23 08:00:00'),
@@ -271,13 +270,12 @@ ALTER TABLE service_areas AUTO_INCREMENT = 5;
 ALTER TABLE customer_addresses AUTO_INCREMENT = 5;
 ALTER TABLE products AUTO_INCREMENT = 6;
 ALTER TABLE cart_items AUTO_INCREMENT = 4;
-ALTER TABLE orders AUTO_INCREMENT = 6;
-ALTER TABLE order_items AUTO_INCREMENT = 7;
-ALTER TABLE deliveries AUTO_INCREMENT = 4;
+ALTER TABLE orders AUTO_INCREMENT = 7;
+ALTER TABLE order_items AUTO_INCREMENT = 8;
+ALTER TABLE deliveries AUTO_INCREMENT = 5;
 ALTER TABLE cancellation_requests AUTO_INCREMENT = 2;
 ALTER TABLE reward_ledger AUTO_INCREMENT = 1;
-ALTER TABLE empty_tanks AUTO_INCREMENT = 5;
-ALTER TABLE transactions AUTO_INCREMENT = 4;
+ALTER TABLE transactions AUTO_INCREMENT = 5;
 ALTER TABLE activity_logs AUTO_INCREMENT = 5;
 ALTER TABLE password_resets AUTO_INCREMENT = 3;
 

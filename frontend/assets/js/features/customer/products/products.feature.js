@@ -47,6 +47,14 @@
         return Number(product.price_with_return || product.price_without_return || 0);
     }
 
+    function getExchangePrice(product) {
+        return Number(product.price_with_return || 0);
+    }
+
+    function getPurchasePrice(product) {
+        return Number(product.price_without_return || 0);
+    }
+
     function isRewardOnlyProduct(product) {
         return Number(product && product.is_reward || 0) === 1;
     }
@@ -179,7 +187,21 @@
 
         modalNodes.title.textContent = product.name || 'Product';
         modalNodes.size.textContent = product.size || 'Standard size';
-        modalNodes.price.textContent = global.UI.money(getDisplayPrice(product));
+        modalNodes.price.innerHTML =
+            '<div class="product-price-stack">' +
+                '<div class="product-price-row">' +
+                    '<span><span class="d-block small text-secondary">Price</span><span class="fw-semibold">Starting price</span></span>' +
+                    '<strong>' + global.UI.money(getDisplayPrice(product)) + '</strong>' +
+                '</div>' +
+                '<div class="product-price-row">' +
+                    '<span><span class="d-block small text-secondary">Exchange</span><span class="fw-semibold">With empty tank</span></span>' +
+                    '<strong>' + global.UI.money(getExchangePrice(product)) + '</strong>' +
+                '</div>' +
+                '<div class="product-price-row">' +
+                    '<span><span class="d-block small text-secondary">Purchase</span><span class="fw-semibold">Without empty tank</span></span>' +
+                    '<strong>' + global.UI.money(getPurchasePrice(product)) + '</strong>' +
+                '</div>' +
+            '</div>';
         modalNodes.stock.textContent = Number(product.stock_quantity || 0) + ' in stock';
         modalNodes.description.textContent = product.description || 'No product description available.';
         modalNodes.quantity.value = '1';
@@ -189,11 +211,15 @@
             : '<span class="product-fallback">LPG</span>';
     }
 
+    function purchaseTypeFromReturnEmpty(returnEmpty) {
+        return returnEmpty ? 'EXCHANGE' : 'PURCHASE';
+    }
+
     function redirectToCheckout(productId, quantity, returnEmpty) {
         var params = new URLSearchParams({
             product_id: String(productId),
             quantity: String(quantity),
-            return_empty: returnEmpty ? 'true' : 'false'
+            purchase_type: purchaseTypeFromReturnEmpty(returnEmpty)
         });
 
         window.location.href = '/frontend/pages/customer/checkout.html?' + params.toString();
@@ -207,6 +233,7 @@
         renderRewards: renderRewards,
         renderProducts: renderProducts,
         renderProductModal: renderProductModal,
+        getPurchaseTypeFromReturnEmpty: purchaseTypeFromReturnEmpty,
         redirectToCheckout: redirectToCheckout
     };
 })(window);
@@ -365,7 +392,7 @@
             var cart = await CustomerProductsApi.addToCart({
                 product_id: productId,
                 quantity: quantity,
-                return_empty: returnEmpty
+                purchase_type: CustomerProductsUI.getPurchaseTypeFromReturnEmpty(returnEmpty)
             }, requestOptions());
             CustomerProductsUI.renderCartSummary(cartCount, cartCountBadge, cartTotal, cart);
         } finally {

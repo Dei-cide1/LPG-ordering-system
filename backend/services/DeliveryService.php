@@ -5,7 +5,6 @@ declare(strict_types=1);
 require_once __DIR__ . '/../config/database.php';
 require_once __DIR__ . '/../models/Delivery.php';
 require_once __DIR__ . '/../models/Order.php';
-require_once __DIR__ . '/EmptyTankService.php';
 require_once __DIR__ . '/OrderService.php';
 require_once __DIR__ . '/TransactionService.php';
 
@@ -14,7 +13,6 @@ class DeliveryService
     private PDO $db;
     private Delivery $deliveryModel;
     private Order $orderModel;
-    private EmptyTankService $emptyTankService;
     private OrderService $orderService;
     private TransactionService $transactionService;
 
@@ -23,7 +21,6 @@ class DeliveryService
         $this->db = Database::getConnection();
         $this->deliveryModel = new Delivery();
         $this->orderModel = new Order();
-        $this->emptyTankService = new EmptyTankService();
         $this->orderService = new OrderService();
         $this->transactionService = new TransactionService();
     }
@@ -85,7 +82,7 @@ class DeliveryService
         }
     }
 
-    public function completeDelivery(int $staffId, int $orderId, bool $emptyReceived): void
+    public function completeDelivery(int $staffId, int $orderId, ?int $returnedQty = null): void
     {
         $this->db->beginTransaction();
 
@@ -99,18 +96,88 @@ class DeliveryService
                 throw new RuntimeException('Only Out for Delivery orders can be completed.');
             }
 
-            $updated = $this->deliveryModel->complete((int) $delivery['id'], $emptyReceived);
+            $this->orderService->completeOrderDelivery($orderId, $staffId, $returnedQty);
+
+            $updated = $this->deliveryModel->complete((int) $delivery['id']);
             if (!$updated) {
                 throw new RuntimeException('Unable to update delivery completion.');
             }
 
             $this->transactionService->confirmPaymentOnDelivery($orderId, $staffId);
-            $this->orderService->completeOrderDelivery($orderId, $staffId);
-
-            // Empty tank inventory increases only when delivery is delivered and empties were confirmed received.
-            $this->emptyTankService->recordReturnedEmptiesForDeliveredOrder($orderId, $emptyReceived);
 
             $this->db->commit();
+        } catch (Throwable $e) {
+            if ($this->db->inTransaction()) {
+                $this->db->rollBack();
+            }
+
+            throw $e;
+        }
+    }
+
+    public function failDelivery(int $staffId, int $orderId, string $failureReason, ?string $failureNotes = null): void
+    {
+        $allowedReasons = [
+            'CUSTOMER_NOT_AVAILABLE',
+            'CUSTOMER_REFUSED',
+            'NO_EMPTY_TANK_FOR_EXCHANGE',
+            'WRONG_ADDRESS',
+            'OTHER',
+        ];
+
+        if (!in_array($failureReason, $allowedReasons, true)) {
+            throw new InvalidArgumentException('Invalid delivery failure reason.');
+        }
+
+        $normalizedNotes = $failureNotes !== null ? trim($failureNotes) : null;
+        if ($failureReason === 'OTHER' && ($normalizedNotes === null || $normalizedNotes === '')) {
+            throw new InvalidArgumentException('Failure notes are required when reason is OTHER.');
+        }
+
+        $this->db->beginTransaction();
+
+        try {
+            $delivery = $this->deliveryModel->findByOrderAndStaff($orderId, $staffId);
+            if (!$delivery) {
+                throw new RuntimeException('Delivery assignment not found for failure.');
+            }
+
+            if ($delivery['order_status'] !== 'Out for Delivery') {
+                throw new RuntimeException('Only Out for Delivery orders can be marked failed.');
+            }
+
+            $updated = $this->deliveryModel->fail((int) $delivery['id'], $failureReason, $normalizedNotes);
+            if (!$updated) {
+                throw new RuntimeException('Unable to update delivery failure.');
+            }
+
+            $this->orderService->failOrderDelivery($orderId, $staffId);
+
+            $this->db->commit();
+        } catch (Throwable $e) {
+            if ($this->db->inTransaction()) {
+                $this->db->rollBack();
+            }
+
+            throw $e;
+        }
+    }
+
+    public function recordCylinderReturn(int $staffId, int $orderId, int $returnedQty): array
+    {
+        $this->db->beginTransaction();
+
+        try {
+            $delivery = $this->deliveryModel->findByOrderAndStaff($orderId, $staffId);
+            if (!$delivery) {
+                throw new RuntimeException('Delivery assignment not found for this staff.');
+            }
+
+            $result = $this->orderService->recordCylinderReturn($orderId, $returnedQty, $staffId);
+
+            $this->db->commit();
+
+            return $result;
         } catch (Throwable $e) {
             if ($this->db->inTransaction()) {
                 $this->db->rollBack();
@@ -135,6 +202,7 @@ class DeliveryService
             'active' => ['Assigned', 'Out for Delivery'],
             'out for delivery' => ['Out for Delivery'],
             'delivered' => ['Delivered'],
+            'failed' => ['Failed'],
             'cancelled' => ['Cancelled'],
             'canceled' => ['Cancelled'],
             'assigned' => ['Assigned'],
@@ -145,7 +213,7 @@ class DeliveryService
             return $aliases[$lookup];
         }
 
-        if (in_array($normalized, ['Assigned', 'Out for Delivery', 'Delivered', 'Cancelled'], true)) {
+        if (in_array($normalized, ['Assigned', 'Out for Delivery', 'Delivered', 'Failed', 'Cancelled'], true)) {
             return [$normalized];
         }
 
@@ -175,10 +243,21 @@ class DeliveryService
                     'assigned_at' => $row['assigned_at'],
                     'started_at' => $row['started_at'],
                     'delivered_at' => $row['delivered_at'],
+                    'failed_at' => $row['failed_at'],
+                    'failure_reason' => $row['failure_reason'],
+                    'failure_notes' => $row['failure_notes'],
                     'notes' => $row['notes'],
                     'order_status' => $row['order_status'],
                     'time_slot' => $row['time_slot'],
                     'total_amount' => $row['total_amount'],
+                    'purchase_type' => (string) $row['purchase_type'],
+                    'expected_return' => (int) $row['expected_return'],
+                    'cylinder_qty' => 0,
+                    'requires_return' => (int) $row['expected_return'] > 0 ? 1 : 0,
+                    'returned_qty' => (int) $row['returned_qty'],
+                    'return_status' => (string) $row['return_status'],
+                    'returned_at' => $row['returned_at'],
+                    'returned_by' => $row['returned_by'] !== null ? (int) $row['returned_by'] : null,
                     'order_created_at' => $row['order_created_at'],
                     'customer_name' => $row['delivery_name'],
                     'contact_number' => $row['delivery_phone'],
@@ -195,6 +274,7 @@ class DeliveryService
                     'product_id' => (int) $row['product_id'],
                     'product_name' => (string) $row['product_name'],
                     'quantity' => (int) $row['quantity'],
+                    'purchase_type' => (string) ($row['item_purchase_type'] ?? $row['purchase_type'] ?? ''),
                     'return_empty' => (int) $row['return_empty'],
                     'unit_price' => $row['unit_price'],
                     'subtotal' => $row['subtotal'],

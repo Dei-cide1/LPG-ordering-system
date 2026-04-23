@@ -138,6 +138,7 @@ class RewardService
             $preparedItems[] = [
                 'product_id' => $productId,
                 'quantity' => $quantity,
+                'purchase_type' => 'PURCHASE',
                 'return_empty' => false,
                 'unit_price' => 0.0,
                 'subtotal' => 0.0,

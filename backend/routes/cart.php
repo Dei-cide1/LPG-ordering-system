@@ -26,18 +26,18 @@ switch ($method) {
 
     case 'POST':
         $payload = get_json_input();
-        validate_required_fields($payload, ['product_id', 'quantity']);
+        validate_required_fields($payload, ['product_id', 'quantity', 'purchase_type']);
 
         $productId = sanitize_int_input($payload['product_id']);
         $quantity = sanitize_int_input($payload['quantity']);
-        $returnEmpty = sanitize_bool_input($payload['return_empty'] ?? false);
+        $purchaseType = sanitize_string($payload['purchase_type']);
 
         if ($productId <= 0 || $quantity <= 0) {
             error_response('Invalid product id or quantity.', 422);
         }
 
         try {
-            $cart = $cartService->addItem($customerId, $productId, $quantity, $returnEmpty);
+            $cart = $cartService->addItem($customerId, $productId, $quantity, $purchaseType);
             success_response($cart, 'Item added to cart successfully.', 201);
         } catch (RuntimeException $e) {
             error_response($e->getMessage(), 422);
@@ -49,18 +49,18 @@ switch ($method) {
     case 'PUT':
     case 'PATCH':
         $payload = get_json_input();
-        validate_required_fields($payload, ['product_id', 'quantity']);
+        validate_required_fields($payload, ['product_id', 'quantity', 'purchase_type']);
 
         $productId = sanitize_int_input($payload['product_id']);
         $quantity = sanitize_int_input($payload['quantity']);
-        $returnEmpty = sanitize_bool_input($payload['return_empty'] ?? false);
+        $purchaseType = sanitize_string($payload['purchase_type']);
 
         if ($productId <= 0 || $quantity <= 0) {
             error_response('Invalid product id or quantity.', 422);
         }
 
         try {
-            $cart = $cartService->updateQuantity($customerId, $productId, $quantity, $returnEmpty);
+            $cart = $cartService->updateQuantity($customerId, $productId, $quantity, $purchaseType);
             success_response($cart, 'Cart item updated successfully.');
         } catch (RuntimeException $e) {
             error_response($e->getMessage(), 422);

@@ -27,7 +27,14 @@ class Order
                 status,
                 time_slot,
                 payment_method,
-                total_amount
+                total_amount,
+                purchase_type,
+                cylinder_qty,
+                requires_return,
+                returned_qty,
+                return_status,
+                returned_at,
+                returned_by
              ) VALUES (
                 :customer_id,
                 :address_id,
@@ -39,7 +46,14 @@ class Order
                 :status,
                 :time_slot,
                 :payment_method,
-                :total_amount
+                :total_amount,
+                :purchase_type,
+                :cylinder_qty,
+                :requires_return,
+                :returned_qty,
+                :return_status,
+                :returned_at,
+                :returned_by
              )'
         );
 
@@ -55,6 +69,13 @@ class Order
             'time_slot' => $data['time_slot'],
             'payment_method' => $data['payment_method'] ?? 'Cash on Delivery',
             'total_amount' => $data['total_amount'],
+            'purchase_type' => $data['purchase_type'],
+            'cylinder_qty' => (int) ($data['cylinder_qty'] ?? 0),
+            'requires_return' => !empty($data['requires_return']) ? 1 : 0,
+            'returned_qty' => (int) ($data['returned_qty'] ?? 0),
+            'return_status' => $data['return_status'] ?? 'COMPLETE',
+            'returned_at' => $data['returned_at'] ?? null,
+            'returned_by' => $data['returned_by'] ?? null,
         ]);
 
         return (int) $this->db->lastInsertId();
@@ -65,7 +86,10 @@ class Order
         $stmt = $this->db->prepare(
             'SELECT id, customer_id, address_id, delivery_name, delivery_phone,
                     delivery_address_line, delivery_barangay, delivery_city,
-                    status, time_slot, payment_method, total_amount, created_at, updated_at
+                    status, time_slot, payment_method, total_amount,
+                    purchase_type, cylinder_qty, requires_return, returned_qty, return_status,
+                    returned_at, returned_by,
+                    created_at, updated_at
              FROM orders
              WHERE id = :id
              LIMIT 1'
@@ -81,7 +105,10 @@ class Order
         $stmt = $this->db->prepare(
             'SELECT id, customer_id, address_id, delivery_name, delivery_phone,
                     delivery_address_line, delivery_barangay, delivery_city,
-                    status, time_slot, payment_method, total_amount, created_at, updated_at
+                    status, time_slot, payment_method, total_amount,
+                    purchase_type, cylinder_qty, requires_return, returned_qty, return_status,
+                    returned_at, returned_by,
+                    created_at, updated_at
              FROM orders
              WHERE id = :id
              LIMIT 1
@@ -98,7 +125,10 @@ class Order
         $sql =
             'SELECT id, customer_id, address_id, delivery_name, delivery_phone,
                     delivery_address_line, delivery_barangay, delivery_city,
-                    status, time_slot, payment_method, total_amount, created_at, updated_at
+                    status, time_slot, payment_method, total_amount,
+                    purchase_type, cylinder_qty, requires_return, returned_qty, return_status,
+                    returned_at, returned_by,
+                    created_at, updated_at
              FROM orders
              WHERE customer_id = :customer_id
              ORDER BY id DESC';
@@ -119,7 +149,10 @@ class Order
         $stmt = $this->db->prepare(
             "SELECT id, customer_id, address_id, delivery_name, delivery_phone,
                     delivery_address_line, delivery_barangay, delivery_city,
-                    status, time_slot, payment_method, total_amount, created_at, updated_at
+                    status, time_slot, payment_method, total_amount,
+                    purchase_type, cylinder_qty, requires_return, returned_qty, return_status,
+                    returned_at, returned_by,
+                    created_at, updated_at
              FROM orders
              WHERE customer_id = :customer_id
                AND status = 'Delivered'
@@ -149,7 +182,10 @@ class Order
         $sql =
             'SELECT id, customer_id, address_id, delivery_name, delivery_phone,
                     delivery_address_line, delivery_barangay, delivery_city,
-                    status, time_slot, payment_method, total_amount, created_at, updated_at
+                    status, time_slot, payment_method, total_amount,
+                    purchase_type, cylinder_qty, requires_return, returned_qty, return_status,
+                    returned_at, returned_by,
+                    created_at, updated_at
              FROM orders
              ORDER BY id DESC';
         $stmt = $this->db->prepare($limit !== null ? $sql . ' LIMIT :limit OFFSET :offset' : $sql);
@@ -234,4 +270,39 @@ class Order
 
         return $stmt->rowCount() > 0;
     }
+
+    public function markFailed(int $orderId): bool
+    {
+        $stmt = $this->db->prepare(
+            "UPDATE orders
+             SET status = 'Failed'
+             WHERE id = :id
+               AND status = 'Out for Delivery'"
+        );
+        $stmt->execute(['id' => $orderId]);
+
+        return $stmt->rowCount() > 0;
+    }
+
+    public function updateCylinderReturn(int $orderId, int $returnedQty, string $returnStatus, int $returnedBy): bool
+    {
+        $stmt = $this->db->prepare(
+            'UPDATE orders
+             SET returned_qty = :returned_qty,
+                 return_status = :return_status,
+                 returned_at = NOW(),
+                 returned_by = :returned_by
+             WHERE id = :id
+               AND return_status = \'PENDING\''
+        );
+        $stmt->execute([
+            'id' => $orderId,
+            'returned_qty' => $returnedQty,
+            'return_status' => $returnStatus,
+            'returned_by' => $returnedBy,
+        ]);
+
+        return $stmt->rowCount() > 0;
+    }
+
 }

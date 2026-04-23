@@ -71,7 +71,8 @@ class OrderService
             $rawItems[] = [
                 'product_id' => (int) $cartItem['product_id'],
                 'quantity' => (int) $cartItem['quantity'],
-                'return_empty' => !empty($cartItem['return_empty']),
+                'purchase_type' => $cartItem['purchase_type'] ?? 'PURCHASE',
+                'return_empty' => false,
             ];
         }
 
@@ -94,7 +95,7 @@ class OrderService
         string $timeSlot,
         int $productId,
         int $quantity,
-        bool $returnEmpty,
+        string $purchaseType,
         string $paymentMethod = 'Cash on Delivery',
         bool $redeemRewards = false
     ): array {
@@ -110,7 +111,8 @@ class OrderService
             [[
                 'product_id' => $productId,
                 'quantity' => $quantity,
-                'return_empty' => $returnEmpty,
+                'purchase_type' => $purchaseType,
+                'return_empty' => false,
             ]],
             false,
             [],
@@ -161,7 +163,8 @@ class OrderService
                 $rawItems[] = [
                     'product_id' => (int) $item['product_id'],
                     'quantity' => (int) $item['quantity'],
-                    'return_empty' => !empty($item['return_empty']),
+                    'purchase_type' => $item['purchase_type'] ?? 'PURCHASE',
+                    'return_empty' => false,
                 ];
             }
 
@@ -213,6 +216,8 @@ class OrderService
         foreach ($preparedPaidItems as $preparedItem) {
             $totalAmount += (float) $preparedItem['subtotal'];
         }
+        $expectedReturn = $this->calculatePreparedExchangeQuantity($preparedPaidItems);
+        $legacyPurchaseType = $this->resolveLegacyOrderPurchaseType($preparedPaidItems);
 
         $ownsTransaction = !$this->db->inTransaction();
         if ($ownsTransaction) {
@@ -239,6 +244,11 @@ class OrderService
                 'time_slot' => $timeSlot,
                 'payment_method' => 'Cash on Delivery',
                 'total_amount' => $totalAmount,
+                'purchase_type' => $legacyPurchaseType,
+                'cylinder_qty' => 0,
+                'requires_return' => 0,
+                'returned_qty' => 0,
+                'return_status' => $expectedReturn > 0 ? 'PENDING' : 'COMPLETE',
             ]);
 
             $this->orderItemModel->insertItems($orderId, $preparedItems);
@@ -276,7 +286,10 @@ class OrderService
 
     public function getCustomerOrders(int $customerId, ?int $limit = null, int $offset = 0): array
     {
-        return $this->orderModel->getByCustomerId($customerId, $limit, $offset);
+        return array_map(
+            fn(array $order): array => $this->attachReturnExpectation($order),
+            $this->orderModel->getByCustomerId($customerId, $limit, $offset)
+        );
     }
 
     public function getOrderDetails(int $orderId): array
@@ -287,7 +300,7 @@ class OrderService
         }
 
         $order['items'] = $this->orderItemModel->getByOrder($orderId);
-        return $order;
+        return $this->attachReturnExpectation($order);
     }
 
     public function getCustomerOrderDetails(int $customerId, int $orderId): array
@@ -314,9 +327,104 @@ class OrderService
         $this->changeStatus($orderId, 'Assigned', 'Out for Delivery', $actorUserId);
     }
 
-    public function completeOrderDelivery(int $orderId, ?int $actorUserId = null): void
+    public function completeOrderDelivery(int $orderId, ?int $actorUserId = null, ?int $returnedQty = null): void
     {
-        $this->changeStatus($orderId, 'Out for Delivery', 'Delivered', $actorUserId);
+        $ownsTransaction = !$this->db->inTransaction();
+        if ($ownsTransaction) {
+            $this->db->beginTransaction();
+        }
+
+        try {
+            $expectedReturn = $this->calculateExpectedReturn($orderId);
+            if ($expectedReturn > 0) {
+                if ($returnedQty === null) {
+                    throw new RuntimeException('Returned quantity is required for exchange deliveries.');
+                }
+
+                $this->recordCylinderReturn($orderId, $returnedQty, (int) ($actorUserId ?? 0));
+            }
+
+            $this->changeStatus($orderId, 'Out for Delivery', 'Delivered', $actorUserId);
+
+            if ($ownsTransaction) {
+                $this->db->commit();
+            }
+        } catch (Throwable $e) {
+            if ($ownsTransaction && $this->db->inTransaction()) {
+                $this->db->rollBack();
+            }
+
+            throw $e;
+        }
+    }
+
+    public function failOrderDelivery(int $orderId, ?int $actorUserId = null): void
+    {
+        $this->changeStatus($orderId, 'Out for Delivery', 'Failed', $actorUserId);
+    }
+
+    public function recordCylinderReturn(int $orderId, int $returnedQty, int $returnedBy): array
+    {
+        if ($orderId <= 0) {
+            throw new RuntimeException('Invalid order id.');
+        }
+
+        if ($returnedBy <= 0) {
+            throw new RuntimeException('Invalid return submitter.');
+        }
+
+        if ($returnedQty < 0) {
+            throw new InvalidArgumentException('Returned quantity cannot be negative.');
+        }
+
+        $ownsTransaction = !$this->db->inTransaction();
+        if ($ownsTransaction) {
+            $this->db->beginTransaction();
+        }
+
+        try {
+            $order = $this->orderModel->findByIdForUpdate($orderId);
+            if (!$order) {
+                throw new RuntimeException('Order not found.');
+            }
+
+            $expected = $this->calculateExpectedReturn($orderId);
+            if ($expected <= 0) {
+                throw new DomainException('This order does not require cylinder return.');
+            }
+
+            if ((string) ($order['return_status'] ?? '') !== 'PENDING') {
+                throw new DomainException('Cylinder return has already been submitted for this order.');
+            }
+
+            if ($returnedQty > $expected) {
+                throw new InvalidArgumentException('Returned quantity cannot exceed expected return quantity.');
+            }
+
+            $returnStatus = $returnedQty === $expected ? 'COMPLETE' : 'MISSING';
+            $updated = $this->orderModel->updateCylinderReturn($orderId, $returnedQty, $returnStatus, $returnedBy);
+            if (!$updated) {
+                throw new DomainException('Cylinder return has already been submitted for this order.');
+            }
+
+            if ($ownsTransaction) {
+                $this->db->commit();
+            }
+
+            return [
+                'order_id' => $orderId,
+                'expected_return' => $expected,
+                'returned_qty' => $returnedQty,
+                'return_status' => $returnStatus,
+                'returned_by' => $returnedBy,
+            ];
+        } catch (Throwable $e) {
+            if ($ownsTransaction && $this->db->inTransaction()) {
+                $this->db->rollBack();
+            }
+
+            throw $e;
+        }
     }
 
     public function cancelOrder(int $orderId, ?int $actorUserId = null): void
@@ -496,6 +604,54 @@ class OrderService
         }
     }
 
+    private function calculatePreparedExchangeQuantity(array $preparedItems): int
+    {
+        $quantity = 0;
+        foreach ($preparedItems as $item) {
+            if (($item['purchase_type'] ?? '') === 'EXCHANGE') {
+                $quantity += (int) ($item['quantity'] ?? 0);
+            }
+        }
+
+        return $quantity;
+    }
+
+    private function calculateExpectedReturn(int $orderId): int
+    {
+        return $this->orderItemModel->sumExchangeQuantityByOrder($orderId);
+    }
+
+    private function resolveLegacyOrderPurchaseType(array $preparedItems): string
+    {
+        foreach ($preparedItems as $item) {
+            if (($item['purchase_type'] ?? '') === 'EXCHANGE') {
+                return 'EXCHANGE';
+            }
+        }
+
+        return 'PURCHASE';
+    }
+
+    private function attachReturnExpectation(array $order): array
+    {
+        $expected = $this->calculateExpectedReturn((int) ($order['id'] ?? 0));
+        $order['expected_return'] = $expected;
+        $order['requires_return'] = $expected > 0 ? 1 : 0;
+
+        return $order;
+    }
+
+    private function normalizePurchaseType(string $purchaseType): string
+    {
+        $normalized = strtoupper(trim($purchaseType));
+
+        if (!in_array($normalized, ['EXCHANGE', 'PURCHASE'], true)) {
+            throw new RuntimeException('Invalid purchase type.');
+        }
+
+        return $normalized;
+    }
+
     private function normalizeSelectedProductIds(array $selectedProductIds): array
     {
         return array_values(array_filter(
@@ -515,8 +671,9 @@ class OrderService
         $allowedTransitions = [
             'Pending' => ['Assigned', 'Cancelled'],
             'Assigned' => ['Out for Delivery', 'Cancelled'],
-            'Out for Delivery' => ['Delivered'],
+            'Out for Delivery' => ['Delivered', 'Failed'],
             'Delivered' => [],
+            'Failed' => [],
             'Cancelled' => [],
         ];
 

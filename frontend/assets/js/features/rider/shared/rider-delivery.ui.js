@@ -39,6 +39,38 @@
         return 'Cancellation reason not available';
     }
 
+    function failureReasonText(delivery) {
+        var labels = {
+            CUSTOMER_NOT_AVAILABLE: 'Customer not available',
+            CUSTOMER_REFUSED: 'Customer refused delivery',
+            NO_EMPTY_TANK_FOR_EXCHANGE: 'No empty tank for exchange',
+            WRONG_ADDRESS: 'Wrong address',
+            OTHER: 'Other'
+        };
+        var reason = String(delivery.failure_reason || '');
+        return labels[reason] || 'Failure reason not available';
+    }
+
+    function returnStatusText(delivery) {
+        if (Number(delivery.requires_return || 0) !== 1) {
+            return 'No empty-cylinder return required';
+        }
+
+        var expected = Number(delivery.expected_return || 0);
+        var returned = Number(delivery.returned_qty || 0);
+        var status = String(delivery.return_status || 'PENDING');
+
+        if (status === 'COMPLETE') {
+            return 'Complete (' + returned + '/' + expected + ' returned)';
+        }
+
+        if (status === 'MISSING') {
+            return 'Missing (' + Math.max(0, expected - returned) + ' not returned)';
+        }
+
+        return 'Pending (' + returned + '/' + expected + ' returned)';
+    }
+
     function groupDeliveries(deliveries) {
         var list = Array.isArray(deliveries) ? deliveries.slice() : [];
         var activeDeliveries = list.filter(function (delivery) {
@@ -52,6 +84,9 @@
             }),
             delivered: list.filter(function (delivery) {
                 return delivery.order_status === 'Delivered';
+            }),
+            failed: list.filter(function (delivery) {
+                return delivery.order_status === 'Failed';
             }),
             cancelled: list.filter(function (delivery) {
                 return delivery.order_status === 'Cancelled';
@@ -78,6 +113,7 @@
                         '<div class="small customer-muted mb-1">Address: ' + UI.escapeHtml(addressText(delivery)) + '</div>' +
                         '<div class="small customer-muted mb-1">Time Slot: ' + UI.escapeHtml(delivery.time_slot || 'Not available') + '</div>' +
                         '<div class="small customer-muted mb-1">Items: ' + UI.escapeHtml(summarizeItems(delivery)) + '</div>' +
+                        '<div class="small customer-muted mb-1">Empty return: ' + UI.escapeHtml(returnStatusText(delivery)) + '</div>' +
                         '<div class="small customer-muted">Assigned: ' + UI.dateTime(delivery.assigned_at) + '</div>' +
                     '</div>' +
                     '<div class="d-flex flex-column gap-2 align-items-lg-end justify-content-between">' +
@@ -98,7 +134,7 @@
     function deliveryModalBody(delivery) {
         var itemsMarkup = Array.isArray(delivery.items) && delivery.items.length
             ? '<div class="d-flex flex-column gap-2">' + delivery.items.map(function (item) {
-                return '<div class="customer-soft-box"><div class="fw-semibold">' + UI.escapeHtml(item.product_name || 'Item') + '</div><div class="small customer-muted">' + UI.escapeHtml(String(item.quantity)) + ' qty' + (Number(item.return_empty) === 1 ? ' | Empty return' : '') + '</div><div class="small customer-muted">' + UI.money(item.subtotal) + '</div></div>';
+                return '<div class="customer-soft-box"><div class="fw-semibold">' + UI.escapeHtml(item.product_name || 'Item') + '</div><div class="small customer-muted">' + UI.escapeHtml(String(item.quantity)) + ' qty | ' + UI.escapeHtml(item.purchase_type || delivery.purchase_type || 'PURCHASE') + '</div><div class="small customer-muted">' + UI.money(item.subtotal) + '</div></div>';
             }).join('') + '</div>'
             : '<div class="fw-semibold">No item details available</div>';
 
@@ -108,11 +144,16 @@
                 '<div class="col-12 col-md-6"><div class="customer-soft-box"><div class="customer-page-kicker mb-2">Address</div><div class="fw-semibold">' + UI.escapeHtml(addressText(delivery)) + '</div></div></div>' +
                 '<div class="col-12 col-md-6"><div class="customer-soft-box"><div class="customer-page-kicker mb-2">Time Slot</div><div class="fw-semibold">' + UI.escapeHtml(delivery.time_slot || 'Not available') + '</div></div></div>' +
                 '<div class="col-12 col-md-6"><div class="customer-soft-box"><div class="customer-page-kicker mb-2">Payment Status</div><div class="fw-semibold">' + UI.escapeHtml(paymentStatusText(delivery)) + '</div></div></div>' +
+                '<div class="col-12 col-md-6"><div class="customer-soft-box"><div class="customer-page-kicker mb-2">Empty Return</div><div class="fw-semibold">' + UI.escapeHtml(returnStatusText(delivery)) + '</div></div></div>' +
                 '<div class="col-12"><div class="customer-soft-box"><div class="customer-page-kicker mb-2">Items</div>' + itemsMarkup + '</div></div>' +
                 '<div class="col-12 col-md-6"><div class="customer-soft-box"><div class="customer-page-kicker mb-2">Assigned</div><div class="fw-semibold">' + UI.dateTime(delivery.assigned_at) + '</div></div></div>' +
                 '<div class="col-12 col-md-6"><div class="customer-soft-box"><div class="customer-page-kicker mb-2">Started</div><div class="fw-semibold">' + UI.dateTime(delivery.started_at) + '</div></div></div>' +
                 '<div class="col-12 col-md-6"><div class="customer-soft-box"><div class="customer-page-kicker mb-2">Delivered</div><div class="fw-semibold">' + UI.dateTime(delivery.delivered_at) + '</div></div></div>' +
+                '<div class="col-12 col-md-6"><div class="customer-soft-box"><div class="customer-page-kicker mb-2">Failed</div><div class="fw-semibold">' + UI.dateTime(delivery.failed_at) + '</div></div></div>' +
                 '<div class="col-12 col-md-6"><div class="customer-soft-box"><div class="customer-page-kicker mb-2">Status</div><div class="fw-semibold">' + UI.escapeHtml(delivery.order_status || 'Not available') + '</div></div></div>' +
+                (delivery.order_status === 'Failed'
+                    ? '<div class="col-12"><div class="customer-soft-box"><div class="customer-page-kicker mb-2">Failure</div><div class="fw-semibold">' + UI.escapeHtml(failureReasonText(delivery)) + '</div><div class="small customer-muted">' + UI.escapeHtml(delivery.failure_notes || '') + '</div></div></div>'
+                    : '') +
                 (delivery.order_status === 'Cancelled'
                     ? '<div class="col-12"><div class="customer-soft-box"><div class="customer-page-kicker mb-2">Cancellation</div><div class="fw-semibold">' + UI.escapeHtml(cancelReasonText(delivery)) + '</div></div></div>'
                     : '') +

@@ -36,7 +36,7 @@ class StaffService
         $this->deliveryService->startDelivery($staffId, $orderId);
     }
 
-    public function completeDelivery(int $staffId, int $orderId, bool $emptyReceived): void
+    public function completeDelivery(int $staffId, int $orderId, ?int $returnedQty = null): void
     {
         $this->assertStaffUser($staffId);
 
@@ -44,7 +44,29 @@ class StaffService
             throw new RuntimeException('Invalid order id.');
         }
 
-        $this->deliveryService->completeDelivery($staffId, $orderId, $emptyReceived);
+        $this->deliveryService->completeDelivery($staffId, $orderId, $returnedQty);
+    }
+
+    public function failDelivery(int $staffId, int $orderId, string $failureReason, ?string $failureNotes = null): void
+    {
+        $this->assertStaffUser($staffId);
+
+        if ($orderId <= 0) {
+            throw new RuntimeException('Invalid order id.');
+        }
+
+        $this->deliveryService->failDelivery($staffId, $orderId, $failureReason, $failureNotes);
+    }
+
+    public function recordCylinderReturn(int $staffId, int $orderId, int $returnedQty): array
+    {
+        $this->assertStaffUser($staffId);
+
+        if ($orderId <= 0) {
+            throw new RuntimeException('Invalid order id.');
+        }
+
+        return $this->deliveryService->recordCylinderReturn($staffId, $orderId, $returnedQty);
     }
 
     public function getAvailability(int $staffId): array
