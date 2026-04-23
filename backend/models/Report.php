@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 require_once __DIR__ . '/../config/database.php';
+require_once __DIR__ . '/../services/DeliveryScheduleService.php';
 
 class Report
 {
@@ -106,9 +107,13 @@ class Report
 
     public function getOrdersReport(?string $startDate = null, ?string $endDate = null): array
     {
+        $scheduleStateSql = $this->scheduleStateSql('delivery_date', 'time_slot');
+        $scheduleContextSql = $this->scheduleContextSql('status', 'delivery_date', 'time_slot');
         $sql = "SELECT id, customer_id, address_id, delivery_name, delivery_phone,
                        delivery_address_line, delivery_barangay, delivery_city,
-                       status, time_slot, payment_method, total_amount, purchase_type,
+                       status, delivery_date, time_slot, payment_method, total_amount, purchase_type,
+                       {$scheduleStateSql} AS schedule_state,
+                       {$scheduleContextSql} AS schedule_context,
                        CASE WHEN (
                            SELECT COALESCE(SUM(oi.quantity), 0)
                            FROM order_items oi
@@ -127,7 +132,7 @@ class Report
                        created_at, updated_at
                 FROM orders";
         $params = [];
-        $clauses = $this->buildDateRangeClauses('created_at', $startDate, $endDate, $params);
+        $clauses = $this->buildDateRangeDateClauses('delivery_date', $startDate, $endDate, $params);
 
         if ($clauses !== []) {
             $sql .= ' WHERE ' . implode(' AND ', $clauses);
@@ -142,10 +147,14 @@ class Report
 
     public function getDeliveriesReport(?string $startDate = null, ?string $endDate = null): array
     {
+        $scheduleStateSql = $this->scheduleStateSql('o.delivery_date', 'o.time_slot');
+        $scheduleContextSql = $this->scheduleContextSql('o.status', 'o.delivery_date', 'o.time_slot');
         $sql = "SELECT d.id, d.order_id, d.staff_id, d.empty_received, d.assigned_at, d.started_at, d.delivered_at,
                        d.failed_at, d.failure_reason, d.failure_notes, d.notes,
                        o.status AS order_status, o.customer_id, o.delivery_name, o.delivery_phone,
-                       o.delivery_address_line, o.delivery_barangay, o.delivery_city, o.time_slot, o.total_amount, o.purchase_type,
+                       o.delivery_address_line, o.delivery_barangay, o.delivery_city, o.delivery_date, o.time_slot, o.total_amount, o.purchase_type,
+                       {$scheduleStateSql} AS schedule_state,
+                       {$scheduleContextSql} AS schedule_context,
                        CASE WHEN (
                            SELECT COALESCE(SUM(oi.quantity), 0)
                            FROM order_items oi
@@ -164,7 +173,7 @@ class Report
                 FROM deliveries d
                 INNER JOIN orders o ON o.id = d.order_id";
         $params = [];
-        $clauses = $this->buildDateRangeClauses('d.assigned_at', $startDate, $endDate, $params);
+        $clauses = $this->buildDateRangeDateClauses('o.delivery_date', $startDate, $endDate, $params);
 
         if ($clauses !== []) {
             $sql .= ' WHERE ' . implode(' AND ', $clauses);
@@ -213,5 +222,46 @@ class Report
         }
 
         return $clauses;
+    }
+
+    private function buildDateRangeDateClauses(string $column, ?string $startDate, ?string $endDate, array &$params): array
+    {
+        $clauses = [];
+
+        if ($startDate !== null && $startDate !== '') {
+            $clauses[] = $column . ' >= :start_date';
+            $params['start_date'] = $startDate;
+        }
+
+        if ($endDate !== null && $endDate !== '') {
+            $clauses[] = $column . ' <= :end_date';
+            $params['end_date'] = $endDate;
+        }
+
+        return $clauses;
+    }
+
+    private function scheduleStateSql(string $dateColumn, string $slotColumn): string
+    {
+        $isOverdueSql = DeliveryScheduleService::isOverdueSql($dateColumn, $slotColumn);
+        $isCurrentSql = DeliveryScheduleService::isCurrentSql($dateColumn, $slotColumn);
+
+        return "CASE
+            WHEN {$isOverdueSql} = 1 THEN 'OVERDUE'
+            WHEN {$isCurrentSql} = 1 THEN 'CURRENT'
+            ELSE 'UPCOMING'
+        END";
+    }
+
+    private function scheduleContextSql(string $statusColumn, string $dateColumn, string $slotColumn): string
+    {
+        $isOverdueSql = DeliveryScheduleService::isOverdueSql($dateColumn, $slotColumn);
+
+        return "CASE
+            WHEN {$isOverdueSql} <> 1 THEN 'NOT_OVERDUE'
+            WHEN {$statusColumn} IN ('Pending', 'Assigned', 'Out for Delivery') THEN 'ACTIVE_BACKLOG'
+            WHEN {$statusColumn} = 'Delivered' THEN 'HISTORICAL_DELIVERED'
+            ELSE 'CLOSED'
+        END";
     }
 }

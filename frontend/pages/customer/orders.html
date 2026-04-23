@@ -28,15 +28,19 @@
                     </select>
                 </div>
                 <div class="col-12 col-lg-3">
+                    <label for="reorderDeliveryDate" class="form-label fw-semibold">Delivery Date</label>
+                    <input id="reorderDeliveryDate" type="date" class="form-control" required />
+                </div>
+                <div class="col-12 col-lg-2">
                     <label for="reorderTimeSlot" class="form-label fw-semibold">Reorder Time Slot</label>
                     <select id="reorderTimeSlot" class="form-select">
-                        <option value="Morning">Morning</option>
-                        <option value="Afternoon">Afternoon</option>
-                        <option value="Evening">Evening</option>
+                        <option value="MORNING">Morning</option>
+                        <option value="AFTERNOON">Afternoon</option>
+                        <option value="EVENING">Evening</option>
                     </select>
                 </div>
-                <div class="col-12 col-lg-4 small customer-muted">
-                    Reorder uses the selected time slot and optional replacement address.
+                <div class="col-12 col-lg-2 small customer-muted">
+                    Reorder uses the selected schedule and optional replacement address.
                 </div>
             </div>
         </section>

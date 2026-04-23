@@ -130,7 +130,7 @@
             '<div class="row g-3 mb-3">' +
                 '<div class="col-12 col-md-6"><div class="border rounded-3 p-3 h-100"><div class="small text-secondary">Created</div><div class="fw-semibold">' + global.UI.dateTime(order.created_at) + '</div></div></div>' +
                 '<div class="col-12 col-md-6"><div class="border rounded-3 p-3 h-100"><div class="small text-secondary">Updated</div><div class="fw-semibold">' + global.UI.dateTime(order.updated_at) + '</div></div></div>' +
-                '<div class="col-12 col-md-6"><div class="border rounded-3 p-3 h-100"><div class="small text-secondary">Time Slot</div><div class="fw-semibold">' + global.UI.escapeHtml(order.time_slot || 'Not available') + '</div></div></div>' +
+                '<div class="col-12 col-md-6"><div class="border rounded-3 p-3 h-100"><div class="small text-secondary">Delivery Schedule</div><div class="fw-semibold">' + global.UI.escapeHtml(order.delivery_date || 'No date') + ' | ' + global.UI.escapeHtml(order.slot_label || order.time_slot || 'Not available') + '</div></div></div>' +
                 '<div class="col-12 col-md-6"><div class="border rounded-3 p-3 h-100"><div class="small text-secondary">Payment Method</div><div class="fw-semibold">' + global.UI.escapeHtml(order.payment_method || 'COD') + '</div></div></div>' +
                 '<div class="col-12 col-md-6"><div class="border rounded-3 p-3 h-100"><div class="small text-secondary">Purchase Type</div><div class="fw-semibold">' + global.UI.escapeHtml(order.purchase_type || 'PURCHASE') + '</div></div></div>' +
                 '<div class="col-12"><div class="border rounded-3 p-3 h-100"><div class="small text-secondary">Empty-cylinder return</div><div class="fw-semibold">' + global.UI.escapeHtml(returnStatusText(order)) + '</div></div></div>' +
@@ -171,7 +171,7 @@
                         '<div><h2 class="h5 mb-1">Order #' + order.id + '</h2><div class="small text-secondary">' + global.UI.dateTime(order.created_at) + '</div></div>' +
                         '<div>' + global.AppUI.statusBadge(order.status) + '</div>' +
                     '</div>' +
-                    '<div class="small text-secondary">Time slot: ' + global.UI.escapeHtml(order.time_slot || 'Not available') + '</div>' +
+                    '<div class="small text-secondary">Schedule: ' + global.UI.escapeHtml(order.delivery_date || 'No date') + ' | ' + global.UI.escapeHtml(order.slot_label || order.time_slot || 'Not available') + '</div>' +
                     '<div class="small text-secondary">Purchase type: ' + global.UI.escapeHtml(order.purchase_type || 'PURCHASE') + '</div>' +
                     '<div class="small text-secondary">Empty return: ' + global.UI.escapeHtml(returnStatusText(order)) + '</div>' +
                     '<div class="fw-semibold">Total: ' + global.UI.money(order.total_amount) + '</div>' +
@@ -214,6 +214,7 @@
     var orderDetailPanel = document.getElementById('orderDetailPanel');
     var ordersPagination = document.getElementById('ordersPagination');
     var reorderAddress = document.getElementById('reorderAddress');
+    var reorderDeliveryDate = document.getElementById('reorderDeliveryDate');
     var reorderTimeSlot = document.getElementById('reorderTimeSlot');
     var guard = UI.createAsyncGuard();
     var pageRequestController = new AbortController();
@@ -231,12 +232,27 @@
         detailSignature: ''
     };
 
-    if (!ordersList || !orderDetailPanel || !reorderAddress || !reorderTimeSlot) {
+    if (!ordersList || !orderDetailPanel || !reorderAddress || !reorderDeliveryDate || !reorderTimeSlot) {
         return;
     }
 
     UI.bindLogout('logoutBtn');
     CustomerShellUI.bindHeaderName();
+
+    function todayDateValue() {
+        var now = new Date();
+        return String(now.getFullYear()) + '-' +
+            String(now.getMonth() + 1).padStart(2, '0') + '-' +
+            String(now.getDate()).padStart(2, '0');
+    }
+
+    function initializeReorderSchedule() {
+        var today = todayDateValue();
+        reorderDeliveryDate.min = today;
+        if (!reorderDeliveryDate.value) {
+            reorderDeliveryDate.value = today;
+        }
+    }
 
     function requestOptions() {
         return { signal: pageRequestController.signal };
@@ -254,7 +270,7 @@
 
     function buildOrdersSignature(orders) {
         return JSON.stringify((Array.isArray(orders) ? orders : []).map(function (order) {
-            return [order.id, order.status, order.updated_at, order.purchase_type, order.expected_return, order.returned_qty, order.return_status];
+            return [order.id, order.status, order.updated_at, order.delivery_date, order.time_slot, order.purchase_type, order.expected_return, order.returned_qty, order.return_status];
         }));
     }
 
@@ -263,11 +279,13 @@
             return '';
         }
 
-        return JSON.stringify({
-            id: order.id,
-            status: order.status,
-            updated_at: order.updated_at,
-            purchase_type: order.purchase_type,
+            return JSON.stringify({
+                id: order.id,
+                status: order.status,
+                updated_at: order.updated_at,
+                delivery_date: order.delivery_date,
+                time_slot: order.time_slot,
+                purchase_type: order.purchase_type,
             expected_return: order.expected_return,
             returned_qty: order.returned_qty,
             return_status: order.return_status,
@@ -449,8 +467,12 @@
             }
 
             var payload = {
+                delivery_date: reorderDeliveryDate.value,
                 time_slot: reorderTimeSlot.value
             };
+            if (!payload.delivery_date) {
+                throw new Error('Choose a delivery date for reorder.');
+            }
             var selectedAddressId = Number(reorderAddress.value || 0);
             if (selectedAddressId > 0) {
                 payload.address_id = selectedAddressId;
@@ -482,6 +504,7 @@
         });
     }
 
+    initializeReorderSchedule();
     loadOrders(null, true).then(function (didLoad) {
         if (didLoad) {
             startPolling();

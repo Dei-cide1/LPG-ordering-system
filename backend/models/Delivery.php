@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 require_once __DIR__ . '/../config/database.php';
+require_once __DIR__ . '/../services/DeliveryScheduleService.php';
 
 class Delivery
 {
@@ -51,6 +52,9 @@ class Delivery
 
     public function getByStaff(int $staffId, ?array $statuses = null, ?int $limit = null, int $offset = 0): array
     {
+        $isOverdueSql = DeliveryScheduleService::isOverdueSql('o.delivery_date', 'o.time_slot');
+        $isCurrentSql = DeliveryScheduleService::isCurrentSql('o.delivery_date', 'o.time_slot');
+        $slotSortSql = DeliveryScheduleService::slotSortCaseSql('o.time_slot');
         $statusPlaceholders = [];
         $statusParams = [];
 
@@ -75,7 +79,12 @@ class Delivery
             }
 
             $idSql .= '
-                 ORDER BY d.assigned_at ASC, d.id ASC
+                 ORDER BY ' . $isOverdueSql . ' DESC,
+                          ' . $isCurrentSql . ' DESC,
+                          o.delivery_date ASC,
+                          ' . $slotSortSql . ' ASC,
+                          d.assigned_at ASC,
+                          d.id ASC
                  LIMIT :limit OFFSET :offset';
 
             $idStmt = $this->db->prepare($idSql);
@@ -101,7 +110,7 @@ class Delivery
         $sql =
             "SELECT d.id, d.order_id, d.staff_id, d.empty_received, d.assigned_at, d.started_at, d.delivered_at,
                     d.failed_at, d.failure_reason, d.failure_notes, d.notes,
-                    o.status AS order_status, o.time_slot, o.total_amount, o.purchase_type,
+                    o.status AS order_status, o.delivery_date, o.time_slot, o.total_amount, o.purchase_type,
                     (
                         SELECT COALESCE(SUM(expected_item.quantity), 0)
                         FROM order_items expected_item
@@ -132,7 +141,13 @@ class Delivery
         }
 
         $sql .= '
-             ORDER BY d.assigned_at ASC, d.id ASC, item.id ASC';
+             ORDER BY ' . $isOverdueSql . ' DESC,
+                      ' . $isCurrentSql . ' DESC,
+                      o.delivery_date ASC,
+                      ' . $slotSortSql . ' ASC,
+                      d.assigned_at ASC,
+                      d.id ASC,
+                      item.id ASC';
 
         $stmt = $this->db->prepare($sql);
         $stmt->bindValue(':staff_id', $staffId, PDO::PARAM_INT);
@@ -154,7 +169,7 @@ class Delivery
         $sql =
             'SELECT d.id, d.order_id, d.staff_id, d.empty_received, d.assigned_at, d.started_at, d.delivered_at,
                     d.failed_at, d.failure_reason, d.failure_notes, d.notes,
-                    o.status AS order_status, o.time_slot, o.total_amount, o.created_at AS order_created_at
+                    o.status AS order_status, o.delivery_date, o.time_slot, o.total_amount, o.created_at AS order_created_at
              FROM deliveries d
              INNER JOIN orders o ON o.id = d.order_id
              ORDER BY d.assigned_at DESC, d.id DESC';

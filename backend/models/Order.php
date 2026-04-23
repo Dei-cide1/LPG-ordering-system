@@ -25,6 +25,7 @@ class Order
                 delivery_barangay,
                 delivery_city,
                 status,
+                delivery_date,
                 time_slot,
                 payment_method,
                 total_amount,
@@ -44,6 +45,7 @@ class Order
                 :delivery_barangay,
                 :delivery_city,
                 :status,
+                :delivery_date,
                 :time_slot,
                 :payment_method,
                 :total_amount,
@@ -66,6 +68,7 @@ class Order
             'delivery_barangay' => $data['delivery_barangay'],
             'delivery_city' => $data['delivery_city'],
             'status' => $data['status'] ?? 'Pending',
+            'delivery_date' => $data['delivery_date'],
             'time_slot' => $data['time_slot'],
             'payment_method' => $data['payment_method'] ?? 'Cash on Delivery',
             'total_amount' => $data['total_amount'],
@@ -86,7 +89,7 @@ class Order
         $stmt = $this->db->prepare(
             'SELECT id, customer_id, address_id, delivery_name, delivery_phone,
                     delivery_address_line, delivery_barangay, delivery_city,
-                    status, time_slot, payment_method, total_amount,
+                    status, delivery_date, time_slot, payment_method, total_amount,
                     purchase_type, cylinder_qty, requires_return, returned_qty, return_status,
                     returned_at, returned_by,
                     created_at, updated_at
@@ -105,7 +108,7 @@ class Order
         $stmt = $this->db->prepare(
             'SELECT id, customer_id, address_id, delivery_name, delivery_phone,
                     delivery_address_line, delivery_barangay, delivery_city,
-                    status, time_slot, payment_method, total_amount,
+                    status, delivery_date, time_slot, payment_method, total_amount,
                     purchase_type, cylinder_qty, requires_return, returned_qty, return_status,
                     returned_at, returned_by,
                     created_at, updated_at
@@ -125,7 +128,7 @@ class Order
         $sql =
             'SELECT id, customer_id, address_id, delivery_name, delivery_phone,
                     delivery_address_line, delivery_barangay, delivery_city,
-                    status, time_slot, payment_method, total_amount,
+                    status, delivery_date, time_slot, payment_method, total_amount,
                     purchase_type, cylinder_qty, requires_return, returned_qty, return_status,
                     returned_at, returned_by,
                     created_at, updated_at
@@ -149,7 +152,7 @@ class Order
         $stmt = $this->db->prepare(
             "SELECT id, customer_id, address_id, delivery_name, delivery_phone,
                     delivery_address_line, delivery_barangay, delivery_city,
-                    status, time_slot, payment_method, total_amount,
+                    status, delivery_date, time_slot, payment_method, total_amount,
                     purchase_type, cylinder_qty, requires_return, returned_qty, return_status,
                     returned_at, returned_by,
                     created_at, updated_at
@@ -180,14 +183,15 @@ class Order
     public function getAll(?int $limit = null, int $offset = 0): array
     {
         $sql =
-            'SELECT id, customer_id, address_id, delivery_name, delivery_phone,
+            'SELECT orders.id, orders.customer_id, orders.address_id, orders.delivery_name, orders.delivery_phone,
                     delivery_address_line, delivery_barangay, delivery_city,
-                    status, time_slot, payment_method, total_amount,
+                    status, delivery_date, time_slot, payment_method, total_amount,
                     purchase_type, cylinder_qty, requires_return, returned_qty, return_status,
-                    returned_at, returned_by,
-                    created_at, updated_at
+                    returned_at, returned_by, d.staff_id AS assigned_staff_id,
+                    orders.created_at, orders.updated_at
              FROM orders
-             ORDER BY id DESC';
+             LEFT JOIN deliveries d ON d.order_id = orders.id
+             ORDER BY orders.id DESC';
         $stmt = $this->db->prepare($limit !== null ? $sql . ' LIMIT :limit OFFSET :offset' : $sql);
         if ($limit !== null) {
             $stmt->bindValue(':limit', $limit, PDO::PARAM_INT);
@@ -249,7 +253,7 @@ class Order
     {
         $normalizedLimit = max(1, min($limit, 10));
         $stmt = $this->db->prepare(
-            'SELECT o.id, o.delivery_name AS customer_name, o.status, o.total_amount, o.created_at
+            'SELECT o.id, o.delivery_name AS customer_name, o.status, o.delivery_date, o.time_slot, o.total_amount, o.created_at
              FROM orders o
              ORDER BY o.created_at DESC, o.id DESC
              LIMIT :limit'

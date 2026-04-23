@@ -634,6 +634,9 @@
                 );
                 setMessage('success', 'Delivery completed successfully.');
             }
+            state.modalOpen = false;
+            state.selectedDelivery = null;
+            state.actionInFlight = false;
             deliveryModal.hide();
             await refreshPage(false);
         } catch (error) {
@@ -746,6 +749,9 @@
                 requestOptions()
             );
             setMessage('success', 'Delivery marked failed successfully.');
+            state.modalOpen = false;
+            state.selectedDelivery = null;
+            state.actionInFlight = false;
             deliveryModal.hide();
             await refreshPage(false);
         } catch (error) {

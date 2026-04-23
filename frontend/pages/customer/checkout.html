@@ -42,11 +42,15 @@
                         <div class="small customer-muted mb-2">Delivery Schedule</div>
                         <div class="row g-3">
                             <div class="col-12 col-lg-6">
+                                <label for="deliveryDateInput" class="form-label fw-semibold">Delivery Date</label>
+                                <input id="deliveryDateInput" type="date" class="form-control" required />
+                            </div>
+                            <div class="col-12 col-lg-6">
                                 <label for="timeSlotSelect" class="form-label fw-semibold">Time Slot</label>
                                 <select id="timeSlotSelect" class="form-select">
-                                    <option value="Morning">Morning</option>
-                                    <option value="Afternoon">Afternoon</option>
-                                    <option value="Evening">Evening</option>
+                                    <option value="MORNING">Morning</option>
+                                    <option value="AFTERNOON">Afternoon</option>
+                                    <option value="EVENING">Evening</option>
                                 </select>
                             </div>
                         </div>

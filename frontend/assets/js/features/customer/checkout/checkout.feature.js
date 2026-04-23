@@ -440,6 +440,7 @@
         var itemEditForm = document.getElementById('checkoutItemEditForm');
         var saveItemEditBtn = document.getElementById('saveCheckoutItemEditBtn');
         var summary = document.getElementById('checkoutSummary');
+        var deliveryDateInput = document.getElementById('deliveryDateInput');
         var timeSlotSelect = document.getElementById('timeSlotSelect');
         var submitBtn = document.getElementById('submitBtn');
         var redeemRewardsToggle = document.getElementById('redeemRewardsToggle');
@@ -489,12 +490,28 @@
             purchaseTypeInputs: document.querySelectorAll('input[name="checkoutItemEditPurchaseType"]')
         };
 
-        if (!selectedAddressCard || !editAddressBtn || !summary || !timeSlotSelect || !submitBtn || !addressSelectionModal || !addressEditModal || !itemEditModal || !itemEditForm || !checkoutSuccessModal || !checkoutSuccessOrderText || !returnToProductsBtn || !redeemRewardsToggle || !rewardCatalogList) {
+        if (!selectedAddressCard || !editAddressBtn || !summary || !deliveryDateInput || !timeSlotSelect || !submitBtn || !addressSelectionModal || !addressEditModal || !itemEditModal || !itemEditForm || !checkoutSuccessModal || !checkoutSuccessOrderText || !returnToProductsBtn || !redeemRewardsToggle || !rewardCatalogList) {
             return;
         }
 
         global.UI.bindLogout('logoutBtn');
         global.CustomerShellUI.bindHeaderName();
+
+        function todayDateValue() {
+            var now = new Date();
+            var year = String(now.getFullYear());
+            var month = String(now.getMonth() + 1).padStart(2, '0');
+            var day = String(now.getDate()).padStart(2, '0');
+            return year + '-' + month + '-' + day;
+        }
+
+        function initializeScheduleControls() {
+            var today = todayDateValue();
+            deliveryDateInput.min = today;
+            if (!deliveryDateInput.value) {
+                deliveryDateInput.value = today;
+            }
+        }
 
         function requestOptions() {
             return { signal: pageRequestController.signal };
@@ -651,7 +668,7 @@
             redeemRewardsToggle.checked = state.redeemRewards;
             submitBtn.disabled = state.completedOrderId !== null
                 || state.successModalVisible
-                || ((!buyNowState.productId && state.selectedProductIds.length === 0) || !getSelectedAddress());
+                || ((!buyNowState.productId && state.selectedProductIds.length === 0) || !getSelectedAddress() || !deliveryDateInput.value);
         }
 
         function showSuccessModal(orderId) {
@@ -774,6 +791,10 @@
                     throw new Error('Choose a delivery address before placing checkout.');
                 }
 
+                if (!deliveryDateInput.value) {
+                    throw new Error('Choose a delivery date before placing checkout.');
+                }
+
                 var payload;
                 if (buyNowState.productId > 0 && buyNowState.quantity > 0) {
                     var buyNowPayload = {
@@ -781,6 +802,7 @@
                         quantity: buyNowState.quantity,
                         purchase_type: state.purchaseType,
                         address_id: Number(selectedAddress.id),
+                        delivery_date: deliveryDateInput.value,
                         time_slot: timeSlotSelect.value,
                         payment_method: 'COD'
                     };
@@ -797,6 +819,7 @@
 
                     var checkoutPayload = {
                         address_id: Number(selectedAddress.id),
+                        delivery_date: deliveryDateInput.value,
                         time_slot: timeSlotSelect.value,
                         selected_product_ids: state.selectedProductIds.slice()
                     };
@@ -827,6 +850,9 @@
             }
             renderCheckout();
         });
+
+        deliveryDateInput.addEventListener('change', renderCheckout);
+        timeSlotSelect.addEventListener('change', renderCheckout);
 
         summary.addEventListener('click', function (event) {
             var button = event.target.closest('button[data-action="edit-checkout-item"]');
@@ -1048,6 +1074,7 @@
             }
         });
 
+        initializeScheduleControls();
         loadPage();
         global.addEventListener('beforeunload', cleanupPage);
         global.addEventListener('pagehide', cleanupPage);

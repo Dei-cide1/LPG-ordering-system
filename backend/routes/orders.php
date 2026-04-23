@@ -104,27 +104,26 @@ switch ($method) {
             }
 
             if ($subAction !== null && $subAction !== '' && $nestedAction === 'reorder') {
-                reject_unsupported_order_fields($payload, ['time_slot', 'address_id']);
+                reject_unsupported_order_fields($payload, ['delivery_date', 'time_slot', 'address_id']);
 
                 $orderId = sanitize_int_input($subAction);
                 if ($orderId <= 0) {
                     error_response('Invalid order id.', 422);
                 }
 
-                validate_required_fields($payload, ['time_slot']);
+                validate_required_fields($payload, ['delivery_date', 'time_slot']);
 
+                $deliveryDate = sanitize_string($payload['delivery_date']);
                 $timeSlot = sanitize_string($payload['time_slot']);
                 $addressId = array_key_exists('address_id', $payload)
                     ? sanitize_int_input($payload['address_id'])
                     : null;
 
-                validate_allowed_value('time_slot', $timeSlot, ['Morning', 'Afternoon', 'Evening']);
-
                 if ($addressId !== null && $addressId <= 0) {
                     error_response('Invalid address id.', 422);
                 }
 
-                $result = $orderService->createFromReorder($orderId, $customerId, $timeSlot, $addressId);
+                $result = $orderService->createFromReorder($orderId, $customerId, $deliveryDate, $timeSlot, $addressId);
                 success_response([
                     'order_id' => $result['order_id'],
                     'status' => 'Pending',
@@ -137,16 +136,18 @@ switch ($method) {
                     'quantity',
                     'purchase_type',
                     'address_id',
+                    'delivery_date',
                     'time_slot',
                     'payment_method',
                     'redeem_rewards',
                 ]);
 
-                validate_required_fields($payload, ['product_id', 'quantity', 'address_id', 'time_slot', 'purchase_type']);
+                validate_required_fields($payload, ['product_id', 'quantity', 'address_id', 'delivery_date', 'time_slot', 'purchase_type']);
 
                 $productId = sanitize_int_input($payload['product_id']);
                 $quantity = sanitize_int_input($payload['quantity']);
                 $addressId = sanitize_int_input($payload['address_id']);
+                $deliveryDate = sanitize_string($payload['delivery_date']);
                 $timeSlot = sanitize_string($payload['time_slot']);
                 $purchaseType = sanitize_string($payload['purchase_type']);
                 $paymentMethod = sanitize_string($payload['payment_method'] ?? 'COD');
@@ -155,12 +156,12 @@ switch ($method) {
                     error_response('Invalid product, quantity, or address.', 422);
                 }
 
-                validate_allowed_value('time_slot', $timeSlot, ['Morning', 'Afternoon', 'Evening']);
                 validate_allowed_value('payment_method', $paymentMethod, ['COD', 'Cash on Delivery']);
 
                 $result = $orderService->createBuyNowOrder(
                     $customerId,
                     $addressId,
+                    $deliveryDate,
                     $timeSlot,
                     $productId,
                     $quantity,
@@ -175,14 +176,16 @@ switch ($method) {
             if ($subAction === 'checkout') {
                 reject_unsupported_order_fields($payload, [
                     'address_id',
+                    'delivery_date',
                     'time_slot',
                     'selected_product_ids',
                     'redeem_rewards',
                 ]);
 
-                validate_required_fields($payload, ['address_id', 'time_slot', 'selected_product_ids']);
+                validate_required_fields($payload, ['address_id', 'delivery_date', 'time_slot', 'selected_product_ids']);
 
                 $addressId = sanitize_int_input($payload['address_id']);
+                $deliveryDate = sanitize_string($payload['delivery_date']);
                 $timeSlot = sanitize_string($payload['time_slot']);
                 $selectedProductIds = [];
 
@@ -207,11 +210,10 @@ switch ($method) {
                     error_response('Invalid address id.', 422);
                 }
 
-                validate_allowed_value('time_slot', $timeSlot, ['Morning', 'Afternoon', 'Evening']);
-
                 $result = $orderService->createOrderFromCart(
                     $customerId,
                     $addressId,
+                    $deliveryDate,
                     $timeSlot,
                     $selectedProductIds,
                     $redeemRewards

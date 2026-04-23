@@ -71,6 +71,29 @@
         return 'Pending (' + returned + '/' + expected + ' returned)';
     }
 
+    function scheduleText(delivery) {
+        var date = delivery.delivery_date || 'No date';
+        var slot = delivery.slot_label || delivery.time_slot || 'Not available';
+        return date + ' | ' + slot;
+    }
+
+    function scheduleBadge(delivery) {
+        var state = String(delivery.slot_state || '');
+        if (state === 'OVERDUE') {
+            return '<span class="badge text-bg-danger">Overdue</span>';
+        }
+
+        if (state === 'CURRENT') {
+            return '<span class="badge text-bg-success">Current slot</span>';
+        }
+
+        if (state === 'UPCOMING') {
+            return '<span class="badge text-bg-secondary">Upcoming</span>';
+        }
+
+        return '';
+    }
+
     function groupDeliveries(deliveries) {
         var list = Array.isArray(deliveries) ? deliveries.slice() : [];
         var activeDeliveries = list.filter(function (delivery) {
@@ -111,7 +134,7 @@
                         '<h3 class="h5 mb-2">' + UI.escapeHtml(customerName(delivery)) + '</h3>' +
                         '<div class="mb-2">' + AppUI.statusBadge(delivery.order_status) + '</div>' +
                         '<div class="small customer-muted mb-1">Address: ' + UI.escapeHtml(addressText(delivery)) + '</div>' +
-                        '<div class="small customer-muted mb-1">Time Slot: ' + UI.escapeHtml(delivery.time_slot || 'Not available') + '</div>' +
+                        '<div class="small customer-muted mb-1">Schedule: ' + UI.escapeHtml(scheduleText(delivery)) + ' ' + scheduleBadge(delivery) + '</div>' +
                         '<div class="small customer-muted mb-1">Items: ' + UI.escapeHtml(summarizeItems(delivery)) + '</div>' +
                         '<div class="small customer-muted mb-1">Empty return: ' + UI.escapeHtml(returnStatusText(delivery)) + '</div>' +
                         '<div class="small customer-muted">Assigned: ' + UI.dateTime(delivery.assigned_at) + '</div>' +
@@ -142,7 +165,7 @@
             '<div class="row g-3">' +
                 '<div class="col-12 col-md-6"><div class="customer-soft-box"><div class="customer-page-kicker mb-2">Customer</div><div class="fw-semibold">' + UI.escapeHtml(customerName(delivery)) + '</div></div></div>' +
                 '<div class="col-12 col-md-6"><div class="customer-soft-box"><div class="customer-page-kicker mb-2">Address</div><div class="fw-semibold">' + UI.escapeHtml(addressText(delivery)) + '</div></div></div>' +
-                '<div class="col-12 col-md-6"><div class="customer-soft-box"><div class="customer-page-kicker mb-2">Time Slot</div><div class="fw-semibold">' + UI.escapeHtml(delivery.time_slot || 'Not available') + '</div></div></div>' +
+                '<div class="col-12 col-md-6"><div class="customer-soft-box"><div class="customer-page-kicker mb-2">Delivery Schedule</div><div class="fw-semibold">' + UI.escapeHtml(scheduleText(delivery)) + '</div><div class="mt-2">' + scheduleBadge(delivery) + '</div></div></div>' +
                 '<div class="col-12 col-md-6"><div class="customer-soft-box"><div class="customer-page-kicker mb-2">Payment Status</div><div class="fw-semibold">' + UI.escapeHtml(paymentStatusText(delivery)) + '</div></div></div>' +
                 '<div class="col-12 col-md-6"><div class="customer-soft-box"><div class="customer-page-kicker mb-2">Empty Return</div><div class="fw-semibold">' + UI.escapeHtml(returnStatusText(delivery)) + '</div></div></div>' +
                 '<div class="col-12"><div class="customer-soft-box"><div class="customer-page-kicker mb-2">Items</div>' + itemsMarkup + '</div></div>' +

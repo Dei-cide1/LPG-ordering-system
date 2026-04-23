@@ -6,6 +6,7 @@ require_once __DIR__ . '/../config/database.php';
 require_once __DIR__ . '/../models/Delivery.php';
 require_once __DIR__ . '/../models/Order.php';
 require_once __DIR__ . '/OrderService.php';
+require_once __DIR__ . '/DeliveryScheduleService.php';
 require_once __DIR__ . '/TransactionService.php';
 
 class DeliveryService
@@ -14,6 +15,7 @@ class DeliveryService
     private Delivery $deliveryModel;
     private Order $orderModel;
     private OrderService $orderService;
+    private DeliveryScheduleService $deliveryScheduleService;
     private TransactionService $transactionService;
 
     public function __construct()
@@ -22,6 +24,7 @@ class DeliveryService
         $this->deliveryModel = new Delivery();
         $this->orderModel = new Order();
         $this->orderService = new OrderService();
+        $this->deliveryScheduleService = new DeliveryScheduleService();
         $this->transactionService = new TransactionService();
     }
 
@@ -229,6 +232,10 @@ class DeliveryService
             $deliveryId = (int) $row['id'];
 
             if (!array_key_exists($deliveryId, $deliveries)) {
+                $schedule = $this->deliveryScheduleService->getSlotState(
+                    $row['delivery_date'] ?? null,
+                    $row['time_slot'] ?? null
+                );
                 $fullAddressParts = array_filter([
                     trim((string) ($row['delivery_address_line'] ?? '')),
                     trim((string) ($row['delivery_barangay'] ?? '')),
@@ -248,7 +255,14 @@ class DeliveryService
                     'failure_notes' => $row['failure_notes'],
                     'notes' => $row['notes'],
                     'order_status' => $row['order_status'],
-                    'time_slot' => $row['time_slot'],
+                    'delivery_date' => $schedule['delivery_date'],
+                    'time_slot' => $schedule['time_slot'],
+                    'slot_label' => $schedule['slot_label'],
+                    'slot_start' => $schedule['slot_start'],
+                    'slot_end' => $schedule['slot_end'],
+                    'slot_state' => $schedule['slot_state'],
+                    'is_overdue' => $schedule['is_overdue'],
+                    'is_current' => $schedule['is_current'],
                     'total_amount' => $row['total_amount'],
                     'purchase_type' => (string) $row['purchase_type'],
                     'expected_return' => (int) $row['expected_return'],

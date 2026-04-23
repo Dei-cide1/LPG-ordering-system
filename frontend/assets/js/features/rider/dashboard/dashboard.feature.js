@@ -668,6 +668,7 @@
             applyDeliveryActionLocally(action, dashboardState.selectedDelivery);
             dashboardState.modalOpen = false;
             dashboardState.selectedDelivery = null;
+            dashboardState.actionInFlight = false;
             deliveryModal.hide();
             await refreshDashboardState(false);
         } catch (error) {

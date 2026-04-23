@@ -9,6 +9,7 @@ require_once __DIR__ . '/../models/Order.php';
 require_once __DIR__ . '/../models/OrderItem.php';
 require_once __DIR__ . '/../models/ServiceArea.php';
 require_once __DIR__ . '/LogService.php';
+require_once __DIR__ . '/DeliveryScheduleService.php';
 require_once __DIR__ . '/ProductService.php';
 require_once __DIR__ . '/RewardService.php';
 require_once __DIR__ . '/TransactionService.php';
@@ -26,6 +27,7 @@ class OrderService
     private OrderItem $orderItemModel;
     private ServiceArea $serviceAreaModel;
     private LogService $logService;
+    private DeliveryScheduleService $deliveryScheduleService;
     private ProductService $productService;
     private RewardService $rewardService;
     private TransactionService $transactionService;
@@ -39,6 +41,7 @@ class OrderService
         $this->orderItemModel = new OrderItem();
         $this->serviceAreaModel = new ServiceArea();
         $this->logService = new LogService();
+        $this->deliveryScheduleService = new DeliveryScheduleService();
         $this->productService = new ProductService();
         $this->rewardService = new RewardService();
         $this->transactionService = new TransactionService();
@@ -47,12 +50,13 @@ class OrderService
     public function createOrderFromCart(
         int $customerId,
         int $addressId,
+        string $deliveryDate,
         string $timeSlot,
         array $selectedProductIds = [],
         bool $redeemRewards = false
     ): array
     {
-        $this->validateCreateOrderInput($customerId, $addressId, $timeSlot);
+        $this->validateCreateOrderInput($customerId, $addressId);
 
         $normalizedProductIds = $this->normalizeSelectedProductIds($selectedProductIds);
         if ($normalizedProductIds === []) {
@@ -81,6 +85,7 @@ class OrderService
         return $this->createOrder(
             $customerId,
             $addressId,
+            $deliveryDate,
             $timeSlot,
             $rawItems,
             true,
@@ -92,6 +97,7 @@ class OrderService
     public function createBuyNowOrder(
         int $customerId,
         int $addressId,
+        string $deliveryDate,
         string $timeSlot,
         int $productId,
         int $quantity,
@@ -107,6 +113,7 @@ class OrderService
         return $this->createOrder(
             $customerId,
             $addressId,
+            $deliveryDate,
             $timeSlot,
             [[
                 'product_id' => $productId,
@@ -123,6 +130,7 @@ class OrderService
     public function createFromReorder(
         int $originalOrderId,
         int $customerId,
+        string $deliveryDate,
         string $timeSlot,
         ?int $addressId = null
     ): array {
@@ -172,7 +180,7 @@ class OrderService
                 throw new RuntimeException('Original order has no reorderable items.');
             }
 
-            $result = $this->createOrder($customerId, $targetAddressId, $timeSlot, $rawItems, false);
+            $result = $this->createOrder($customerId, $targetAddressId, $deliveryDate, $timeSlot, $rawItems, false);
             $this->logService->logCustomerOrderAction(
                 $customerId,
                 self::ACTION_REORDER_REQUEST,
@@ -197,18 +205,20 @@ class OrderService
     public function createOrder(
         int $customerId,
         int $addressId,
+        string $deliveryDate,
         string $timeSlot,
         array $items,
         bool $clearCart = false,
         array $clearProductIds = [],
         bool $redeemRewards = false
     ): array {
-        $this->validateCreateOrderInput($customerId, $addressId, $timeSlot);
+        $this->validateCreateOrderInput($customerId, $addressId);
 
         if ($items === []) {
             throw new RuntimeException('Order items cannot be empty.');
         }
 
+        $schedule = $this->deliveryScheduleService->normalizeCheckoutSchedule($deliveryDate, $timeSlot);
         $deliverySnapshot = $this->validateAddressAndServiceArea($customerId, $addressId);
 
         $preparedPaidItems = $this->productService->prepareOrderItems($items);
@@ -241,7 +251,8 @@ class OrderService
                 'delivery_barangay' => $deliverySnapshot['delivery_barangay'],
                 'delivery_city' => $deliverySnapshot['delivery_city'],
                 'status' => 'Pending',
-                'time_slot' => $timeSlot,
+                'delivery_date' => $schedule['delivery_date'],
+                'time_slot' => $schedule['time_slot'],
                 'payment_method' => 'Cash on Delivery',
                 'total_amount' => $totalAmount,
                 'purchase_type' => $legacyPurchaseType,
@@ -554,14 +565,10 @@ class OrderService
         );
     }
 
-    private function validateCreateOrderInput(int $customerId, int $addressId, string $timeSlot): void
+    private function validateCreateOrderInput(int $customerId, int $addressId): void
     {
         if ($customerId <= 0 || $addressId <= 0) {
             throw new RuntimeException('Invalid customer or address.');
-        }
-
-        if (!in_array($timeSlot, ['Morning', 'Afternoon', 'Evening'], true)) {
-            throw new RuntimeException('Invalid time slot.');
         }
     }
 
@@ -635,8 +642,14 @@ class OrderService
     private function attachReturnExpectation(array $order): array
     {
         $expected = $this->calculateExpectedReturn((int) ($order['id'] ?? 0));
+        $schedule = $this->deliveryScheduleService->getSlotState(
+            $order['delivery_date'] ?? null,
+            $order['time_slot'] ?? null
+        );
+
         $order['expected_return'] = $expected;
         $order['requires_return'] = $expected > 0 ? 1 : 0;
+        $order = array_merge($order, $schedule);
 
         return $order;
     }

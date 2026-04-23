@@ -39,30 +39,17 @@
     function filterOrders(orderCache, filters) {
         var status = filters.status || '';
         var timeSlot = filters.timeSlot || '';
+        var deliveryDate = filters.deliveryDate || '';
         var search = String(filters.search || '').trim().toLowerCase();
 
         return (Array.isArray(orderCache) ? orderCache : []).filter(function (order) {
             var matchesStatus = !status || order.status === status;
             var matchesTimeSlot = !timeSlot || String(order.time_slot || '') === timeSlot;
+            var matchesDeliveryDate = !deliveryDate || String(order.delivery_date || '') === deliveryDate;
             var haystack = String(order.id) + ' ' + String(order.customer_id);
             var matchesSearch = !search || haystack.toLowerCase().indexOf(search) !== -1;
-            return matchesStatus && matchesTimeSlot && matchesSearch;
+            return matchesStatus && matchesTimeSlot && matchesDeliveryDate && matchesSearch;
         });
-    }
-
-    function getTimeSlotOptions(orderCache) {
-        var seen = {};
-
-        return (Array.isArray(orderCache) ? orderCache : []).reduce(function (slots, order) {
-            var slot = String(order && order.time_slot || '').trim();
-            if (!slot || seen[slot]) {
-                return slots;
-            }
-
-            seen[slot] = true;
-            slots.push(slot);
-            return slots;
-        }, []).sort();
     }
 
     function buildStaffOptions(staffCache) {
@@ -71,6 +58,15 @@
                 global.UI.escapeHtml(member.name) + ' (' + global.UI.escapeHtml(member.availability) + ')' +
             '</option>';
         }).join('');
+    }
+
+    function timeSlotLabel(slot) {
+        var labels = {
+            MORNING: 'Morning',
+            AFTERNOON: 'Afternoon',
+            EVENING: 'Evening'
+        };
+        return labels[String(slot || '').toUpperCase()] || slot || 'Not available';
     }
 
     function renderOrdersList(container, orders, staffCache) {
@@ -97,7 +93,11 @@
                         '<h2 class="h5 mb-1">Order #' + order.id + '</h2>' +
                         '<div class="text-secondary small mb-2">Customer #' + order.customer_id + ' | ' + global.UI.dateTime(order.created_at) + '</div>' +
                         '<div class="mb-2">' + global.AppUI.statusBadge(order.status) + '</div>' +
-                        '<div class="small text-secondary">Time slot: ' + global.UI.escapeHtml(order.time_slot || 'Not available') + '</div>' +
+                        '<div class="small text-secondary">Schedule: ' + global.UI.escapeHtml(order.delivery_date || 'No date') + ' | ' + global.UI.escapeHtml(order.slot_label || order.time_slot || 'Not available') + '</div>' +
+                        (Number(order.is_active_overdue || 0) === 1 ? '<div class="small text-danger fw-semibold">Overdue active backlog</div>' : '') +
+                        (order.schedule_context === 'HISTORICAL_DELIVERED' ? '<div class="small text-secondary">Delivered after scheduled window passed</div>' : '') +
+                        (order.schedule_context === 'CLOSED' ? '<div class="small text-secondary">Closed after scheduled window passed</div>' : '') +
+                        (Number(order.is_unassigned_overdue || 0) === 1 ? '<div class="small text-danger fw-semibold">Unassigned overdue order</div>' : '') +
                         '<div class="fw-semibold">Total: ' + global.UI.money(order.total_amount) + '</div>' +
                     '</div>' +
                     '<div class="row g-2 align-items-end" style="min-width:320px">' +
@@ -112,8 +112,33 @@
 
     global.AdminOrdersUI = {
         filterOrders: filterOrders,
-        getTimeSlotOptions: getTimeSlotOptions,
-        renderOrdersList: renderOrdersList
+        timeSlotLabel: timeSlotLabel,
+        renderOrdersList: renderOrdersList,
+        renderScheduleSummary: function (container, orders) {
+            if (!container) {
+                return;
+            }
+
+            var list = Array.isArray(orders) ? orders : [];
+            var activeOverdue = list.filter(function (order) {
+                return Number(order.is_active_overdue || 0) === 1;
+            }).length;
+            var unassignedOverdue = list.filter(function (order) {
+                return Number(order.is_unassigned_overdue || 0) === 1;
+            }).length;
+            var historicalOverdue = list.filter(function (order) {
+                return order.schedule_context === 'HISTORICAL_DELIVERED';
+            }).length;
+            var current = list.filter(function (order) {
+                return order.slot_state === 'CURRENT';
+            }).length;
+
+            container.innerHTML =
+                '<div class="col-12 col-md-3"><div class="border rounded-3 p-3 bg-light"><div class="small text-secondary">Active Overdue Backlog</div><div class="h5 mb-0 text-danger">' + activeOverdue + '</div></div></div>' +
+                '<div class="col-12 col-md-3"><div class="border rounded-3 p-3 bg-light"><div class="small text-secondary">Unassigned Overdue</div><div class="h5 mb-0 text-danger">' + unassignedOverdue + '</div></div></div>' +
+                '<div class="col-12 col-md-3"><div class="border rounded-3 p-3 bg-light"><div class="small text-secondary">Historical Overdue Delivered</div><div class="h5 mb-0">' + historicalOverdue + '</div></div></div>' +
+                '<div class="col-12 col-md-3"><div class="border rounded-3 p-3 bg-light"><div class="small text-secondary">Current Slot</div><div class="h5 mb-0">' + current + '</div></div></div>';
+        }
     };
 })(window);
 
@@ -128,10 +153,12 @@
     var ORDERS_POLL_INTERVAL_MS = 15000;
 
     var pageMessage = document.getElementById('pageMessage');
+    var scheduleSummary = document.getElementById('scheduleSummary');
     var ordersList = document.getElementById('ordersList');
     var ordersPagination = document.getElementById('ordersPagination');
     var statusFilter = document.getElementById('statusFilter');
-    var timeSlotFilter = document.getElementById('timeSlotFilter');
+    var timeSlotFilterGroup = document.getElementById('timeSlotFilterGroup');
+    var deliveryDateFilter = document.getElementById('deliveryDateFilter');
     var searchFilter = document.getElementById('searchFilter');
     var refreshOrdersBtn = document.getElementById('refreshOrdersBtn');
     var guard = UI.createAsyncGuard();
@@ -144,6 +171,7 @@
         staff: [],
         page: 1,
         pageSize: 5,
+        timeSlot: '',
         requestInFlight: false,
         datasetSignature: ''
     };
@@ -171,7 +199,8 @@
     function renderOrders() {
         var filteredOrders = AdminOrdersUI.filterOrders(state.orders, {
             status: statusFilter ? statusFilter.value : '',
-            timeSlot: timeSlotFilter ? timeSlotFilter.value : '',
+            timeSlot: state.timeSlot,
+            deliveryDate: deliveryDateFilter ? deliveryDateFilter.value : '',
             search: searchFilter ? searchFilter.value : ''
         });
         var paginationState = UI.paginate(filteredOrders, state.page, state.pageSize);
@@ -179,13 +208,15 @@
         state.page = paginationState.currentPage;
 
         AdminOrdersUI.renderOrdersList(ordersList, paginationState.items, state.staff);
+        AdminOrdersUI.renderScheduleSummary(scheduleSummary, state.orders);
         UI.renderPagination(ordersPagination, paginationState, 'admin-orders-page');
     }
 
     function currentFiltersSignature() {
         return JSON.stringify({
             status: statusFilter ? statusFilter.value : '',
-            timeSlot: timeSlotFilter ? timeSlotFilter.value : '',
+            timeSlot: state.timeSlot,
+            deliveryDate: deliveryDateFilter ? deliveryDateFilter.value : '',
             search: searchFilter ? searchFilter.value : '',
             page: state.page
         });
@@ -194,7 +225,7 @@
     function buildDatasetSignature(orders, staff) {
         return JSON.stringify({
             orders: (Array.isArray(orders) ? orders : []).map(function (order) {
-                return [order.id, order.status, order.time_slot, order.total_amount, order.created_at, order.customer_id];
+                return [order.id, order.status, order.delivery_date, order.time_slot, order.slot_state, order.schedule_context, order.is_unassigned, order.is_active_overdue, order.is_unassigned_overdue, order.total_amount, order.created_at, order.customer_id];
             }),
             staff: (Array.isArray(staff) ? staff : []).map(function (member) {
                 return [member.id, member.name, member.availability, member.status];
@@ -207,24 +238,22 @@
         renderOrders();
     }
 
-    function syncTimeSlotFilter() {
-        if (!timeSlotFilter) {
+    function syncTimeSlotFilterButtons() {
+        if (!timeSlotFilterGroup) {
             return;
         }
 
-        var currentValue = timeSlotFilter.value || '';
-        var options = AdminOrdersUI.getTimeSlotOptions(state.orders);
-        timeSlotFilter.innerHTML = '<option value="">All time slots</option>' +
-            options.map(function (slot) {
-                return '<option value="' + UI.escapeHtml(slot) + '">' + UI.escapeHtml(slot) + '</option>';
-            }).join('');
+        Array.prototype.forEach.call(timeSlotFilterGroup.querySelectorAll('[data-time-slot]'), function (button) {
+            var isActive = button.getAttribute('data-time-slot') === state.timeSlot;
+            button.classList.toggle('active', isActive);
+            button.setAttribute('aria-pressed', isActive ? 'true' : 'false');
+        });
+    }
 
-        if (currentValue && options.indexOf(currentValue) !== -1) {
-            timeSlotFilter.value = currentValue;
-            return;
-        }
-
-        timeSlotFilter.value = '';
+    function setTimeSlotFilter(value) {
+        state.timeSlot = value || '';
+        resetToFirstPageAndRender();
+        syncTimeSlotFilterButtons();
     }
 
     async function loadPage(isInitialLoad) {
@@ -265,7 +294,7 @@
                 state.orders = nextOrders;
                 state.staff = nextStaff;
                 state.datasetSignature = nextSignature;
-                syncTimeSlotFilter();
+                syncTimeSlotFilterButtons();
                 renderOrders();
                 if (!isInitialLoad && previousFiltersSignature !== currentFiltersSignature()) {
                     renderOrders();
@@ -369,8 +398,19 @@
         searchFilter.addEventListener('input', resetToFirstPageAndRender);
     }
 
-    if (timeSlotFilter) {
-        timeSlotFilter.addEventListener('change', resetToFirstPageAndRender);
+    if (timeSlotFilterGroup) {
+        timeSlotFilterGroup.addEventListener('click', function (event) {
+            var button = event.target.closest('[data-time-slot]');
+            if (!button) {
+                return;
+            }
+
+            setTimeSlotFilter(button.getAttribute('data-time-slot') || '');
+        });
+    }
+
+    if (deliveryDateFilter) {
+        deliveryDateFilter.addEventListener('change', resetToFirstPageAndRender);
     }
 
     if (refreshOrdersBtn) {

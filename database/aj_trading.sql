@@ -75,7 +75,8 @@ CREATE TABLE orders (
     delivery_barangay VARCHAR(100) NOT NULL,
     delivery_city VARCHAR(100) NOT NULL,
     status ENUM('Pending', 'Assigned', 'Out for Delivery', 'Delivered', 'Failed', 'Cancelled') DEFAULT 'Pending',
-    time_slot ENUM('Morning', 'Afternoon', 'Evening') NOT NULL,
+    delivery_date DATE NOT NULL,
+    time_slot ENUM('MORNING', 'AFTERNOON', 'EVENING') NOT NULL,
     payment_method ENUM('Cash on Delivery') NOT NULL,
     total_amount DECIMAL(10,2) NOT NULL,
     purchase_type ENUM('EXCHANGE','PURCHASE') NOT NULL DEFAULT 'PURCHASE',
@@ -223,19 +224,17 @@ INSERT INTO cart_items (id, customer_id, product_id, quantity, purchase_type, re
 (1, 4, 1, 1, 'EXCHANGE', 0),
 (3, 6, 2, 1, 'EXCHANGE', 0);
 
-INSERT INTO orders (id, customer_id, address_id, delivery_name, delivery_phone, delivery_address_line, delivery_barangay, delivery_city, status, time_slot, payment_method, total_amount, purchase_type, cylinder_qty, requires_return, returned_qty, return_status, returned_at, returned_by) VALUES
-(1, 4, 1, 'Ana Reyes', '09170000004', 'Blk 3 Lot 12, Sto Nino St.', 'Poblacion', 'Mabalacat City', 'Delivered', 'Morning', 'Cash on Delivery', 920.00, 'EXCHANGE', 0, 0, 1, 'COMPLETE', '2026-03-24 09:10:00', 2),
-(2, 5, 3, 'Leo Garcia', '09170000005', 'Purok 5, Orchid Lane', 'Dolores', 'Mabalacat City', 'Out for Delivery', 'Afternoon', 'Cash on Delivery', 1850.00, 'EXCHANGE', 0, 0, 0, 'PENDING', NULL, NULL),
-(3, 4, 2, 'Ana Reyes', '09170000004', 'McArthur Highway Corner Rizal', 'Dau', 'Mabalacat City', 'Cancelled', 'Evening', 'Cash on Delivery', 2850.00, 'PURCHASE', 0, 0, 0, 'COMPLETE', NULL, NULL),
-(4, 6, 4, 'Mia Lopez', '09170000006', 'Unit 4B, Luna Residences', 'Dau', 'Mabalacat City', 'Pending', 'Morning', 'Cash on Delivery', 5200.00, 'PURCHASE', 0, 0, 0, 'COMPLETE', NULL, NULL),
-(5, 4, 1, 'Ana Reyes', '09170000004', 'Blk 3 Lot 12, Sto Nino St.', 'Poblacion', 'Mabalacat City', 'Delivered', 'Afternoon', 'Cash on Delivery', 1840.00, 'EXCHANGE', 0, 0, 1, 'MISSING', '2026-03-26 15:20:00', 3),
-(6, 5, 3, 'Leo Garcia', '09170000005', 'Purok 5, Orchid Lane', 'Dolores', 'Mabalacat City', 'Failed', 'Evening', 'Cash on Delivery', 920.00, 'EXCHANGE', 0, 0, 0, 'PENDING', NULL, NULL);
+INSERT INTO orders (id, customer_id, address_id, delivery_name, delivery_phone, delivery_address_line, delivery_barangay, delivery_city, status, delivery_date, time_slot, payment_method, total_amount, purchase_type, cylinder_qty, requires_return, returned_qty, return_status, returned_at, returned_by) VALUES
+(1, 4, 1, 'Ana Reyes', '09170000004', 'Blk 3 Lot 12, Sto Nino St.', 'Poblacion', 'Mabalacat City', 'Delivered', '2026-03-24', 'MORNING', 'Cash on Delivery', 920.00, 'EXCHANGE', 0, 0, 1, 'COMPLETE', '2026-03-24 09:10:00', 2),
+(2, 5, 3, 'Leo Garcia', '09170000005', 'Purok 5, Orchid Lane', 'Dolores', 'Mabalacat City', 'Out for Delivery', '2026-03-28', 'AFTERNOON', 'Cash on Delivery', 1850.00, 'EXCHANGE', 0, 0, 0, 'PENDING', NULL, NULL),
+(3, 4, 2, 'Ana Reyes', '09170000004', 'McArthur Highway Corner Rizal', 'Dau', 'Mabalacat City', 'Cancelled', '2026-03-28', 'EVENING', 'Cash on Delivery', 2850.00, 'PURCHASE', 0, 0, 0, 'COMPLETE', NULL, NULL),
+(5, 4, 1, 'Ana Reyes', '09170000004', 'Blk 3 Lot 12, Sto Nino St.', 'Poblacion', 'Mabalacat City', 'Delivered', '2026-03-26', 'AFTERNOON', 'Cash on Delivery', 1840.00, 'EXCHANGE', 0, 0, 1, 'MISSING', '2026-03-26 15:20:00', 3),
+(6, 5, 3, 'Leo Garcia', '09170000005', 'Purok 5, Orchid Lane', 'Dolores', 'Mabalacat City', 'Failed', '2026-03-28', 'EVENING', 'Cash on Delivery', 920.00, 'EXCHANGE', 0, 0, 0, 'PENDING', NULL, NULL);
 
 INSERT INTO order_items (id, order_id, product_id, quantity, purchase_type, return_empty, unit_price, subtotal) VALUES
 (1, 1, 1, 1, 'EXCHANGE', 0, 920.00, 920.00),
 (2, 2, 2, 1, 'EXCHANGE', 0, 1850.00, 1850.00),
 (3, 3, 1, 1, 'PURCHASE', 0, 2850.00, 2850.00),
-(5, 4, 2, 1, 'PURCHASE', 0, 5200.00, 5200.00),
 (6, 5, 1, 2, 'EXCHANGE', 0, 920.00, 1840.00),
 (7, 6, 1, 1, 'EXCHANGE', 0, 920.00, 920.00);
 

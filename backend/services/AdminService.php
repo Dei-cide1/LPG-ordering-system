@@ -7,6 +7,7 @@ require_once __DIR__ . '/../models/Delivery.php';
 require_once __DIR__ . '/../models/ActivityLog.php';
 require_once __DIR__ . '/../models/Order.php';
 require_once __DIR__ . '/DeliveryService.php';
+require_once __DIR__ . '/DeliveryScheduleService.php';
 require_once __DIR__ . '/LogService.php';
 require_once __DIR__ . '/ProductService.php';
 require_once __DIR__ . '/ReportService.php';
@@ -15,6 +16,7 @@ class AdminService
 {
     private const DASHBOARD_RECENT_ORDER_LIMIT = 5;
 
+    private DeliveryScheduleService $deliveryScheduleService;
     private DeliveryService $deliveryService;
     private Delivery $deliveryModel;
     private ActivityLog $activityLogModel;
@@ -26,6 +28,7 @@ class AdminService
 
     public function __construct()
     {
+        $this->deliveryScheduleService = new DeliveryScheduleService();
         $this->deliveryService = new DeliveryService();
         $this->deliveryModel = new Delivery();
         $this->activityLogModel = new ActivityLog();
@@ -126,7 +129,47 @@ class AdminService
 
     public function listOrders(?int $limit = null, int $offset = 0): array
     {
-        return $this->orderModel->getAll($limit, $offset);
+        return array_map(
+            function (array $order): array {
+                $schedule = $this->deliveryScheduleService->getSlotState(
+                    $order['delivery_date'] ?? null,
+                    $order['time_slot'] ?? null
+                );
+                $isUnassigned = (string) ($order['status'] ?? '') === 'Pending'
+                    || $order['assigned_staff_id'] === null;
+                $orderStatus = (string) ($order['status'] ?? '');
+                $isActive = in_array($orderStatus, ['Pending', 'Assigned', 'Out for Delivery'], true);
+
+                return array_merge(
+                    $order,
+                    $schedule,
+                    [
+                        'is_unassigned' => $isUnassigned ? 1 : 0,
+                        'is_active_overdue' => ($isActive && (int) $schedule['is_overdue'] === 1) ? 1 : 0,
+                        'is_unassigned_overdue' => ($isActive && $isUnassigned && (int) $schedule['is_overdue'] === 1) ? 1 : 0,
+                        'schedule_context' => $this->resolveScheduleContext($orderStatus, (int) $schedule['is_overdue']),
+                    ]
+                );
+            },
+            $this->orderModel->getAll($limit, $offset)
+        );
+    }
+
+    private function resolveScheduleContext(string $status, int $isOverdue): string
+    {
+        if ($isOverdue !== 1) {
+            return 'NOT_OVERDUE';
+        }
+
+        if (in_array($status, ['Pending', 'Assigned', 'Out for Delivery'], true)) {
+            return 'ACTIVE_BACKLOG';
+        }
+
+        if ($status === 'Delivered') {
+            return 'HISTORICAL_DELIVERED';
+        }
+
+        return 'CLOSED';
     }
 
     public function getDashboardSnapshot(): array
