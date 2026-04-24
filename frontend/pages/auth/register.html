@@ -146,6 +146,11 @@
                                         <div class="form-text">Use at least 8 characters with uppercase, lowercase, and a special character.</div>
                                     </div>
                                     <div class="col-12">
+                                        <label for="confirmPassword" class="form-label fw-semibold">Re-enter Password</label>
+                                        <input id="confirmPassword" name="confirm_password" type="password" class="form-control" autocomplete="new-password" minlength="8" required />
+                                        <div id="confirmPasswordError" class="invalid-feedback"></div>
+                                    </div>
+                                    <div class="col-12">
                                         <label for="contactNumber" class="form-label fw-semibold">Contact Number</label>
                                         <input id="contactNumber" name="contact_number" type="text" class="form-control" autocomplete="tel" inputmode="numeric" maxlength="11" pattern="\d{11}" required />
                                         <div id="contactNumberError" class="invalid-feedback"></div>

@@ -133,7 +133,7 @@ switch ($action) {
         }
         break;
 
-    case 'forgot_password':
+    case 'request-password-reset-otp':
         if ($method !== 'POST') {
             header('Allow: POST');
             error_response('Method not allowed.', 405);
@@ -148,15 +148,23 @@ switch ($action) {
         $email = sanitize_email_input($payload['email']);
         validate_email_field($email);
 
-        $resetId = $authService->requestPasswordResetByEmail($email);
-        if ($resetId === null) {
-            success_response([], 'If this email exists, a password reset request has been created.');
-        }
+        try {
+            $authService->requestPasswordResetOtp($email);
+            success_response([], auth_public_otp_message());
+        } catch (InvalidArgumentException $e) {
+            error_response($e->getMessage(), auth_exception_status($e));
+        } catch (RuntimeException $e) {
+            if (auth_exception_status($e) === 409) {
+                success_response([], auth_public_otp_message());
+            }
 
-        success_response(['reset_request_id' => $resetId], 'Password reset request submitted.');
+            error_response($e->getMessage(), auth_exception_status($e));
+        } catch (Throwable $e) {
+            error_response('Unable to send OTP at the moment.', 500);
+        }
         break;
 
-    case 'reset_password':
+    case 'reset-password':
         if ($method !== 'POST') {
             header('Allow: POST');
             error_response('Method not allowed.', 405);
@@ -166,21 +174,19 @@ switch ($action) {
         enforce_roles((string) $authUser['role'], ['guest']);
 
         $payload = get_json_input();
-        validate_required_fields($payload, ['reset_request_id', 'new_password']);
+        validate_required_fields($payload, ['email', 'otp_code', 'new_password']);
 
-        $resetRequestId = sanitize_int_input($payload['reset_request_id']);
+        $email = sanitize_email_input($payload['email']);
+        $otpCode = sanitize_string($payload['otp_code']);
         $newPassword = (string) $payload['new_password'];
 
-        if ($resetRequestId <= 0) {
-            error_response('Invalid reset request id.', 422);
-        }
+        validate_email_field($email);
 
         try {
-            $authService->assertPasswordStrength($newPassword);
-            $authService->resetPasswordByRequest($resetRequestId, $newPassword);
+            $authService->resetPasswordByOtp($email, $otpCode, $newPassword);
             success_response([], 'Password reset completed.');
         } catch (RuntimeException $e) {
-            error_response($e->getMessage(), 422);
+            error_response($e->getMessage(), auth_exception_status($e));
         } catch (Throwable $e) {
             error_response('Unable to reset password at the moment.', 500);
         }

@@ -31,6 +31,45 @@
         });
     }
 
+    function alertMeta(type) {
+        var normalized = String(type || '').trim().toLowerCase();
+        var map = {
+            success: { bootstrapType: 'success', title: 'Success', icon: '✓' },
+            danger: { bootstrapType: 'danger', title: 'Action Failed', icon: '!' },
+            error: { bootstrapType: 'danger', title: 'Action Failed', icon: '!' },
+            warning: { bootstrapType: 'warning', title: 'Check This', icon: '!' },
+            info: { bootstrapType: 'info', title: 'In Progress', icon: 'i' },
+            primary: { bootstrapType: 'primary', title: 'Notice', icon: 'i' },
+            secondary: { bootstrapType: 'secondary', title: 'Notice', icon: 'i' }
+        };
+
+        return map[normalized] || {
+            bootstrapType: normalized || 'secondary',
+            title: 'Notice',
+            icon: 'i'
+        };
+    }
+
+    function renderAlertMessage(message, options) {
+        var settings = Object.assign({
+            title: 'Notice',
+            icon: 'i',
+            actionHtml: '',
+            compact: false
+        }, options || {});
+
+        var contentClass = settings.compact ? 'small mb-0' : 'mb-0';
+        return '' +
+            '<div class="d-flex align-items-start gap-3">' +
+                '<span class="fw-bold fs-5 lh-1" aria-hidden="true">' + escapeHtml(settings.icon) + '</span>' +
+                '<div class="flex-grow-1">' +
+                    '<div class="fw-semibold ' + (settings.compact ? 'small text-uppercase' : 'mb-1') + '">' + escapeHtml(settings.title) + '</div>' +
+                    '<div class="' + contentClass + '">' + escapeHtml(message || '') + '</div>' +
+                '</div>' +
+                (settings.actionHtml || '') +
+            '</div>';
+    }
+
     function setAlert(node, type, message) {
         if (!node) {
             return;
@@ -39,11 +78,18 @@
         if (!message) {
             node.className = 'alert d-none';
             node.textContent = '';
+            node.innerHTML = '';
             return;
         }
 
-        node.className = 'alert alert-' + type;
-        node.textContent = message;
+        var meta = alertMeta(type);
+        node.className = 'alert alert-' + meta.bootstrapType + ' border-0 shadow-sm';
+        node.setAttribute('role', 'alert');
+        node.setAttribute('aria-live', meta.bootstrapType === 'danger' ? 'assertive' : 'polite');
+        node.innerHTML = renderAlertMessage(message, {
+            title: meta.title,
+            icon: meta.icon
+        });
     }
 
     function setRequestState(node, phase, message, onRetry) {
@@ -52,20 +98,31 @@
         }
 
         if (phase === 'loading') {
-            node.className = 'alert alert-info';
+            node.className = 'alert alert-info border-0 shadow-sm';
+            node.setAttribute('role', 'status');
+            node.setAttribute('aria-live', 'polite');
             node.innerHTML =
-                '<span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>' +
-                escapeHtml(message || 'Loading...');
+                '<div class="d-flex align-items-start gap-3">' +
+                    '<span class="spinner-border spinner-border-sm mt-1" aria-hidden="true"></span>' +
+                    '<div>' +
+                        '<div class="fw-semibold mb-1">Loading</div>' +
+                        '<div>' + escapeHtml(message || 'Loading...') + '</div>' +
+                    '</div>' +
+                '</div>';
             return;
         }
 
         if (phase === 'error') {
-            node.className = 'alert alert-danger d-flex flex-column flex-sm-row align-items-sm-center justify-content-between gap-3';
-            node.innerHTML =
-                '<span>' + escapeHtml(message || 'Something went wrong.') + '</span>' +
-                (typeof onRetry === 'function'
-                    ? '<button type="button" class="btn btn-outline-danger btn-sm" data-request-retry="1">Retry</button>'
-                    : '');
+            node.className = 'alert alert-danger border-0 shadow-sm';
+            node.setAttribute('role', 'alert');
+            node.setAttribute('aria-live', 'assertive');
+            node.innerHTML = renderAlertMessage(message || 'Something went wrong.', {
+                title: 'Unable To Load Data',
+                icon: '!',
+                actionHtml: typeof onRetry === 'function'
+                    ? '<button type="button" class="btn btn-outline-danger btn-sm ms-2 flex-shrink-0" data-request-retry="1">Retry</button>'
+                    : ''
+            });
 
             if (typeof onRetry === 'function') {
                 var retryButton = node.querySelector('[data-request-retry="1"]');

@@ -7,6 +7,7 @@
     var DEFAULT_PATHS = {
         login: '/frontend/pages/auth/login.html',
         register: '/frontend/pages/auth/register.html',
+        forgotPassword: '/frontend/pages/auth/forgot-password.html',
         customer: '/frontend/pages/customer/products.html',
         staff: '/frontend/pages/staff/dashboard.html',
         admin: '/frontend/pages/admin/dashboard.html',
@@ -154,6 +155,40 @@
         return result;
     }
 
+    async function requestPasswordResetOtp(email) {
+        if (!global.API || typeof global.API.post !== 'function') {
+            throw new Error('API module is required before auth module.');
+        }
+
+        var response = await global.API.post('auth/request-password-reset-otp', {
+            email: String(email || '').trim()
+        }, {
+            skipAuth: true
+        });
+
+        return global.UI && typeof global.UI.payloadOf === 'function'
+            ? global.UI.payloadOf(response)
+            : (response && response.data ? response.data : response);
+    }
+
+    async function resetPassword(payload) {
+        if (!global.API || typeof global.API.post !== 'function') {
+            throw new Error('API module is required before auth module.');
+        }
+
+        var response = await global.API.post('auth/reset-password', {
+            email: String(payload && payload.email ? payload.email : '').trim(),
+            otp_code: String(payload && payload.otp_code ? payload.otp_code : '').trim(),
+            new_password: String(payload && payload.new_password ? payload.new_password : '')
+        }, {
+            skipAuth: true
+        });
+
+        return global.UI && typeof global.UI.payloadOf === 'function'
+            ? global.UI.payloadOf(response)
+            : (response && response.data ? response.data : response);
+    }
+
     async function logout() {
         try {
             var token = getToken();
@@ -265,6 +300,8 @@
         login: login,
         requestOtp: requestOtp,
         register: register,
+        requestPasswordResetOtp: requestPasswordResetOtp,
+        resetPassword: resetPassword,
         logout: logout,
         logoutAndRedirect: logoutAndRedirect,
         invalidateSession: invalidateSession,
@@ -279,6 +316,8 @@
     global.login = login;
     global.requestOtp = requestOtp;
     global.register = register;
+    global.requestPasswordResetOtp = requestPasswordResetOtp;
+    global.resetPassword = resetPassword;
     global.logout = logout;
     global.logoutAndRedirect = logoutAndRedirect;
     global.invalidateSession = invalidateSession;

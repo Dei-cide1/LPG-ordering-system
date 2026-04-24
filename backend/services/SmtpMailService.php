@@ -54,6 +54,23 @@ class SmtpMailService
         $this->send($email, $subject, $body);
     }
 
+    public function sendPasswordResetOtp(string $email, string $code): void
+    {
+        if (filter_var($email, FILTER_VALIDATE_EMAIL) === false) {
+            throw new RuntimeException('Unable to send email to an invalid address.');
+        }
+
+        $subject = 'Your AJ Trading LPG password reset code';
+        $body = implode("\r\n", [
+            'Your AJ Trading LPG password reset code is: ' . $code,
+            '',
+            'This code expires in 5 minutes.',
+            'If you did not request a password reset, you can ignore this email.',
+        ]);
+
+        $this->send($email, $subject, $body);
+    }
+
     public function send(string $toEmail, string $subject, string $plainTextBody): void
     {
         $this->connect();

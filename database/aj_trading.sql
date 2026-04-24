@@ -175,22 +175,16 @@ CREATE TABLE activity_logs (
     CONSTRAINT fk_activity_logs_user_id FOREIGN KEY (user_id) REFERENCES users(id)
 );
 
-CREATE TABLE password_resets (
-    id INT AUTO_INCREMENT PRIMARY KEY,
-    user_id INT NOT NULL,
-    status ENUM('Pending', 'Approved', 'Rejected') DEFAULT 'Pending',
-    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-    CONSTRAINT fk_password_resets_user_id FOREIGN KEY (user_id) REFERENCES users(id)
-);
-
 CREATE TABLE email_otps (
-    email VARCHAR(255) PRIMARY KEY,
+    email VARCHAR(255) NOT NULL,
+    purpose ENUM('REGISTER', 'RESET') NOT NULL,
     code_hash VARCHAR(255) NOT NULL,
     expires_at DATETIME NOT NULL,
     attempts INT NOT NULL DEFAULT 0,
     requested_at DATETIME NOT NULL,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    PRIMARY KEY (email, purpose)
 );
 
 CREATE INDEX idx_users_role_id ON users(role, id);
@@ -283,10 +277,6 @@ INSERT INTO activity_logs (id, user_id, action, description, reference_id, refer
 (3, 2, 'MARK_DELIVERED', 'Staff marked order #1 as delivered.', 1, 'delivery', '2026-03-24 09:10:00'),
 (4, 4, 'REQUEST_CANCELLATION', 'Customer requested cancellation for order #3.', 3, 'order', '2026-03-28 11:45:00');
 
-INSERT INTO password_resets (id, user_id, status, created_at) VALUES
-(1, 6, 'Pending', '2026-03-28 10:00:00'),
-(2, 5, 'Approved', '2026-03-27 15:00:00');
-
 -- Reset AUTO_INCREMENT counters to avoid collisions after explicit id seeding.
 ALTER TABLE users AUTO_INCREMENT = 7;
 ALTER TABLE service_areas AUTO_INCREMENT = 5;
@@ -300,7 +290,5 @@ ALTER TABLE cancellation_requests AUTO_INCREMENT = 2;
 ALTER TABLE reward_ledger AUTO_INCREMENT = 1;
 ALTER TABLE transactions AUTO_INCREMENT = 5;
 ALTER TABLE activity_logs AUTO_INCREMENT = 5;
-ALTER TABLE password_resets AUTO_INCREMENT = 3;
-
 
 

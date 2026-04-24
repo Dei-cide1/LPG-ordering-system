@@ -19,6 +19,7 @@
     var nameInput = document.getElementById('name');
     var otpInput = document.getElementById('otpCode');
     var passwordInput = document.getElementById('password');
+    var confirmPasswordInput = document.getElementById('confirmPassword');
     var contactNumberInput = document.getElementById('contactNumber');
     var detailsFieldset = document.getElementById('detailsFieldset');
     var detailsStepCard = document.getElementById('detailsStepCard');
@@ -29,6 +30,7 @@
         email: document.getElementById('emailError'),
         otp_code: document.getElementById('otpCodeError'),
         password: document.getElementById('passwordError'),
+        confirm_password: document.getElementById('confirmPasswordError'),
         contact_number: document.getElementById('contactNumberError')
     };
     var otpRequestedForEmail = '';
@@ -68,6 +70,7 @@
             email: emailInput,
             otp_code: otpInput,
             password: passwordInput,
+            confirm_password: confirmPasswordInput,
             contact_number: contactNumberInput
         };
         var input = inputMap[field] || null;
@@ -211,6 +214,14 @@
             isValid = false;
         }
 
+        if (!payload.confirm_password) {
+            setFieldError('confirm_password', 'Re-enter password is required.');
+            isValid = false;
+        } else if (payload.confirm_password !== payload.password) {
+            setFieldError('confirm_password', 'Passwords do not match.');
+            isValid = false;
+        }
+
         if (!payload.contact_number) {
             setFieldError('contact_number', 'Contact number is required.');
             isValid = false;
@@ -282,6 +293,7 @@
         ['email', emailInput],
         ['otp_code', otpInput],
         ['password', passwordInput],
+        ['confirm_password', confirmPasswordInput],
         ['contact_number', contactNumberInput]
     ].forEach(function (entry) {
         var field = entry[0];
@@ -343,6 +355,7 @@
             name: String(formData.get('name') || '').trim(),
             email: String(formData.get('email') || '').trim().toLowerCase(),
             password: String(formData.get('password') || ''),
+            confirm_password: String(formData.get('confirm_password') || ''),
             otp_code: String(formData.get('otp_code') || '').trim(),
             contact_number: String(formData.get('contact_number') || '').trim()
         };

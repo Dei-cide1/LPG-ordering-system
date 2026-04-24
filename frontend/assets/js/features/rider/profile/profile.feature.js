@@ -117,6 +117,8 @@
 (async function () {
     'use strict';
 
+    var PASSWORD_POLICY = /^(?=.*[a-z])(?=.*[A-Z])(?=.*[^A-Za-z0-9]).{8,}$/;
+
     var user = await Auth.requireAuth(['staff']);
     if (!user) {
         return;
@@ -252,16 +254,22 @@
         var formData = new FormData(passwordForm);
         var payload = {
             current_password: String(formData.get('current_password') || ''),
-            new_password: String(formData.get('new_password') || '')
+            new_password: String(formData.get('new_password') || ''),
+            confirm_new_password: String(formData.get('confirm_new_password') || '')
         };
 
-        if (!payload.current_password || !payload.new_password) {
-            setMessage('danger', 'Current and new password are required.');
+        if (!payload.current_password || !payload.new_password || !payload.confirm_new_password) {
+            setMessage('danger', 'Current password, new password, and re-enter password are required.');
             return;
         }
 
-        if (payload.new_password.length < 8) {
-            setMessage('danger', 'New password must be at least 8 characters.');
+        if (!PASSWORD_POLICY.test(payload.new_password)) {
+            setMessage('danger', 'New password must be at least 8 characters and include uppercase, lowercase, and a special character.');
+            return;
+        }
+
+        if (payload.confirm_new_password !== payload.new_password) {
+            setMessage('danger', 'Passwords do not match.');
             return;
         }
 

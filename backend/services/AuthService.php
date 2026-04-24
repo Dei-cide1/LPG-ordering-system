@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 require_once __DIR__ . '/../config/database.php';
 require_once __DIR__ . '/../models/EmailOtp.php';
-require_once __DIR__ . '/../models/PasswordReset.php';
 require_once __DIR__ . '/../models/User.php';
 require_once __DIR__ . '/LogService.php';
 require_once __DIR__ . '/SmtpMailService.php';
@@ -21,7 +20,6 @@ class AuthService
     private LogService $logService;
     private EmailOtp $emailOtpModel;
     private ?SmtpMailService $mailService;
-    private PasswordReset $passwordResetModel;
     private User $userModel;
 
     public function __construct()
@@ -30,7 +28,6 @@ class AuthService
         $this->logService = new LogService();
         $this->emailOtpModel = new EmailOtp();
         $this->mailService = null;
-        $this->passwordResetModel = new PasswordReset();
         $this->userModel = new User();
     }
 
@@ -45,39 +42,7 @@ class AuthService
             throw new RuntimeException('Email is already registered.', 409);
         }
 
-        $now = $this->now();
-        $existingOtp = $this->emailOtpModel->findByEmail($normalizedEmail);
-        if ($existingOtp && $this->secondsSince((string) $existingOtp['requested_at'], $now) < self::OTP_REQUEST_INTERVAL_SECONDS) {
-            throw new RuntimeException('Please wait before requesting another OTP.', 429);
-        }
-
-        $otpCode = $this->generateOtpCode();
-        $otpHash = password_hash($otpCode, PASSWORD_DEFAULT);
-
-        $this->db->beginTransaction();
-
-        try {
-            $this->emailOtpModel->upsert(
-                $normalizedEmail,
-                $otpHash,
-                $now->modify('+' . self::OTP_EXPIRY_SECONDS . ' seconds')->format('Y-m-d H:i:s'),
-                $now->format('Y-m-d H:i:s')
-            );
-            $this->mailer()->sendRegistrationOtp($normalizedEmail, $otpCode);
-            $this->db->commit();
-        } catch (Throwable $error) {
-            if ($this->db->inTransaction()) {
-                $this->db->rollBack();
-            }
-
-            try {
-                $this->emailOtpModel->deleteByEmail($normalizedEmail);
-            } catch (Throwable $cleanupError) {
-                // Preserve the original transport/storage failure.
-            }
-
-            throw $error;
-        }
+        $this->requestOtpForPurpose($normalizedEmail, EmailOtp::PURPOSE_REGISTER);
     }
 
     public function register(array $data, array $actor): array
@@ -105,11 +70,11 @@ class AuthService
                 throw new RuntimeException('Email is already registered.', 409);
             }
 
-            $otpRow = $this->emailOtpModel->findByEmailForUpdate($email);
-            $this->assertRegistrationOtpState($otpRow);
+            $otpRow = $this->emailOtpModel->findByEmailForUpdate($email, EmailOtp::PURPOSE_REGISTER);
+            $this->assertOtpState($otpRow, EmailOtp::PURPOSE_REGISTER);
 
             if (!password_verify($otpCode, (string) $otpRow['code_hash'])) {
-                $attempts = $this->emailOtpModel->incrementAttempts($email);
+                $attempts = $this->emailOtpModel->incrementAttempts($email, EmailOtp::PURPOSE_REGISTER);
                 $this->db->commit();
 
                 if ($attempts >= self::OTP_MAX_ATTEMPTS) {
@@ -130,7 +95,7 @@ class AuthService
                 'token_version' => 0,
                 'status' => 'active',
             ]);
-            $this->emailOtpModel->deleteByEmail($email);
+            $this->emailOtpModel->deleteByEmail($email, EmailOtp::PURPOSE_REGISTER);
             $this->db->commit();
         } catch (Throwable $error) {
             if ($this->db->inTransaction()) {
@@ -154,6 +119,83 @@ class AuthService
         return $this->issueAuthPayload($userId);
     }
 
+    public function requestPasswordResetOtp(string $email): void
+    {
+        $normalizedEmail = strtolower(trim($email));
+        if ($normalizedEmail === '' || filter_var($normalizedEmail, FILTER_VALIDATE_EMAIL) === false) {
+            throw new InvalidArgumentException('Invalid email address.', 422);
+        }
+
+        if (!$this->userModel->findByEmail($normalizedEmail)) {
+            return;
+        }
+
+        $this->requestOtpForPurpose($normalizedEmail, EmailOtp::PURPOSE_RESET);
+    }
+
+    public function resetPasswordByOtp(string $email, string $otpCode, string $newPassword): void
+    {
+        $normalizedEmail = strtolower(trim($email));
+        if ($normalizedEmail === '' || filter_var($normalizedEmail, FILTER_VALIDATE_EMAIL) === false) {
+            throw new InvalidArgumentException('Invalid email address.', 422);
+        }
+
+        $this->assertPasswordStrength($newPassword);
+
+        $normalizedOtpCode = trim($otpCode);
+        if ($normalizedOtpCode === '') {
+            throw new RuntimeException('OTP code is required.', 422);
+        }
+
+        $this->db->beginTransaction();
+
+        try {
+            $user = $this->userModel->findByEmail($normalizedEmail);
+            $otpRow = $this->emailOtpModel->findByEmailForUpdate($normalizedEmail, EmailOtp::PURPOSE_RESET);
+            $this->assertOtpState($otpRow, EmailOtp::PURPOSE_RESET);
+
+            if (!$user) {
+                throw new RuntimeException('OTP has expired. Request a new OTP.', 422);
+            }
+
+            if (!password_verify($normalizedOtpCode, (string) $otpRow['code_hash'])) {
+                $attempts = $this->emailOtpModel->incrementAttempts($normalizedEmail, EmailOtp::PURPOSE_RESET);
+                $this->db->commit();
+
+                if ($attempts >= self::OTP_MAX_ATTEMPTS) {
+                    throw new RuntimeException('OTP verification attempts exceeded. Request a new OTP.', 422);
+                }
+
+                throw new RuntimeException('Invalid OTP code.', 422);
+            }
+
+            if (password_verify($newPassword, (string) $user['password'])) {
+                throw new RuntimeException('New password must be different from the current password.', 422);
+            }
+
+            $passwordHash = password_hash($newPassword, PASSWORD_DEFAULT);
+            $updated = $this->userModel->updatePasswordAndInvalidateSessions((int) $user['id'], $passwordHash);
+            if (!$updated) {
+                throw new RuntimeException('Unable to update user password.', 500);
+            }
+
+            $this->emailOtpModel->deleteByEmail($normalizedEmail, EmailOtp::PURPOSE_RESET);
+            $this->db->commit();
+
+            $this->logService->logPasswordResetAction(
+                (int) $user['id'],
+                'PASSWORD_RESET_COMPLETED',
+                'Password reset completed using verified email OTP.'
+            );
+        } catch (Throwable $error) {
+            if ($this->db->inTransaction()) {
+                $this->db->rollBack();
+            }
+
+            throw $error;
+        }
+    }
+
     public function login(string $email, string $password): array
     {
         $user = $this->userModel->findByEmail(strtolower($email));
@@ -171,70 +213,6 @@ class AuthService
         }
 
         return $this->issueAuthPayload((int) $user['id']);
-    }
-
-    public function requestPasswordReset(int $userId): int
-    {
-        $requestId = $this->passwordResetModel->createPending($userId);
-        $this->logService->logPasswordResetAction(
-            $userId,
-            'PASSWORD_RESET_REQUESTED',
-            'Password reset request #' . $requestId . ' was created.'
-        );
-
-        return $requestId;
-    }
-
-    public function requestPasswordResetByEmail(string $email): ?int
-    {
-        $user = $this->userModel->findByEmail(strtolower($email));
-        if (!$user) {
-            return null;
-        }
-
-        return $this->requestPasswordReset((int) $user['id']);
-    }
-
-    public function resetPasswordByRequest(int $requestId, string $newPassword): void
-    {
-        $this->db->beginTransaction();
-
-        try {
-            $request = $this->passwordResetModel->findByIdForUpdate($requestId);
-
-            if (!$request) {
-                throw new RuntimeException('Password reset request not found.');
-            }
-
-            if ($request['status'] !== 'Approved') {
-                throw new RuntimeException('Password reset request is not approved yet.');
-            }
-
-            $passwordHash = password_hash($newPassword, PASSWORD_DEFAULT);
-            $userUpdated = $this->userModel->updatePasswordAndInvalidateSessions((int) $request['user_id'], $passwordHash);
-            if (!$userUpdated) {
-                throw new RuntimeException('Unable to update user password.');
-            }
-
-            $requestUpdated = $this->passwordResetModel->updateStatus($requestId, 'Rejected');
-            if (!$requestUpdated) {
-                throw new RuntimeException('Unable to finalize reset request.');
-            }
-
-            $this->logService->logPasswordResetAction(
-                (int) $request['user_id'],
-                'PASSWORD_RESET_COMPLETED',
-                'Password reset completed using request #' . $requestId . '.'
-            );
-
-            $this->db->commit();
-        } catch (Throwable $e) {
-            if ($this->db->inTransaction()) {
-                $this->db->rollBack();
-            }
-
-            throw $e;
-        }
     }
 
     public function logoutAllSessions(int $userId): void
@@ -354,7 +332,51 @@ class AuthService
         return $normalized;
     }
 
-    private function assertRegistrationOtpState(?array $otpRow): void
+    private function requestOtpForPurpose(string $email, string $purpose): void
+    {
+        $now = $this->now();
+        $existingOtp = $this->emailOtpModel->findByEmail($email, $purpose);
+        if ($existingOtp && $this->secondsSince((string) $existingOtp['requested_at'], $now) < self::OTP_REQUEST_INTERVAL_SECONDS) {
+            throw new RuntimeException('Please wait before requesting another OTP.', 429);
+        }
+
+        $otpCode = $this->generateOtpCode();
+        $otpHash = password_hash($otpCode, PASSWORD_DEFAULT);
+
+        $this->db->beginTransaction();
+
+        try {
+            $this->emailOtpModel->upsert(
+                $email,
+                $purpose,
+                $otpHash,
+                $now->modify('+' . self::OTP_EXPIRY_SECONDS . ' seconds')->format('Y-m-d H:i:s'),
+                $now->format('Y-m-d H:i:s')
+            );
+
+            if ($purpose === EmailOtp::PURPOSE_REGISTER) {
+                $this->mailer()->sendRegistrationOtp($email, $otpCode);
+            } else {
+                $this->mailer()->sendPasswordResetOtp($email, $otpCode);
+            }
+
+            $this->db->commit();
+        } catch (Throwable $error) {
+            if ($this->db->inTransaction()) {
+                $this->db->rollBack();
+            }
+
+            try {
+                $this->emailOtpModel->deleteByEmail($email, $purpose);
+            } catch (Throwable $cleanupError) {
+                // Preserve original transport/storage failure.
+            }
+
+            throw $error;
+        }
+    }
+
+    private function assertOtpState(?array $otpRow, string $purpose): void
     {
         if (!$otpRow) {
             throw new RuntimeException('Request a new OTP first.', 422);
@@ -367,7 +389,7 @@ class AuthService
         $now = $this->now();
         $expiresAt = DateTimeImmutable::createFromFormat('Y-m-d H:i:s', (string) $otpRow['expires_at'], $now->getTimezone());
         if (!$expiresAt || $expiresAt < $now) {
-            $this->emailOtpModel->deleteByEmail((string) $otpRow['email']);
+            $this->emailOtpModel->deleteByEmail((string) $otpRow['email'], $purpose);
             throw new RuntimeException('OTP has expired. Request a new OTP.', 422);
         }
     }

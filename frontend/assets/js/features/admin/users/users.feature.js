@@ -398,17 +398,23 @@
                 name: String(formData.get('name') || '').trim(),
                 email: String(formData.get('email') || '').trim().toLowerCase(),
                 password: String(formData.get('password') || ''),
+                confirm_password: String(formData.get('confirm_password') || ''),
                 otp_code: String(formData.get('otp_code') || '').trim(),
                 contact_number: String(formData.get('contact_number') || '').trim()
             };
 
-            if (!payload.name || !payload.email || !payload.password || !payload.otp_code || !payload.contact_number) {
-                setMessage('danger', 'Name, email, OTP code, password, and contact number are required.');
+            if (!payload.name || !payload.email || !payload.password || !payload.confirm_password || !payload.otp_code || !payload.contact_number) {
+                setMessage('danger', 'Name, email, OTP code, password, re-enter password, and contact number are required.');
                 return;
             }
 
             if (!PASSWORD_PATTERN.test(payload.password)) {
                 setMessage('danger', 'Password must be at least 8 characters and include uppercase, lowercase, and a special character.');
+                return;
+            }
+
+            if (payload.confirm_password !== payload.password) {
+                setMessage('danger', 'Passwords do not match.');
                 return;
             }
 
