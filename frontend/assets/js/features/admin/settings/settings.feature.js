@@ -21,52 +21,19 @@
 
     async function downloadDatabaseBackup(format) {
         var normalizedFormat = String(format || 'sql').trim().toLowerCase();
-        var token = global.API.getToken();
-        var headers = {
-            Accept: normalizedFormat === 'json'
-                ? 'application/json'
-                : (normalizedFormat === 'csv' ? 'text/csv' : 'application/sql')
-        };
-
-        if (token) {
-            headers.Authorization = 'Bearer ' + token;
-        }
-
-        var response = await fetch(global.API.getBaseUrl().replace(/\/+$/, '') + '/admin/settings/backup?format=' + encodeURIComponent(normalizedFormat), {
+        var result = await global.API.download('admin/settings/backup?format=' + encodeURIComponent(normalizedFormat), {
             method: 'GET',
-            headers: headers,
-            credentials: 'same-origin'
+            headers: {
+                Accept: normalizedFormat === 'json'
+                    ? 'application/json'
+                    : (normalizedFormat === 'csv' ? 'text/csv' : 'application/sql')
+            },
+            fileName: 'database-backup.' + normalizedFormat
         });
-
-        if (!response.ok) {
-            if (response.status === 401) {
-                global.dispatchEvent(new CustomEvent('auth:error', {
-                    detail: {
-                        path: 'admin/settings/backup',
-                        method: 'GET',
-                        status: response.status
-                    }
-                }));
-            }
-
-            var errorPayload = null;
-            try {
-                errorPayload = await response.json();
-            } catch (parseError) {
-                errorPayload = null;
-            }
-
-            throw new Error((errorPayload && (errorPayload.message || errorPayload.error)) || 'Unable to generate database backup.');
-        }
-
-        var contentDisposition = response.headers.get('Content-Disposition') || '';
-        var fileNameMatch = contentDisposition.match(/filename=\"?([^"]+)\"?/i);
-        var fileName = fileNameMatch && fileNameMatch[1] ? fileNameMatch[1] : ('database-backup.' + normalizedFormat);
-        var blob = await response.blob();
-        var objectUrl = global.URL.createObjectURL(blob);
+        var objectUrl = global.URL.createObjectURL(result.blob);
         var link = global.document.createElement('a');
         link.href = objectUrl;
-        link.download = fileName;
+        link.download = result.fileName;
         global.document.body.appendChild(link);
         link.click();
         link.remove();

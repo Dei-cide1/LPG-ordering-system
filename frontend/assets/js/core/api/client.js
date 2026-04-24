@@ -105,7 +105,7 @@
         return !!(config && config.skipAuth && isKnownPublicPath) || isKnownPublicPath;
     }
 
-    async function request(path, options) {
+    function buildRequestConfig(path, options) {
         var config = options || {};
         var method = String(config.method || 'GET').toUpperCase();
         var baseUrl = resolveBaseUrl();
@@ -142,13 +142,25 @@
             headers['Content-Type'] = 'application/json';
         }
 
-        var response;
+        return {
+            path: path,
+            method: method,
+            url: url,
+            headers: headers,
+            body: body,
+            protectedRequest: protectedRequest,
+            credentials: config.credentials || 'same-origin',
+            signal: config.signal
+        };
+    }
+
+    async function sendRequest(config) {
         try {
-            response = await fetch(url, {
-                method: method,
-                headers: headers,
-                body: body,
-                credentials: config.credentials || 'same-origin',
+            return await fetch(config.url, {
+                method: config.method,
+                headers: config.headers,
+                body: config.body,
+                credentials: config.credentials,
                 signal: config.signal
             });
         } catch (networkError) {
@@ -160,49 +172,81 @@
             var requestError = buildError('Network error. Please check your connection.', 0, null, null);
             emitApiError({
                 type: 'network',
-                path: path,
-                method: method,
+                path: config.path,
+                method: config.method,
                 error: requestError
             });
             throw requestError;
         }
+    }
+
+    async function buildHttpError(response, config) {
+        var raw = await response.text();
+        var data = parseJsonSafely(raw);
+        var httpErrors = data && data.data && data.data.errors ? data.data.errors : null;
+        var httpError;
+
+        if (response.status === 401) {
+            httpError = buildError('Session expired. Please sign in again.', response.status, data, httpErrors);
+        } else {
+            var errorMessage =
+                (data && (data.message || data.error)) ||
+                ('Request failed with status ' + response.status + '.');
+            httpError = buildError(errorMessage, response.status, data, httpErrors);
+        }
+
+        emitApiError({
+            type: 'http',
+            path: config.path,
+            method: config.method,
+            status: response.status,
+            error: httpError
+        });
+
+        if (response.status === 401 && config.protectedRequest) {
+            emitAuthError({
+                path: config.path,
+                method: config.method,
+                status: response.status
+            });
+        }
+
+        throw httpError;
+    }
+
+    function resolveDownloadFileName(response, fallbackName) {
+        var contentDisposition = response.headers.get('Content-Disposition') || '';
+        var fileNameMatch = contentDisposition.match(/filename=\"?([^"]+)\"?/i);
+        return fileNameMatch && fileNameMatch[1] ? fileNameMatch[1] : fallbackName;
+    }
+
+    async function request(path, options) {
+        var config = buildRequestConfig(path, options);
+        var response = await sendRequest(config);
+
+        if (!response.ok) {
+            return buildHttpError(response, config);
+        }
 
         var raw = await response.text();
         var data = parseJsonSafely(raw);
+        return data;
+    }
+
+    async function download(path, options) {
+        var config = buildRequestConfig(path, options);
+        var response = await sendRequest(config);
 
         if (!response.ok) {
-            var httpErrors = data && data.data && data.data.errors ? data.data.errors : null;
-            var httpError;
-
-            if (response.status === 401) {
-                httpError = buildError('Session expired. Please sign in again.', response.status, data, httpErrors);
-            } else {
-                var errorMessage =
-                    (data && (data.message || data.error)) ||
-                    ('Request failed with status ' + response.status + '.');
-                httpError = buildError(errorMessage, response.status, data, httpErrors);
-            }
-
-            emitApiError({
-                type: 'http',
-                path: path,
-                method: method,
-                status: response.status,
-                error: httpError
-            });
-
-            if (response.status === 401 && protectedRequest) {
-                emitAuthError({
-                    path: path,
-                    method: method,
-                    status: response.status
-                });
-            }
-
-            throw httpError;
+            return buildHttpError(response, config);
         }
 
-        return data;
+        return {
+            blob: await response.blob(),
+            fileName: resolveDownloadFileName(response, options && options.fileName ? options.fileName : 'download.bin'),
+            contentType: response.headers.get('Content-Type') || '',
+            response: response
+        };
     }
 
     var API = {
@@ -213,6 +257,7 @@
             return !!(error && (error.name === 'AbortError' || error.aborted === true));
         },
         request: request,
+        download: download,
         get: function (path, options) {
             return request(path, Object.assign({}, options, { method: 'GET' }));
         },

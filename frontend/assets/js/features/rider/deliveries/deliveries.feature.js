@@ -26,45 +26,10 @@
         });
     }
 
-    function startDelivery(orderId, options) {
-        return global.API.post('staff/start', {
-            order_id: Number(orderId)
-        }, options).then(function (response) {
-            return global.UI.payloadOf(response);
-        });
-    }
-
-    function completeDelivery(orderId, returnedQty, options) {
-        var payload = {
-            order_id: Number(orderId)
-        };
-
-        if (returnedQty !== null && typeof returnedQty !== 'undefined') {
-            payload.returned_qty = Number(returnedQty);
-        }
-
-        return global.API.post('staff/complete', payload, options).then(function (response) {
-            return global.UI.payloadOf(response);
-        });
-    }
-
-    function failDelivery(orderId, failureReason, failureNotes, options) {
-        return global.API.post('staff/fail', {
-            order_id: Number(orderId),
-            failure_reason: failureReason,
-            failure_notes: failureNotes || ''
-        }, options).then(function (response) {
-            return global.UI.payloadOf(response);
-        });
-    }
-
     global.RiderDeliveriesApi = {
         getAvailability: getAvailability,
         listSummaryDeliveries: listSummaryDeliveries,
-        listDeliveries: listDeliveries,
-        startDelivery: startDelivery,
-        completeDelivery: completeDelivery,
-        failDelivery: failDelivery
+        listDeliveries: listDeliveries
     };
 })(window);
 
@@ -691,10 +656,10 @@
 
         try {
             if (action === 'start') {
-                await RiderDeliveriesApi.startDelivery(state.selectedDelivery.order_id, requestOptions());
+                await RiderDeliveryWorkflow.startDelivery(state.selectedDelivery.order_id, requestOptions());
                 setMessage('success', 'Delivery started successfully.');
             } else {
-                await RiderDeliveriesApi.completeDelivery(
+                await RiderDeliveryWorkflow.completeDelivery(
                     state.selectedDelivery.order_id,
                     getReturnedQtyForCompletion(state.selectedDelivery),
                     requestOptions()
@@ -717,85 +682,40 @@
         }
     });
 
-    function validateReturnedQty(delivery, returnedQty) {
-        var expectedReturn = Number(delivery && delivery.expected_return || 0);
-
-        if (!Number.isInteger(returnedQty) || returnedQty < 0) {
-            setMessage('danger', 'Returned quantity must be zero or more.');
-            return false;
-        }
-
-        if (expectedReturn > 0 && returnedQty > expectedReturn) {
-            setMessage('danger', 'Returned quantity cannot exceed the expected return.');
-            return false;
-        }
-
-        return true;
-    }
-
     function saveCylinderReturnDraft() {
         if (!state.selectedDelivery || !modalReturnedQty || !modalReturnBtn) {
             return;
         }
 
-        var returnedQty = Number(modalReturnedQty.value || 0);
-        if (!validateReturnedQty(state.selectedDelivery, returnedQty)) {
-            return;
+        try {
+            var draftState = RiderDeliveryWorkflow.applyReturnedQtyDraft(
+                state.deliveries,
+                state.selectedDelivery,
+                modalReturnedQty.value
+            );
+
+            state.deliveries = draftState.deliveries;
+            state.selectedDelivery = draftState.selectedDelivery;
+            setMessage('success', 'Returned quantity saved. It will be submitted when you mark the delivery delivered.');
+            RiderDeliveriesUI.renderModal(state.selectedDelivery, state.currentTab, state.availability, elements);
+            renderTabContent();
+        } catch (error) {
+            setMessage('danger', error.message || 'Unable to save returned quantity.');
         }
-
-        state.deliveries = state.deliveries.map(function (item) {
-            if (Number(item.order_id) !== Number(state.selectedDelivery.order_id)) {
-                return item;
-            }
-
-            return Object.assign({}, item, {
-                draft_returned_qty: returnedQty
-            });
-        });
-
-        state.selectedDelivery = Object.assign({}, state.selectedDelivery, {
-            draft_returned_qty: returnedQty
-        });
-        setMessage('success', 'Returned quantity saved. It will be submitted when you mark the delivery delivered.');
-        RiderDeliveriesUI.renderModal(state.selectedDelivery, state.currentTab, state.availability, elements);
-        renderTabContent();
     }
 
     function getReturnedQtyForCompletion(delivery) {
-        var requiresReturn = Number(delivery.requires_return || 0) === 1;
-        var returnIsPending = requiresReturn && String(delivery.return_status || 'PENDING') === 'PENDING';
-
-        if (!returnIsPending) {
-            return null;
-        }
-
-        var returnedQty = modalReturnedQty
-            ? Number(modalReturnedQty.value || 0)
-            : Number(delivery.draft_returned_qty || 0);
-
-        if (!validateReturnedQty(delivery, returnedQty)) {
-            throw new Error('Fix the returned quantity before marking the delivery delivered.');
-        }
-
-        return returnedQty;
+        return RiderDeliveryWorkflow.getReturnedQtyForCompletion(
+            delivery,
+            modalReturnedQty ? modalReturnedQty.value : delivery.draft_returned_qty
+        );
     }
 
     function getFailurePayload() {
-        var failureReason = modalFailureReason ? String(modalFailureReason.value || '') : '';
-        var failureNotes = modalFailureNotes ? String(modalFailureNotes.value || '').trim() : '';
-
-        if (!failureReason) {
-            throw new Error('Choose a failure reason.');
-        }
-
-        if (failureReason === 'OTHER' && !failureNotes) {
-            throw new Error('Enter failure notes when reason is Other.');
-        }
-
-        return {
-            failureReason: failureReason,
-            failureNotes: failureNotes
-        };
+        return RiderDeliveryWorkflow.buildFailurePayload(
+            modalFailureReason ? modalFailureReason.value : '',
+            modalFailureNotes ? modalFailureNotes.value : ''
+        );
     }
 
     async function failSelectedDelivery() {
@@ -809,7 +729,7 @@
 
         try {
             var payload = getFailurePayload();
-            await RiderDeliveriesApi.failDelivery(
+            await RiderDeliveryWorkflow.failDelivery(
                 state.selectedDelivery.order_id,
                 payload.failureReason,
                 payload.failureNotes,
