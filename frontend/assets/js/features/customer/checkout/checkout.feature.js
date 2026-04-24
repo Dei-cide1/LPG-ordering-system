@@ -21,6 +21,12 @@
         });
     }
 
+    function getCustomerSettings(options) {
+        return global.API.get('customer/settings', options).then(function (response) {
+            return global.UI.payloadOf(response).settings || {};
+        });
+    }
+
     function createAddress(payload, options) {
         return global.API.post('addresses', payload, options).then(function (response) {
             return global.UI.payloadOf(response).address || {};
@@ -127,7 +133,7 @@
         return availableItems;
     }
 
-    function renderSummary(container, cart, selectedProductIds, buyNowState, buyNowProduct, rewardCatalog, rewardSelectionEnabled, purchaseType) {
+    function renderSummary(container, cart, selectedProductIds, buyNowState, buyNowProduct, rewardCatalog, rewardSelectionEnabled, purchaseType, settings) {
         if (!container) {
             return;
         }
@@ -135,6 +141,7 @@
         var rewardItems = rewardSelectionEnabled
             ? buildAvailableRewardItems(rewardCatalog)
             : [];
+        var configuredDeliveryFee = Number(settings && settings.delivery_fee || 0);
         var typeLabel = purchaseType === 'EXCHANGE'
             ? 'With Empty Tank / Exchange'
             : 'Without Empty Tank / Purchase';
@@ -144,7 +151,7 @@
                 ? Number(buyNowProduct && buyNowProduct.price_with_return || 0)
                 : Number(buyNowProduct && buyNowProduct.price_without_return || 0);
             var buyNowSubtotal = buyNowUnitPrice * Number(buyNowState.quantity || 0);
-            var buyNowDeliveryFee = 0;
+            var buyNowDeliveryFee = configuredDeliveryFee;
             var buyNowTotal = buyNowSubtotal + buyNowDeliveryFee;
 
             container.innerHTML =
@@ -193,7 +200,7 @@
         var total = paidItems.reduce(function (sum, item) {
             return sum + Number(item.subtotal || 0);
         }, 0);
-        var deliveryFee = 0;
+        var deliveryFee = configuredDeliveryFee;
         var grandTotal = total + deliveryFee;
 
         container.innerHTML =
@@ -463,6 +470,7 @@
             addresses: [],
             serviceAreas: [],
             cart: { items: [], total: 0 },
+            settings: { delivery_fee: 0 },
             buyNowProduct: null,
             rewardCatalog: { products: [], available_redemptions: 0 },
             redeemRewards: false,
@@ -663,7 +671,7 @@
         function renderCheckout() {
             resolveSelectedAddress();
             state.purchaseType = normalizePurchaseType(buyNowState.purchaseType || state.purchaseType);
-            renderSummary(summary, state.cart, state.selectedProductIds, buyNowState, state.buyNowProduct, state.rewardCatalog, state.redeemRewards, state.purchaseType);
+            renderSummary(summary, state.cart, state.selectedProductIds, buyNowState, state.buyNowProduct, state.rewardCatalog, state.redeemRewards, state.purchaseType, state.settings);
             renderRewardCatalog(rewardCatalogList, rewardCatalogSummary, state.rewardCatalog, state.redeemRewards);
             redeemRewardsToggle.checked = state.redeemRewards;
             submitBtn.disabled = state.completedOrderId !== null
@@ -742,6 +750,7 @@
                 var results = await Promise.all([
                     listAddresses(requestOptions()),
                     listServiceAreas(requestOptions()),
+                    getCustomerSettings(requestOptions()),
                     getRewardCatalog(requestOptions()),
                     buyNowState.productId > 0 && buyNowState.quantity > 0
                         ? listProducts(requestOptions())
@@ -757,13 +766,14 @@
 
                 state.addresses = results[0];
                 state.serviceAreas = results[1];
-                state.rewardCatalog = results[2];
-                state.buyNowProduct = Array.isArray(results[3])
-                    ? results[3].find(function (product) {
+                state.settings = results[2] || { delivery_fee: 0 };
+                state.rewardCatalog = results[3];
+                state.buyNowProduct = Array.isArray(results[4])
+                    ? results[4].find(function (product) {
                         return Number(product.id || 0) === Number(buyNowState.productId);
                     }) || null
                     : null;
-                state.cart = filterSelectedCartItems(results[4]);
+                state.cart = filterSelectedCartItems(results[5]);
                 renderServiceAreaOptions(editFields.area, state.serviceAreas);
                 syncCity(editFields.area, editFields.city);
                 renderCheckout();

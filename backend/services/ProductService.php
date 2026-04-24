@@ -20,27 +20,22 @@ class ProductService
 
     public function listAvailableProducts(?int $limit = null, int $offset = 0): array
     {
-        $products = $this->productModel->getAll();
-
-        return $this->sliceProducts(array_values(array_filter($products, static function (array $product): bool {
-            return (string) ($product['status'] ?? '') === 'available'
-                && !Product::isRewardRecord($product);
-        })), $limit, $offset);
+        return $this->productModel->getAvailableProducts($limit, $offset);
     }
 
     public function listRewardProducts(?int $limit = null, int $offset = 0): array
     {
-        $products = $this->productModel->getAll();
-
-        return $this->sliceProducts(array_values(array_filter($products, static function (array $product): bool {
-            return (string) ($product['status'] ?? '') === 'available'
-                && Product::isRewardRecord($product);
-        })), $limit, $offset);
+        return $this->productModel->getAvailableRewardProducts($limit, $offset);
     }
 
     public function listAllProducts(?int $limit = null, int $offset = 0): array
     {
         return $this->productModel->getAll($limit, $offset);
+    }
+
+    public function countAllProducts(): int
+    {
+        return $this->productModel->countAll();
     }
 
     public function getProductByName(string $name): ?array
@@ -113,8 +108,43 @@ class ProductService
     public function getAvailableProductById(int $productId): array
     {
         $product = $this->productModel->findById($productId);
-        if (!$product || (string) $product['status'] !== 'available' || Product::isRewardRecord($product)) {
+        if (
+            !$product ||
+            (string) $product['status'] !== 'available' ||
+            (int) ($product['stock_quantity'] ?? 0) <= 0 ||
+            Product::isRewardRecord($product)
+        ) {
             throw new RuntimeException('Product not found.');
+        }
+
+        return $product;
+    }
+
+    public function assertCartQuantityAvailable(int $productId, int $quantity): array
+    {
+        if ($productId <= 0 || $quantity <= 0) {
+            throw new RuntimeException('Invalid product or quantity.');
+        }
+
+        $product = $this->productModel->findById($productId);
+        if (!$product) {
+            throw new RuntimeException('Product does not exist.');
+        }
+
+        if (Product::isRewardRecord($product)) {
+            throw new RuntimeException('Reward items cannot be added to the paid cart.');
+        }
+
+        if ((string) ($product['status'] ?? '') !== 'available') {
+            throw new RuntimeException('Product is unavailable.');
+        }
+
+        if ((int) ($product['stock_quantity'] ?? 0) <= 0) {
+            throw new RuntimeException('Product is out of stock.');
+        }
+
+        if ((int) $product['stock_quantity'] < $quantity) {
+            throw new RuntimeException('Requested quantity exceeds current stock.');
         }
 
         return $product;
@@ -301,10 +331,6 @@ class ProductService
             throw new RuntimeException('Reward items cannot be purchased through cart or checkout.');
         }
 
-        if ((int) $product['stock_quantity'] < $quantity) {
-            throw new RuntimeException('Insufficient stock for product: ' . $productId);
-        }
-
         $unitPrice = $purchaseType === 'EXCHANGE' ? (float) $product['price_with_return'] : (float) $product['price_without_return'];
         $subtotal = $unitPrice * $quantity;
 
@@ -350,10 +376,6 @@ class ProductService
                 throw new RuntimeException('Reward items cannot be purchased through cart or checkout.');
             }
 
-            if ((int) $product['stock_quantity'] < $quantity) {
-                throw new RuntimeException('Insufficient stock for product: ' . $productId);
-            }
-
             $unitPrice = $purchaseType === 'EXCHANGE' ? (float) $product['price_with_return'] : (float) $product['price_without_return'];
             $preparedItems[] = [
                 'product_id' => $productId,
@@ -368,46 +390,12 @@ class ProductService
         return $preparedItems;
     }
 
-    public function reduceStock(int $productId, int $quantity): int
-    {
-        if ($productId <= 0 || $quantity <= 0) {
-            throw new RuntimeException('Invalid stock reduction payload.');
-        }
-
-        $product = $this->productModel->findById($productId);
-        if (!$product || $product['status'] !== 'available') {
-            throw new RuntimeException('Product is unavailable: ' . $productId);
-        }
-
-        $currentStock = (int) $product['stock_quantity'];
-        if ($currentStock < $quantity) {
-            throw new RuntimeException('Insufficient stock for product: ' . $productId);
-        }
-
-        $updated = $this->productModel->decrementStock($productId, $quantity);
-        if (!$updated) {
-            throw new RuntimeException('Unable to update stock for product: ' . $productId);
-        }
-
-        $refetched = $this->productModel->findById($productId);
-        if (!$refetched) {
-            throw new RuntimeException('Product not found after stock reduction: ' . $productId);
-        }
-
-        $newStock = (int) $refetched['stock_quantity'];
-        if ($newStock === 0) {
-            $this->productModel->updateStatus($productId, 'unavailable');
-        }
-
-        return $newStock;
-    }
-
-    public function reduceStockForItems(array $items): void
+    public function reserveStockForItems(array $items): void
     {
         $aggregated = [];
         foreach ($items as $item) {
-            $productId = (int) $item['product_id'];
-            $quantity = (int) $item['quantity'];
+            $productId = (int) ($item['product_id'] ?? 0);
+            $quantity = (int) ($item['quantity'] ?? 0);
             if ($productId <= 0 || $quantity <= 0) {
                 continue;
             }
@@ -415,8 +403,33 @@ class ProductService
             $aggregated[$productId] = ($aggregated[$productId] ?? 0) + $quantity;
         }
 
+        if ($aggregated === []) {
+            return;
+        }
+
+        $productIds = array_keys($aggregated);
+        sort($productIds, SORT_NUMERIC);
+        $productsById = [];
+        foreach ($this->productModel->getByIds($productIds, true) as $product) {
+            $productsById[(int) $product['id']] = $product;
+        }
+
         foreach ($aggregated as $productId => $quantity) {
-            $this->reduceStock((int) $productId, (int) $quantity);
+            $product = $productsById[(int) $productId] ?? null;
+            if (!$product || (string) ($product['status'] ?? '') !== 'available') {
+                throw new RuntimeException('One or more items are unavailable.');
+            }
+
+            if ((int) ($product['stock_quantity'] ?? 0) < (int) $quantity) {
+                throw new RuntimeException('One or more items are out of stock.');
+            }
+        }
+
+        foreach ($aggregated as $productId => $quantity) {
+            $updated = $this->productModel->decrementStock((int) $productId, (int) $quantity);
+            if (!$updated) {
+                throw new RuntimeException('One or more items are out of stock.');
+            }
         }
     }
 

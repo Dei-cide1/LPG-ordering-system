@@ -215,6 +215,15 @@ class AdminService
         ];
     }
 
+    public function getSettingsOverview(): array
+    {
+        return [
+            'customers_count' => $this->userModel->countByRole('customer'),
+            'riders_count' => $this->userModel->countByRole('staff'),
+            'products_count' => $this->productService->countAllProducts(),
+        ];
+    }
+
     public function listDeliveries(?int $limit = null, int $offset = 0): array
     {
         return $this->deliveryModel->getAll($limit, $offset);

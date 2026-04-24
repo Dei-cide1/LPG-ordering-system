@@ -7,7 +7,10 @@ require_once __DIR__ . '/../middleware/auth_jwt.php';
 require_once __DIR__ . '/../middleware/role_check.php';
 require_once __DIR__ . '/../middleware/validation.php';
 require_once __DIR__ . '/../services/AdminService.php';
+require_once __DIR__ . '/../services/DatabaseBackupService.php';
 require_once __DIR__ . '/../services/ReportService.php';
+require_once __DIR__ . '/../services/ServiceAreaService.php';
+require_once __DIR__ . '/../services/SettingsService.php';
 
 $action = $segments[1] ?? null;
 if ($action === null) {
@@ -53,6 +56,223 @@ switch ($action) {
             error_response($e->getMessage(), 422);
         } catch (Throwable $e) {
             error_response('Unable to retrieve dashboard snapshot at the moment.', 500);
+        }
+        break;
+
+    case 'settings':
+        $settingsService = new SettingsService();
+        $settingsSubAction = $segments[2] ?? null;
+
+        if ($settingsSubAction === 'overview') {
+            if ($method !== 'GET') {
+                header('Allow: GET');
+                error_response('Method not allowed.', 405);
+            }
+
+            try {
+                success_response(
+                    ['overview' => $adminService->getSettingsOverview()],
+                    'Settings overview retrieved successfully.'
+                );
+            } catch (RuntimeException $e) {
+                error_response($e->getMessage(), 422);
+            } catch (Throwable $e) {
+                error_response('Unable to retrieve settings overview at the moment.', 500);
+            }
+            break;
+        }
+
+        if ($settingsSubAction === 'backup') {
+            if ($method !== 'GET') {
+                header('Allow: GET');
+                error_response('Method not allowed.', 405);
+            }
+
+            try {
+                enforce_roles((string) $authUser['role'], ['admin']);
+                if (function_exists('set_time_limit')) {
+                    set_time_limit(0);
+                }
+                $format = isset($_GET['format']) ? sanitize_string($_GET['format']) : 'sql';
+                $backupService = new DatabaseBackupService();
+                $metadata = $backupService->getBackupMetadata($format);
+                header('Content-Type: ' . $metadata['content_type']);
+                header('Content-Disposition: attachment; filename="' . addslashes($metadata['filename']) . '"');
+                header('Cache-Control: no-store, no-cache, must-revalidate');
+                $output = fopen('php://output', 'wb');
+                if ($output === false) {
+                    throw new RuntimeException('Unable to open backup output stream.');
+                }
+                $backupService->streamBackup($format, static function (string $chunk) use ($output): void {
+                    fwrite($output, $chunk);
+                });
+                fclose($output);
+                exit;
+            } catch (InvalidArgumentException|RuntimeException $e) {
+                error_response($e->getMessage(), 422);
+            } catch (Throwable $e) {
+                error_response('Unable to generate database backup at the moment.', 500);
+            }
+        }
+
+        if ($settingsSubAction !== null) {
+            error_response('Invalid admin settings route.', 404);
+        }
+
+        switch ($method) {
+            case 'GET':
+                try {
+                    success_response(
+                        ['settings' => $settingsService->getAll()],
+                        'Settings retrieved successfully.'
+                    );
+                } catch (RuntimeException $e) {
+                    error_response($e->getMessage(), 422);
+                } catch (Throwable $e) {
+                    error_response('Unable to retrieve settings at the moment.', 500);
+                }
+                break;
+
+            case 'PUT':
+                $payload = get_json_input();
+                $requiredKeys = [
+                    'delivery_fee',
+                    'opening_time',
+                    'closing_time',
+                    'contact_email',
+                    'contact_phone',
+                    'session_timeout_seconds',
+                ];
+                $unexpectedKeys = array_diff(array_keys($payload), $requiredKeys);
+                if ($unexpectedKeys !== []) {
+                    error_response('Unsupported settings keys: ' . implode(', ', $unexpectedKeys) . '.', 422);
+                }
+                validate_required_fields($payload, $requiredKeys);
+
+                try {
+                    $settings = $settingsService->setMany([
+                        'delivery_fee' => $payload['delivery_fee'],
+                        'opening_time' => $payload['opening_time'],
+                        'closing_time' => $payload['closing_time'],
+                        'contact_email' => $payload['contact_email'],
+                        'contact_phone' => $payload['contact_phone'],
+                        'session_timeout_seconds' => $payload['session_timeout_seconds'],
+                    ]);
+                    success_response(['settings' => $settings], 'Settings updated successfully.');
+                } catch (InvalidArgumentException|RuntimeException $e) {
+                    error_response($e->getMessage(), 422);
+                } catch (Throwable $e) {
+                    error_response('Unable to update settings at the moment.', 500);
+                }
+                break;
+
+            default:
+                header('Allow: GET, PUT');
+                error_response('Method not allowed.', 405);
+        }
+        break;
+
+    case 'service-areas':
+        $serviceAreaService = new ServiceAreaService();
+        $areaIdSegment = $segments[2] ?? null;
+
+        switch ($method) {
+            case 'GET':
+                if ($areaIdSegment !== null) {
+                    error_response('Invalid admin service areas route.', 404);
+                }
+
+                try {
+                    success_response(
+                        ['service_areas' => $serviceAreaService->listAreas()],
+                        'Service areas retrieved successfully.'
+                    );
+                } catch (RuntimeException $e) {
+                    error_response($e->getMessage(), 422);
+                } catch (Throwable $e) {
+                    error_response('Unable to retrieve service areas at the moment.', 500);
+                }
+                break;
+
+            case 'POST':
+                if ($areaIdSegment !== null) {
+                    error_response('Invalid admin service areas route.', 404);
+                }
+
+                $payload = get_json_input();
+                validate_required_fields($payload, ['barangay_name', 'city', 'status']);
+
+                try {
+                    $area = $serviceAreaService->createArea($adminId, [
+                        'barangay_name' => sanitize_string($payload['barangay_name']),
+                        'city' => sanitize_string($payload['city']),
+                        'status' => sanitize_string($payload['status']),
+                    ]);
+                    success_response(['service_area' => $area], 'Service area created successfully.', 201);
+                } catch (RuntimeException $e) {
+                    error_response($e->getMessage(), 422);
+                } catch (Throwable $e) {
+                    error_response('Unable to create service area at the moment.', 500);
+                }
+                break;
+
+            case 'PUT':
+                if ($areaIdSegment === null) {
+                    error_response('Invalid admin service areas route.', 404);
+                }
+
+                $areaId = sanitize_int_input($areaIdSegment);
+                if ($areaId <= 0) {
+                    error_response('Invalid service area id.', 422);
+                }
+
+                $payload = get_json_input();
+                validate_required_fields($payload, ['barangay_name', 'city', 'status']);
+
+                try {
+                    $area = $serviceAreaService->updateArea($adminId, $areaId, [
+                        'barangay_name' => sanitize_string($payload['barangay_name']),
+                        'city' => sanitize_string($payload['city']),
+                        'status' => sanitize_string($payload['status']),
+                    ]);
+                    success_response(['service_area' => $area], 'Service area updated successfully.');
+                } catch (RuntimeException $e) {
+                    error_response($e->getMessage(), 422);
+                } catch (Throwable $e) {
+                    error_response('Unable to update service area at the moment.', 500);
+                }
+                break;
+
+            case 'PATCH':
+                if ($areaIdSegment === null) {
+                    error_response('Invalid admin service areas route.', 404);
+                }
+
+                $areaId = sanitize_int_input($areaIdSegment);
+                if ($areaId <= 0) {
+                    error_response('Invalid service area id.', 422);
+                }
+
+                $payload = get_json_input();
+                validate_required_fields($payload, ['status']);
+
+                try {
+                    $area = $serviceAreaService->updateAreaStatus(
+                        $adminId,
+                        $areaId,
+                        sanitize_string($payload['status'])
+                    );
+                    success_response(['service_area' => $area], 'Service area status updated successfully.');
+                } catch (RuntimeException $e) {
+                    error_response($e->getMessage(), 422);
+                } catch (Throwable $e) {
+                    error_response('Unable to update service area status at the moment.', 500);
+                }
+                break;
+
+            default:
+                header('Allow: GET, POST, PUT, PATCH');
+                error_response('Method not allowed.', 405);
         }
         break;
 

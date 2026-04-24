@@ -6,6 +6,8 @@
             { key: 'dashboard', href: '/frontend/pages/admin/dashboard.html', primary: 'Dashboard', secondary: 'Snapshot' },
             { key: 'orders', href: '/frontend/pages/admin/orders.html', primary: 'Orders', secondary: 'Assign' },
             { key: 'products', href: '/frontend/pages/admin/products.html', primary: 'Products', secondary: 'Inventory' },
+            { key: 'service-areas', href: '/frontend/pages/admin/service-areas.html', primary: 'Service Areas', secondary: 'Coverage' },
+            { key: 'settings', href: '/frontend/pages/admin/settings.html', primary: 'Settings', secondary: 'Control' },
             { key: 'users', href: '/frontend/pages/admin/users.html', primary: 'Riders', secondary: 'Operations' },
             { key: 'customers', href: '/frontend/pages/admin/customer-accounts.html', primary: 'Customers', secondary: 'Accounts' },
             { key: 'logs', href: '/frontend/pages/admin/logs.html', primary: 'Logs', secondary: 'Audit' }

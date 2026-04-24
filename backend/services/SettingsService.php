@@ -1,0 +1,301 @@
+<?php
+
+declare(strict_types=1);
+
+require_once __DIR__ . '/../models/Setting.php';
+
+class SettingsService
+{
+    private const DEFINITIONS = [
+        'delivery_fee' => [
+            'public' => true,
+        ],
+        'opening_time' => [
+            'public' => true,
+        ],
+        'closing_time' => [
+            'public' => true,
+        ],
+        'contact_email' => [
+            'public' => true,
+        ],
+        'contact_phone' => [
+            'public' => true,
+        ],
+        'session_timeout_seconds' => [
+            'public' => false,
+        ],
+    ];
+
+    private static ?array $cache = null;
+
+    private Setting $settingModel;
+
+    public function __construct(?Setting $settingModel = null)
+    {
+        $this->settingModel = $settingModel ?? new Setting();
+    }
+
+    public static function clearRuntimeCache(): void
+    {
+        self::$cache = null;
+    }
+
+    public function get(string $key): mixed
+    {
+        $normalizedKey = trim($key);
+        $this->assertSupportedKey($normalizedKey);
+
+        $values = $this->loadAll();
+
+        return $values[$normalizedKey];
+    }
+
+    public function getAll(): array
+    {
+        return $this->loadAll();
+    }
+
+    public function getPublicSettings(): array
+    {
+        $values = $this->loadAll();
+        $public = [];
+
+        foreach (self::DEFINITIONS as $key => $definition) {
+            if (!empty($definition['public'])) {
+                $public[$key] = $values[$key];
+            }
+        }
+
+        return $public;
+    }
+
+    public function getDeliveryFee(): float
+    {
+        return (float) $this->get('delivery_fee');
+    }
+
+    public function getSessionTimeoutSeconds(): int
+    {
+        return (int) $this->get('session_timeout_seconds');
+    }
+
+    public function getOperatingHours(): array
+    {
+        return [
+            'opening_time' => (string) $this->get('opening_time'),
+            'closing_time' => (string) $this->get('closing_time'),
+        ];
+    }
+
+    public function assertCheckoutAllowedForSchedule(string $deliveryDate, ?DateTimeImmutable $now = null): void
+    {
+        $current = $now ?? new DateTimeImmutable('now');
+        $requestedDate = DateTimeImmutable::createFromFormat('!Y-m-d', trim($deliveryDate));
+        if (!$requestedDate) {
+            throw new RuntimeException('Invalid delivery date for checkout.');
+        }
+
+        $today = $current->setTime(0, 0, 0);
+        if ($requestedDate > $today) {
+            return;
+        }
+
+        $hours = $this->getOperatingHours();
+        $opening = $this->buildTodayTime($current, $hours['opening_time']);
+        $closing = $this->buildTodayTime($current, $hours['closing_time']);
+
+        if ($current < $opening || $current > $closing) {
+            throw new RuntimeException('Checkout is only allowed during operating hours.');
+        }
+    }
+
+    public function set(string $key, mixed $value): mixed
+    {
+        $updated = $this->setMany([$key => $value]);
+        return $updated[$key];
+    }
+
+    public function setMany(array $valuesByKey): array
+    {
+        if ($valuesByKey === []) {
+            throw new InvalidArgumentException('Settings payload cannot be empty.');
+        }
+
+        $normalized = [];
+        $storage = [];
+
+        foreach ($valuesByKey as $key => $value) {
+            $normalizedKey = trim((string) $key);
+            $this->assertSupportedKey($normalizedKey);
+
+            $normalizedValue = $this->normalizeValue($normalizedKey, $value);
+            $normalized[$normalizedKey] = $normalizedValue;
+            $storage[$normalizedKey] = $this->serializeValue($normalizedKey, $normalizedValue);
+        }
+
+        $this->assertTimeWindowOrder($normalized + $this->loadAll());
+        $this->settingModel->upsertMany($storage);
+        self::clearRuntimeCache();
+
+        return $this->getAll();
+    }
+
+    private function loadAll(): array
+    {
+        if (self::$cache !== null) {
+            return self::$cache;
+        }
+
+        $rows = $this->settingModel->getAll();
+        $raw = [];
+        foreach ($rows as $row) {
+            $key = (string) ($row['key'] ?? '');
+            if ($key === '' || !array_key_exists($key, self::DEFINITIONS)) {
+                continue;
+            }
+
+            $raw[$key] = $row['value'] ?? null;
+        }
+
+        $normalized = [];
+        $missingKeys = [];
+
+        foreach (array_keys(self::DEFINITIONS) as $key) {
+            if (!array_key_exists($key, $raw)) {
+                $missingKeys[] = $key;
+                continue;
+            }
+
+            $normalized[$key] = $this->normalizeValue($key, $raw[$key]);
+        }
+
+        if ($missingKeys !== []) {
+            throw new RuntimeException('Missing required settings: ' . implode(', ', $missingKeys) . '.');
+        }
+
+        $this->assertTimeWindowOrder($normalized);
+        self::$cache = $normalized;
+
+        return self::$cache;
+    }
+
+    private function assertSupportedKey(string $key): void
+    {
+        if (!array_key_exists($key, self::DEFINITIONS)) {
+            throw new InvalidArgumentException('Unsupported setting key: ' . $key . '.');
+        }
+    }
+
+    private function normalizeValue(string $key, mixed $value): mixed
+    {
+        return match ($key) {
+            'delivery_fee' => $this->normalizeDeliveryFee($value),
+            'opening_time', 'closing_time' => $this->normalizeTime($key, $value),
+            'contact_email' => $this->normalizeContactEmail($value),
+            'contact_phone' => $this->normalizeContactPhone($value),
+            'session_timeout_seconds' => $this->normalizeSessionTimeout($value),
+            default => throw new InvalidArgumentException('Unsupported setting key: ' . $key . '.'),
+        };
+    }
+
+    private function serializeValue(string $key, mixed $value): string
+    {
+        return match ($key) {
+            'delivery_fee' => number_format((float) $value, 2, '.', ''),
+            'session_timeout_seconds' => (string) ((int) $value),
+            default => (string) $value,
+        };
+    }
+
+    private function normalizeDeliveryFee(mixed $value): float
+    {
+        if (!is_numeric($value)) {
+            throw new InvalidArgumentException('Delivery fee must be numeric.');
+        }
+
+        $fee = round((float) $value, 2);
+        if ($fee < 0) {
+            throw new InvalidArgumentException('Delivery fee cannot be negative.');
+        }
+
+        return $fee;
+    }
+
+    private function normalizeTime(string $key, mixed $value): string
+    {
+        $time = trim((string) $value);
+        if (preg_match('/^(?:[01]\d|2[0-3]):[0-5]\d$/', $time) !== 1) {
+            throw new InvalidArgumentException($this->labelForKey($key) . ' must use HH:MM (24-hour format).');
+        }
+
+        return $time;
+    }
+
+    private function normalizeContactEmail(mixed $value): string
+    {
+        $email = trim((string) $value);
+        if ($email === '' || filter_var($email, FILTER_VALIDATE_EMAIL) === false) {
+            throw new InvalidArgumentException('Contact email must be a valid email address.');
+        }
+
+        return $email;
+    }
+
+    private function normalizeContactPhone(mixed $value): string
+    {
+        $phone = trim((string) $value);
+        if ($phone === '') {
+            throw new InvalidArgumentException('Contact phone is required.');
+        }
+
+        if (preg_match('/^[0-9+\-\s()]{7,25}$/', $phone) !== 1) {
+            throw new InvalidArgumentException('Contact phone format is invalid.');
+        }
+
+        return $phone;
+    }
+
+    private function normalizeSessionTimeout(mixed $value): int
+    {
+        if (filter_var($value, FILTER_VALIDATE_INT) === false) {
+            throw new InvalidArgumentException('Session timeout must be an integer number of seconds.');
+        }
+
+        $timeout = (int) $value;
+        if ($timeout < 300) {
+            throw new InvalidArgumentException('Session timeout must be at least 300 seconds.');
+        }
+
+        return $timeout;
+    }
+
+    private function assertTimeWindowOrder(array $values): void
+    {
+        $opening = $values['opening_time'] ?? null;
+        $closing = $values['closing_time'] ?? null;
+
+        if (!is_string($opening) || !is_string($closing)) {
+            return;
+        }
+
+        if ($opening >= $closing) {
+            throw new InvalidArgumentException('Closing time must be later than opening time.');
+        }
+    }
+
+    private function buildTodayTime(DateTimeImmutable $current, string $time): DateTimeImmutable
+    {
+        [$hours, $minutes] = array_map('intval', explode(':', $time));
+        return $current->setTime($hours, $minutes, 0);
+    }
+
+    private function labelForKey(string $key): string
+    {
+        return match ($key) {
+            'opening_time' => 'Opening time',
+            'closing_time' => 'Closing time',
+            default => ucfirst(str_replace('_', ' ', $key)),
+        };
+    }
+}

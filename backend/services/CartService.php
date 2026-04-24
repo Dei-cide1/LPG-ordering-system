@@ -4,29 +4,33 @@ declare(strict_types=1);
 
 require_once __DIR__ . '/../models/CartItem.php';
 require_once __DIR__ . '/../models/Product.php';
+require_once __DIR__ . '/ProductService.php';
 
 class CartService
 {
     private CartItem $cartItemModel;
     private Product $productModel;
+    private ProductService $productService;
 
     public function __construct()
     {
         $this->cartItemModel = new CartItem();
         $this->productModel = new Product();
+        $this->productService = new ProductService();
     }
 
     public function addItem(int $customerId, int $productId, int $quantity, string $purchaseType): array
     {
         $this->validateCartPayload($customerId, $productId, $quantity);
         $purchaseType = $this->normalizePurchaseType($purchaseType);
-        $this->validateProductExists($productId);
 
         $existingItem = $this->cartItemModel->findByCustomerAndProduct($customerId, $productId);
         if ($existingItem) {
             $newQuantity = (int) $existingItem['quantity'] + $quantity;
+            $this->validateProductStock($productId, $newQuantity);
             $this->cartItemModel->updateItem((int) $existingItem['id'], $newQuantity, $purchaseType);
         } else {
+            $this->validateProductStock($productId, $quantity);
             $this->cartItemModel->createItem($customerId, $productId, $quantity, $purchaseType);
         }
 
@@ -51,7 +55,7 @@ class CartService
     {
         $this->validateCartPayload($customerId, $productId, $quantity);
         $purchaseType = $this->normalizePurchaseType($purchaseType);
-        $this->validateProductExists($productId);
+        $this->validateProductStock($productId, $quantity);
 
         $existingItem = $this->cartItemModel->findByCustomerAndProduct($customerId, $productId);
         if (!$existingItem) {
@@ -73,25 +77,7 @@ class CartService
         }
 
         $items = $this->cartItemModel->getDetailedByCustomerId($customerId);
-        $rewardProductIds = [];
-        foreach ($items as $item) {
-            if (Product::isRewardRecord([
-                'is_reward' => $item['is_reward'] ?? 0,
-                'name' => $item['product_name'] ?? '',
-            ])) {
-                $rewardProductIds[] = (int) $item['product_id'];
-            }
-        }
-
-        if ($rewardProductIds !== []) {
-            $this->cartItemModel->clearByCustomerIdAndProductIds($customerId, $rewardProductIds);
-            $items = array_values(array_filter($items, static function (array $item): bool {
-                return !Product::isRewardRecord([
-                    'is_reward' => $item['is_reward'] ?? 0,
-                    'name' => $item['product_name'] ?? '',
-                ]);
-            }));
-        }
+        $items = $this->sanitizeCartItemsForStock($customerId, $items);
 
         $total = 0.0;
 
@@ -116,22 +102,9 @@ class CartService
         ];
     }
 
-    private function validateProductExists(int $productId): array
+    private function validateProductStock(int $productId, int $quantity): array
     {
-        $product = $this->productModel->findById($productId);
-        if (!$product) {
-            throw new RuntimeException('Product does not exist.');
-        }
-
-        if (Product::isRewardRecord($product)) {
-            throw new RuntimeException('Reward items cannot be added to the paid cart.');
-        }
-
-        if ((string) ($product['status'] ?? '') !== 'available') {
-            throw new RuntimeException('Product is unavailable.');
-        }
-
-        return $product;
+        return $this->productService->assertCartQuantityAvailable($productId, $quantity);
     }
 
     private function validateCartPayload(int $customerId, int $productId, int $quantity): void
@@ -154,6 +127,45 @@ class CartService
         }
 
         return $normalized;
+    }
+
+    private function sanitizeCartItemsForStock(int $customerId, array $items): array
+    {
+        $productIdsToRemove = [];
+        $sanitizedItems = [];
+
+        foreach ($items as $item) {
+            $productId = (int) ($item['product_id'] ?? 0);
+            $quantity = (int) ($item['quantity'] ?? 0);
+            $purchaseType = $this->normalizePurchaseType((string) ($item['purchase_type'] ?? 'PURCHASE'));
+            $isReward = Product::isRewardRecord([
+                'is_reward' => $item['is_reward'] ?? 0,
+                'name' => $item['product_name'] ?? '',
+            ]);
+            $isAvailable = (string) ($item['product_status'] ?? '') === 'available';
+            $currentStock = (int) ($item['stock_quantity'] ?? 0);
+
+            if ($productId <= 0 || $quantity <= 0 || $isReward || !$isAvailable || $currentStock <= 0) {
+                if ($productId > 0) {
+                    $productIdsToRemove[] = $productId;
+                }
+                continue;
+            }
+
+            if ($quantity > $currentStock) {
+                $this->cartItemModel->updateItem((int) $item['id'], $currentStock, $purchaseType);
+                $item['quantity'] = $currentStock;
+            }
+
+            $item['purchase_type'] = $purchaseType;
+            $sanitizedItems[] = $item;
+        }
+
+        if ($productIdsToRemove !== []) {
+            $this->cartItemModel->clearByCustomerIdAndProductIds($customerId, $productIdsToRemove);
+        }
+
+        return $sanitizedItems;
     }
 
 }

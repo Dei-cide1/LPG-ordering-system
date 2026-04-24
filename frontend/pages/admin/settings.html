@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Admin Settings | AJ Trading LPG</title>
+    <link href="/frontend/assets/vendor/bootstrap/bootstrap.min.css" rel="stylesheet" />
+    <link href="/frontend/assets/css/customer-shell.css" rel="stylesheet" />
+    <link href="/frontend/assets/css/admin-shell.css" rel="stylesheet" />
+</head>
+<body data-page="admin-settings" data-admin-active="settings" data-admin-title="Settings" data-admin-subtitle="Control checkout behavior, session timeout, and public contact details." class="customer-shell-page admin-shell-page">
+    <main id="adminLayoutRoot" class="container py-4 py-lg-5 customer-shell"></main>
+
+    <template id="adminPageContentTemplate">
+        <div id="pageMessage" class="alert d-none" role="alert"></div>
+
+        <section class="card border-0 shadow-sm mb-4">
+            <div class="card-body d-flex flex-column flex-lg-row justify-content-between align-items-lg-center gap-3">
+                <div>
+                    <div class="customer-page-kicker mb-2">Configuration Boundary</div>
+                    <h2 class="h4 mb-2">System Configuration</h2>
+                    <p class="text-secondary mb-0">These values drive checkout totals, operating hours, contact display, and session expiry.</p>
+                </div>
+                <div class="d-flex gap-2">
+                    <button id="refreshSettingsBtn" type="button" class="btn btn-outline-primary">Refresh</button>
+                    <button id="saveSettingsBtnTop" type="button" class="btn btn-primary">Save Changes</button>
+                </div>
+            </div>
+        </section>
+
+        <section class="row g-3 mb-4">
+            <div class="col-12 col-md-4">
+                <article class="card border-0 shadow-sm h-100">
+                    <div class="card-body">
+                        <div class="small text-secondary mb-1">Customers</div>
+                        <div id="customersCountValue" class="display-6 fw-semibold mb-0">-</div>
+                        <div class="small text-secondary mt-2">Registered customer accounts</div>
+                    </div>
+                </article>
+            </div>
+            <div class="col-12 col-md-4">
+                <article class="card border-0 shadow-sm h-100">
+                    <div class="card-body">
+                        <div class="small text-secondary mb-1">Riders</div>
+                        <div id="ridersCountValue" class="display-6 fw-semibold mb-0">-</div>
+                        <div class="small text-secondary mt-2">Operational rider accounts</div>
+                    </div>
+                </article>
+            </div>
+            <div class="col-12 col-md-4">
+                <article class="card border-0 shadow-sm h-100">
+                    <div class="card-body">
+                        <div class="small text-secondary mb-1">Products</div>
+                        <div id="productsCountValue" class="display-6 fw-semibold mb-0">-</div>
+                        <div class="small text-secondary mt-2">Configured LPG and reward products</div>
+                    </div>
+                </article>
+            </div>
+        </section>
+
+        <div class="row g-4">
+            <div class="col-12 col-xl-8">
+                <section class="card border-0 shadow-sm h-100">
+                    <div class="card-body">
+                        <form id="settingsForm" class="row g-4">
+                            <div class="col-12">
+                                <h3 class="h5 mb-3">Checkout and Operations</h3>
+                                <div class="row g-3">
+                                    <div class="col-12 col-md-4">
+                                        <label for="deliveryFeeInput" class="form-label fw-semibold">Delivery Fee</label>
+                                        <div class="input-group">
+                                            <span class="input-group-text">PHP</span>
+                                            <input id="deliveryFeeInput" name="delivery_fee" type="number" min="0" step="0.01" class="form-control" required />
+                                        </div>
+                                    </div>
+                                    <div class="col-12 col-md-4">
+                                        <label for="openingTimeInput" class="form-label fw-semibold">Opening Time</label>
+                                        <input id="openingTimeInput" name="opening_time" type="time" class="form-control" required />
+                                    </div>
+                                    <div class="col-12 col-md-4">
+                                        <label for="closingTimeInput" class="form-label fw-semibold">Closing Time</label>
+                                        <input id="closingTimeInput" name="closing_time" type="time" class="form-control" required />
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="col-12">
+                                <h3 class="h5 mb-3">Contact Information</h3>
+                                <div class="row g-3">
+                                    <div class="col-12 col-md-6">
+                                        <label for="contactEmailInput" class="form-label fw-semibold">Contact Email</label>
+                                        <input id="contactEmailInput" name="contact_email" type="email" class="form-control" required />
+                                    </div>
+                                    <div class="col-12 col-md-6">
+                                        <label for="contactPhoneInput" class="form-label fw-semibold">Contact Phone</label>
+                                        <input id="contactPhoneInput" name="contact_phone" type="text" class="form-control" required />
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="col-12">
+                                <h3 class="h5 mb-3">Authentication</h3>
+                                <div class="row g-3 align-items-end">
+                                    <div class="col-12 col-md-6">
+                                        <label for="sessionTimeoutInput" class="form-label fw-semibold">Session Timeout</label>
+                                        <div class="input-group">
+                                            <input id="sessionTimeoutInput" name="session_timeout_seconds" type="number" min="300" step="1" class="form-control" required />
+                                            <span class="input-group-text">seconds</span>
+                                        </div>
+                                    </div>
+                                    <div class="col-12 col-md-6">
+                                        <div class="border rounded-4 bg-light p-3 h-100">
+                                            <div class="small text-secondary">Applied To</div>
+                                            <div class="fw-semibold">JWT expiry for future sessions</div>
+                                            <div class="small text-secondary mt-2">This does not retroactively rewrite already issued tokens.</div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="col-12 d-flex gap-2 justify-content-end">
+                                <button id="saveSettingsBtn" type="submit" class="btn btn-primary">Save Settings</button>
+                            </div>
+                        </form>
+                    </div>
+                </section>
+            </div>
+
+            <div class="col-12 col-xl-4">
+                <section class="card border-0 shadow-sm mb-4">
+                    <div class="card-body">
+                        <div class="customer-page-kicker mb-2">Public Contact Preview</div>
+                        <h3 class="h5 mb-3">Customer Help Card</h3>
+                        <div id="contactPreviewCard" class="border rounded-4 p-3 bg-light">
+                            <div class="small text-secondary mb-1">Email</div>
+                            <div id="contactPreviewEmail" class="fw-semibold mb-3">-</div>
+                            <div class="small text-secondary mb-1">Phone</div>
+                            <div id="contactPreviewPhone" class="fw-semibold mb-3">-</div>
+                            <div class="small text-secondary mb-1">Operating Hours</div>
+                            <div id="contactPreviewHours" class="fw-semibold">-</div>
+                        </div>
+                    </div>
+                </section>
+
+                <section class="card border-0 shadow-sm">
+                    <div class="card-body">
+                        <div class="customer-page-kicker mb-2">Database Management</div>
+                        <h3 class="h5 mb-3">Download Backup</h3>
+                        <p class="text-secondary small mb-3">Download the current database snapshot as SQL, JSON, or CSV for admin-controlled safekeeping. CSV is a structured multi-table export, not a flat spreadsheet dataset.</p>
+                        <button id="openBackupModalBtn" type="button" class="btn btn-outline-dark w-100">Download Backup</button>
+                    </div>
+                </section>
+            </div>
+        </div>
+
+        <div class="modal fade" id="backupFormatModal" tabindex="-1" aria-labelledby="backupFormatModalLabel" aria-hidden="true">
+            <div class="modal-dialog modal-dialog-centered">
+                <div class="modal-content border-0 shadow">
+                    <div class="modal-header">
+                        <div>
+                            <div class="customer-page-kicker mb-1">Database Management</div>
+                            <h3 id="backupFormatModalLabel" class="modal-title h5 mb-0">Download Backup</h3>
+                        </div>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                    </div>
+                    <div class="modal-body">
+                        <p class="text-secondary small mb-3">Choose the export format for the current database snapshot.</p>
+                        <div class="d-grid gap-2">
+                            <button id="downloadSqlBackupBtn" type="button" class="btn btn-outline-dark">Download SQL</button>
+                            <button id="downloadJsonBackupBtn" type="button" class="btn btn-outline-dark">Download JSON</button>
+                            <button id="downloadCsvBackupBtn" type="button" class="btn btn-outline-dark">Download CSV</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </template>
+
+    <script src="/frontend/assets/js/core/config/config.js"></script>
+    <script src="/frontend/assets/js/core/api/client.js"></script>
+    <script src="/frontend/assets/js/core/auth/auth.service.js"></script>
+    <script src="/frontend/assets/js/core/ui/modal.js"></script>
+    <script src="/frontend/assets/js/core/ui/toast.js"></script>
+    <script src="/frontend/assets/js/core/ui/helpers.js"></script>
+    <script src="/frontend/assets/js/core/ui/auth-modal.js"></script>
+    <script src="/frontend/assets/js/features/shared/app/app.presentation.js"></script>
+    <script src="/frontend/assets/js/features/admin/shared/admin-layout.js"></script>
+    <script src="/frontend/assets/js/main.js"></script>
+    <script src="/frontend/assets/vendor/bootstrap/bootstrap.bundle.min.js"></script>
+    <script src="/frontend/assets/js/features/admin/settings/settings.feature.js"></script>
+</body>
+</html>

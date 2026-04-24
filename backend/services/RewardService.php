@@ -131,10 +131,6 @@ class RewardService
                 throw new RuntimeException('Reward ledger contains an invalid reward product.');
             }
 
-            if ((int) ($product['stock_quantity'] ?? 0) < $quantity) {
-                throw new RuntimeException('Reward item is out of stock.');
-            }
-
             $preparedItems[] = [
                 'product_id' => $productId,
                 'quantity' => $quantity,

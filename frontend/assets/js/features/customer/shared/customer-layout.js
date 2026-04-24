@@ -85,6 +85,23 @@
                             '<div class="customer-nav-kicker mb-3">Customer Nav</div>' +
                             '<div class="d-grid gap-2">' + buildNav(activeKey) + '</div>' +
                         '</nav>' +
+                        '<section class="customer-sidebar-card">' +
+                            '<div class="customer-nav-kicker mb-3">Need Help?</div>' +
+                            '<div class="d-grid gap-3">' +
+                                '<div>' +
+                                    '<div class="small text-secondary">Email</div>' +
+                                    '<div id="customerSupportEmail" class="fw-semibold">Loading...</div>' +
+                                '</div>' +
+                                '<div>' +
+                                    '<div class="small text-secondary">Phone</div>' +
+                                    '<div id="customerSupportPhone" class="fw-semibold">Loading...</div>' +
+                                '</div>' +
+                                '<div>' +
+                                    '<div class="small text-secondary">Operating Hours</div>' +
+                                    '<div id="customerSupportHours" class="fw-semibold">Loading...</div>' +
+                                '</div>' +
+                            '</div>' +
+                        '</section>' +
                         sidebarExtra +
                     '</div>' +
                 '</aside>' +

@@ -17,8 +17,7 @@
     function assignOrder(payload, options) {
         return global.API.post('admin/assign-order', {
             order_id: Number(payload.order_id),
-            staff_id: Number(payload.staff_id),
-            notes: payload.notes || ''
+            staff_id: Number(payload.staff_id)
         }, options).then(function (response) {
             return global.UI.payloadOf(response);
         });
@@ -102,7 +101,6 @@
                     '</div>' +
                     '<div class="row g-2 align-items-end" style="min-width:320px">' +
                         '<div class="col-12"><label class="form-label small">Assign rider</label><select data-role="staff" class="form-select form-select-sm">' + options + '</select></div>' +
-                        '<div class="col-12"><input data-role="notes" type="text" class="form-control form-control-sm" placeholder="Assignment notes"></div>' +
                         '<div class="col-12 d-grid"><button type="button" class="btn btn-primary btn-sm" data-action="assign" ' + (order.status === 'Pending' ? '' : 'disabled') + '>Assign Order</button></div>' +
                     '</div>' +
                 '</div>';
@@ -362,7 +360,6 @@
         var card = button.closest('[data-order-id]');
         var orderId = Number(card.getAttribute('data-order-id'));
         var staffId = Number(card.querySelector('[data-role="staff"]').value || 0);
-        var notes = card.querySelector('[data-role="notes"]').value;
 
         setMessage('', '');
         UI.setButtonLoading(button, true, 'Assigning...');
@@ -374,8 +371,7 @@
 
             await AdminOrdersApi.assignOrder({
                 order_id: orderId,
-                staff_id: staffId,
-                notes: notes
+                staff_id: staffId
             }, requestOptions());
 
             setMessage('success', 'Order assigned successfully.');

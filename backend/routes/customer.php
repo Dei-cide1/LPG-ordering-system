@@ -7,6 +7,7 @@ require_once __DIR__ . '/../middleware/auth_jwt.php';
 require_once __DIR__ . '/../middleware/role_check.php';
 require_once __DIR__ . '/../middleware/validation.php';
 require_once __DIR__ . '/../services/RewardService.php';
+require_once __DIR__ . '/../services/SettingsService.php';
 
 $action = $segments[1] ?? null;
 if ($action === null) {
@@ -19,6 +20,25 @@ $customerId = (int) $authUser['id'];
 $method = strtoupper($_SERVER['REQUEST_METHOD'] ?? '');
 
 switch ($action) {
+    case 'settings':
+        if ($method !== 'GET') {
+            header('Allow: GET');
+            error_response('Method not allowed.', 405);
+        }
+
+        try {
+            $settingsService = new SettingsService();
+            success_response(
+                ['settings' => $settingsService->getPublicSettings()],
+                'Customer settings retrieved successfully.'
+            );
+        } catch (RuntimeException $e) {
+            error_response($e->getMessage(), 422);
+        } catch (Throwable $e) {
+            error_response('Unable to retrieve customer settings at the moment.', 500);
+        }
+        break;
+
     case 'rewards':
         $rewardService = new RewardService();
         $subAction = $segments[2] ?? null;

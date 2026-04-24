@@ -32,6 +32,21 @@ class Product
         return $product ?: null;
     }
 
+    public function findByIdForUpdate(int $id): ?array
+    {
+        $stmt = $this->db->prepare(
+            'SELECT id, name, description, size, price_with_return, price_without_return, stock_quantity, image, is_reward, status, created_at
+             FROM products
+             WHERE id = :id
+             LIMIT 1
+             FOR UPDATE'
+        );
+        $stmt->execute(['id' => $id]);
+        $product = $stmt->fetch();
+
+        return $product ?: null;
+    }
+
     public function findByName(string $name): ?array
     {
         $stmt = $this->db->prepare(
@@ -46,7 +61,7 @@ class Product
         return $product ?: null;
     }
 
-    public function getByIds(array $ids): array
+    public function getByIds(array $ids, bool $forUpdate = false): array
     {
         $normalized = array_values(array_unique(array_map('intval', $ids)));
         $normalized = array_values(array_filter($normalized, static fn(int $id): bool => $id > 0));
@@ -56,11 +71,17 @@ class Product
         }
 
         $placeholders = implode(', ', array_fill(0, count($normalized), '?'));
-        $stmt = $this->db->prepare(
+        $sql =
             "SELECT id, name, description, size, price_with_return, price_without_return, stock_quantity, image, is_reward, status, created_at
              FROM products
-             WHERE id IN ($placeholders)"
-        );
+             WHERE id IN ($placeholders)
+             ORDER BY id ASC";
+
+        if ($forUpdate) {
+            $sql .= ' FOR UPDATE';
+        }
+
+        $stmt = $this->db->prepare($sql);
         $stmt->execute($normalized);
 
         return $stmt->fetchAll();
@@ -72,6 +93,7 @@ class Product
             "SELECT id, name, description, size, price_with_return, price_without_return, stock_quantity, image, is_reward, status, created_at
              FROM products
              WHERE status = 'available'
+               AND stock_quantity > 0
                AND is_reward = 0
              ORDER BY id DESC";
         $params = [];
@@ -96,6 +118,7 @@ class Product
             "SELECT id, name, description, size, price_with_return, price_without_return, stock_quantity, image, is_reward, status, created_at
              FROM products
              WHERE status = 'available'
+               AND stock_quantity > 0
                AND is_reward = 1
              ORDER BY id DESC";
         $params = [];
@@ -134,6 +157,14 @@ class Product
         $stmt->execute();
 
         return $stmt->fetchAll();
+    }
+
+    public function countAll(): int
+    {
+        $stmt = $this->db->query('SELECT COUNT(*) AS total FROM products');
+        $row = $stmt->fetch();
+
+        return (int) ($row['total'] ?? 0);
     }
 
     public function getLowStockProducts(int $threshold, int $limit = 5): array

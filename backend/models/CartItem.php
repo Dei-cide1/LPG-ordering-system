@@ -51,7 +51,7 @@ class CartItem
     {
         $stmt = $this->db->prepare(
             'SELECT ci.id, ci.customer_id, ci.product_id, ci.quantity, ci.purchase_type, ci.return_empty, ci.added_at,
-                    p.name AS product_name, p.status AS product_status, p.is_reward,
+                    p.name AS product_name, p.status AS product_status, p.stock_quantity, p.is_reward,
                     p.price_with_return, p.price_without_return
              FROM cart_items ci
              INNER JOIN products p ON p.id = ci.product_id

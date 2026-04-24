@@ -23,6 +23,12 @@ CREATE TABLE service_areas (
     status ENUM('active', 'inactive') DEFAULT 'active'
 );
 
+CREATE TABLE settings (
+    `key` VARCHAR(100) PRIMARY KEY,
+    `value` TEXT NOT NULL,
+    updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+);
+
 CREATE TABLE customer_addresses (
     id INT AUTO_INCREMENT PRIMARY KEY,
     customer_id INT NOT NULL,
@@ -207,6 +213,14 @@ INSERT INTO service_areas (id, barangay_name, city, status) VALUES
 (2, 'Dau', 'Mabalacat City', 'active'),
 (3, 'Dolores', 'Mabalacat City', 'active'),
 (4, 'Balibago', 'Angeles City', 'inactive');
+
+INSERT INTO settings (`key`, `value`) VALUES
+('delivery_fee', '0.00'),
+('opening_time', '08:00'),
+('closing_time', '20:00'),
+('contact_email', 'support@ajtrading.com'),
+('contact_phone', '09123456789'),
+('session_timeout_seconds', '86400');
 
 INSERT INTO customer_addresses (id, customer_id, label, house_street, barangay_id, city, recipient_name, contact_number, is_default) VALUES
 (1, 4, 'Home', 'Blk 3 Lot 12, Sto Nino St.', 1, 'Mabalacat City', 'Ana Reyes', '09170000004', 1),

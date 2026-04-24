@@ -63,4 +63,64 @@ class ServiceArea
 
         return $area ?: null;
     }
+
+    public function getAll(): array
+    {
+        $stmt = $this->db->query(
+            "SELECT id, barangay_name, city, status
+             FROM service_areas
+             ORDER BY city ASC, barangay_name ASC, id ASC"
+        );
+
+        return $stmt->fetchAll();
+    }
+
+    public function create(string $barangayName, string $city, string $status): int
+    {
+        $stmt = $this->db->prepare(
+            "INSERT INTO service_areas (barangay_name, city, status)
+             VALUES (:barangay_name, :city, :status)"
+        );
+        $stmt->execute([
+            'barangay_name' => $barangayName,
+            'city' => $city,
+            'status' => $status,
+        ]);
+
+        return (int) $this->db->lastInsertId();
+    }
+
+    public function update(int $id, string $barangayName, string $city, string $status): bool
+    {
+        $stmt = $this->db->prepare(
+            "UPDATE service_areas
+             SET barangay_name = :barangay_name,
+                 city = :city,
+                 status = :status
+             WHERE id = :id"
+        );
+        $stmt->execute([
+            'id' => $id,
+            'barangay_name' => $barangayName,
+            'city' => $city,
+            'status' => $status,
+        ]);
+
+        return $stmt->rowCount() > 0;
+    }
+
+    public function updateStatus(int $id, string $status): bool
+    {
+        $stmt = $this->db->prepare(
+            "UPDATE service_areas
+             SET status = :status
+             WHERE id = :id"
+        );
+        $stmt->execute([
+            'id' => $id,
+            'status' => $status,
+        ]);
+
+        return $stmt->rowCount() > 0;
+    }
 }

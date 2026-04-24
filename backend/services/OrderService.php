@@ -12,6 +12,7 @@ require_once __DIR__ . '/LogService.php';
 require_once __DIR__ . '/DeliveryScheduleService.php';
 require_once __DIR__ . '/ProductService.php';
 require_once __DIR__ . '/RewardService.php';
+require_once __DIR__ . '/SettingsService.php';
 require_once __DIR__ . '/TransactionService.php';
 
 class OrderService
@@ -30,6 +31,7 @@ class OrderService
     private DeliveryScheduleService $deliveryScheduleService;
     private ProductService $productService;
     private RewardService $rewardService;
+    private SettingsService $settingsService;
     private TransactionService $transactionService;
 
     public function __construct()
@@ -44,6 +46,7 @@ class OrderService
         $this->deliveryScheduleService = new DeliveryScheduleService();
         $this->productService = new ProductService();
         $this->rewardService = new RewardService();
+        $this->settingsService = new SettingsService();
         $this->transactionService = new TransactionService();
     }
 
@@ -219,13 +222,16 @@ class OrderService
         }
 
         $schedule = $this->deliveryScheduleService->normalizeCheckoutSchedule($deliveryDate, $timeSlot);
+        $this->settingsService->assertCheckoutAllowedForSchedule($schedule['delivery_date']);
         $deliverySnapshot = $this->validateAddressAndServiceArea($customerId, $addressId);
 
         $preparedPaidItems = $this->productService->prepareOrderItems($items);
-        $totalAmount = 0.0;
+        $subtotalAmount = 0.0;
         foreach ($preparedPaidItems as $preparedItem) {
-            $totalAmount += (float) $preparedItem['subtotal'];
+            $subtotalAmount += (float) $preparedItem['subtotal'];
         }
+        $deliveryFee = $this->settingsService->getDeliveryFee();
+        $totalAmount = $subtotalAmount + $deliveryFee;
         $expectedReturn = $this->calculatePreparedExchangeQuantity($preparedPaidItems);
         $legacyPurchaseType = $this->resolveLegacyOrderPurchaseType($preparedPaidItems);
 
@@ -241,6 +247,8 @@ class OrderService
                 true
             );
             $preparedItems = array_merge($preparedPaidItems, $preparedRewardItems);
+
+            $this->productService->reserveStockForItems($preparedItems);
 
             $orderId = $this->orderModel->create([
                 'customer_id' => $customerId,
@@ -284,6 +292,8 @@ class OrderService
 
             return [
                 'order_id' => $orderId,
+                'subtotal_amount' => round($subtotalAmount, 2),
+                'delivery_fee' => round($deliveryFee, 2),
                 'total_amount' => round($totalAmount, 2),
             ];
         } catch (Throwable $e) {
@@ -536,15 +546,6 @@ class OrderService
             $completedBeforeCurrentOrder = $this->rewardService->countCompletedOrders($customerId);
             $completedAfterCurrentOrder = $completedBeforeCurrentOrder + 1;
             $shouldApplyReward = $this->rewardService->isRewardMilestoneReached($completedAfterCurrentOrder);
-        }
-
-        if ($nextStatus === 'Out for Delivery') {
-            $items = $this->orderItemModel->getByOrder($orderId);
-            if ($items === []) {
-                throw new RuntimeException('Cannot dispatch order without items.');
-            }
-
-            $this->productService->reduceStockForItems($items);
         }
 
         $updated = $this->orderModel->updateStatus($orderId, $nextStatus);

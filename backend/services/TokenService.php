@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 require_once __DIR__ . '/../helpers/constants.php';
+require_once __DIR__ . '/SettingsService.php';
 
 class TokenService
 {
@@ -94,7 +95,12 @@ class TokenService
 
     private static function ttlSeconds(): int
     {
-        load_env_file(null, true);
-        return (int) env_value('JWT_TTL_SECONDS', defined('JWT_TTL_SECONDS') ? (string) JWT_TTL_SECONDS : '86400');
+        try {
+            $settingsService = new SettingsService();
+            return $settingsService->getSessionTimeoutSeconds();
+        } catch (Throwable $error) {
+            load_env_file(null, true);
+            return (int) env_value('JWT_TTL_SECONDS', defined('JWT_TTL_SECONDS') ? (string) JWT_TTL_SECONDS : '86400');
+        }
     }
 }

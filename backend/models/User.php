@@ -90,6 +90,19 @@ class User
         return $stmt->fetchAll();
     }
 
+    public function countByRole(string $role): int
+    {
+        $stmt = $this->db->prepare(
+            'SELECT COUNT(*) AS total
+             FROM users
+             WHERE role = :role'
+        );
+        $stmt->execute(['role' => $role]);
+        $row = $stmt->fetch();
+
+        return (int) ($row['total'] ?? 0);
+    }
+
     public function getDashboardStaffStatus(): array
     {
         $stmt = $this->db->prepare(
