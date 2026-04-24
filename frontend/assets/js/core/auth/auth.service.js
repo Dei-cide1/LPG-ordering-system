@@ -105,6 +105,22 @@
         return payload;
     }
 
+    async function requestOtp(email) {
+        if (!global.API || typeof global.API.post !== 'function') {
+            throw new Error('API module is required before auth module.');
+        }
+
+        var response = await global.API.post('auth/request-otp', {
+            email: String(email || '').trim()
+        }, {
+            skipAuth: true
+        });
+
+        return global.UI && typeof global.UI.payloadOf === 'function'
+            ? global.UI.payloadOf(response)
+            : (response && response.data ? response.data : response);
+    }
+
     async function register(payload) {
         if (!global.API || typeof global.API.post !== 'function') {
             throw new Error('API module is required before auth module.');
@@ -114,6 +130,7 @@
             name: String(payload && payload.name ? payload.name : '').trim(),
             email: String(payload && payload.email ? payload.email : '').trim(),
             password: String(payload && payload.password ? payload.password : ''),
+            otp_code: String(payload && payload.otp_code ? payload.otp_code : '').trim(),
             contact_number: payload && payload.contact_number != null
                 ? String(payload.contact_number).trim()
                 : '',
@@ -128,9 +145,11 @@
         var token = result && result.token;
         var user = result && result.user ? result.user : null;
 
-        saveSession(token, user);
-        if (getToken() !== normalizeToken(token)) {
-            throw new Error('Authentication session is not ready.');
+        if (token) {
+            saveSession(token, user);
+            if (getToken() !== normalizeToken(token)) {
+                throw new Error('Authentication session is not ready.');
+            }
         }
         return result;
     }
@@ -244,6 +263,7 @@
 
     global.Auth = {
         login: login,
+        requestOtp: requestOtp,
         register: register,
         logout: logout,
         logoutAndRedirect: logoutAndRedirect,
@@ -257,6 +277,7 @@
     };
 
     global.login = login;
+    global.requestOtp = requestOtp;
     global.register = register;
     global.logout = logout;
     global.logoutAndRedirect = logoutAndRedirect;

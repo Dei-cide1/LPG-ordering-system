@@ -14,13 +14,18 @@
         });
     }
 
+    function requestOtp(email, options) {
+        return global.API.post('auth/request-otp', {
+            email: String(email || '').trim()
+        }, options).then(function (response) {
+            return global.UI.payloadOf(response);
+        });
+    }
+
     function createRider(payload, options) {
         return global.API.post('auth/register', Object.assign({}, payload, {
             role: 'staff'
-        }), {
-            skipAuth: true,
-            signal: options && options.signal
-        }).then(function (response) {
+        }), options).then(function (response) {
             return global.UI.payloadOf(response);
         });
     }
@@ -46,6 +51,7 @@
     global.AdminUsersApi = {
         listUsers: listUsers,
         listStaff: listStaff,
+        requestOtp: requestOtp,
         createRider: createRider,
         updateUserStatus: updateUserStatus,
         updateRiderAvailability: updateRiderAvailability
@@ -165,19 +171,25 @@
     var ridersPanel = document.getElementById('ridersPanel');
     var customersPanel = document.getElementById('customersPanel');
     var createRiderBtn = document.getElementById('createRiderBtn');
+    var requestRiderOtpBtn = document.getElementById('requestRiderOtpBtn');
     var refreshRidersBtn = document.getElementById('refreshRidersBtn');
     var refreshCustomersBtn = document.getElementById('refreshCustomersBtn');
     var openAddRiderModalBtn = document.getElementById('openAddRiderModalBtn');
     var addRiderModalElement = document.getElementById('addRiderModal');
+    var riderEmailInput = document.getElementById('riderEmail');
+    var riderOtpCodeInput = document.getElementById('riderOtpCode');
     var addRiderModal = addRiderModalElement ? new bootstrap.Modal(addRiderModalElement) : null;
     var guard = UI.createAsyncGuard();
     var pageRequestController = new AbortController();
     var pollingHandle = null;
+    var CONTACT_NUMBER_PATTERN = /^\d{11}$/;
+    var PASSWORD_PATTERN = /^(?=.*[a-z])(?=.*[A-Z])(?=.*[^A-Za-z0-9]).{8,}$/;
     var state = {
         status: 'init',
         error: null,
         requestInFlight: false,
-        ridersSignature: ''
+        ridersSignature: '',
+        riderOtpEmail: ''
     };
 
     if (!pageMessage) {
@@ -333,7 +345,47 @@
         if (openAddRiderModalBtn && addRiderModal) {
             openAddRiderModalBtn.addEventListener('click', function () {
                 addRiderForm.reset();
+                state.riderOtpEmail = '';
                 addRiderModal.show();
+            });
+        }
+
+        if (riderEmailInput) {
+            riderEmailInput.addEventListener('input', function () {
+                var currentEmail = String(riderEmailInput.value || '').trim().toLowerCase();
+                if (currentEmail !== state.riderOtpEmail) {
+                    state.riderOtpEmail = '';
+                    if (riderOtpCodeInput) {
+                        riderOtpCodeInput.value = '';
+                    }
+                }
+            });
+        }
+
+        if (requestRiderOtpBtn && riderEmailInput) {
+            requestRiderOtpBtn.addEventListener('click', async function () {
+                var email = String(riderEmailInput.value || '').trim().toLowerCase();
+                setMessage('', '');
+
+                if (!email) {
+                    setMessage('danger', 'Enter the rider email first.');
+                    return;
+                }
+
+                UI.setButtonLoading(requestRiderOtpBtn, true, 'Sending OTP...');
+
+                try {
+                    await AdminUsersApi.requestOtp(email, requestOptions());
+                    state.riderOtpEmail = email;
+                    setMessage('success', 'OTP sent successfully to the rider email.');
+                } catch (error) {
+                    if (API.isAbortError(error)) {
+                        return;
+                    }
+                    setMessage('danger', AppUI.getErrorMessage(error));
+                } finally {
+                    UI.setButtonLoading(requestRiderOtpBtn, false);
+                }
             });
         }
 
@@ -344,18 +396,29 @@
             var formData = new FormData(addRiderForm);
             var payload = {
                 name: String(formData.get('name') || '').trim(),
-                email: String(formData.get('email') || '').trim(),
+                email: String(formData.get('email') || '').trim().toLowerCase(),
                 password: String(formData.get('password') || ''),
+                otp_code: String(formData.get('otp_code') || '').trim(),
                 contact_number: String(formData.get('contact_number') || '').trim()
             };
 
-            if (!payload.name || !payload.email || !payload.password) {
-                setMessage('danger', 'Name, email, and password are required.');
+            if (!payload.name || !payload.email || !payload.password || !payload.otp_code || !payload.contact_number) {
+                setMessage('danger', 'Name, email, OTP code, password, and contact number are required.');
                 return;
             }
 
-            if (payload.password.length < 8) {
-                setMessage('danger', 'Password must be at least 8 characters.');
+            if (!PASSWORD_PATTERN.test(payload.password)) {
+                setMessage('danger', 'Password must be at least 8 characters and include uppercase, lowercase, and a special character.');
+                return;
+            }
+
+            if (!CONTACT_NUMBER_PATTERN.test(payload.contact_number)) {
+                setMessage('danger', 'Contact number must be exactly 11 digits.');
+                return;
+            }
+
+            if (payload.email !== state.riderOtpEmail) {
+                setMessage('danger', 'Request an OTP for this rider email before creating the account.');
                 return;
             }
 
@@ -364,6 +427,7 @@
             try {
                 await AdminUsersApi.createRider(payload, requestOptions());
                 addRiderForm.reset();
+                state.riderOtpEmail = '';
                 if (addRiderModal) {
                     addRiderModal.hide();
                 }

@@ -50,7 +50,7 @@
 
             Auth.redirectByRole(role);
         } catch (error) {
-            setMessage(AppUI.getErrorMessage(error), true);
+            setMessage(AuthPagesUI.getActionErrorMessage('login', error), true);
             setLoading(false);
         }
     });

@@ -27,44 +27,14 @@
         }
 
         .register-shell {
-            max-width: 1120px;
+            max-width: 760px;
         }
 
-        .brand-panel,
         .register-card {
             border: 1px solid var(--aj-border);
             border-radius: 1.5rem;
             background: var(--aj-panel);
             box-shadow: 0 22px 50px rgba(18, 37, 24, 0.08);
-        }
-
-        .brand-panel {
-            background:
-                linear-gradient(135deg, rgba(31, 122, 69, 0.96), rgba(19, 83, 48, 0.92)),
-                #1f7a45;
-            color: #fff;
-            overflow: hidden;
-            position: relative;
-        }
-
-        .brand-panel::after {
-            content: "";
-            position: absolute;
-            inset: auto -5rem -5rem auto;
-            width: 14rem;
-            height: 14rem;
-            border-radius: 999px;
-            background: rgba(255, 255, 255, 0.12);
-        }
-
-        .benefit-chip {
-            display: inline-flex;
-            align-items: center;
-            gap: 0.5rem;
-            padding: 0.55rem 0.85rem;
-            border-radius: 999px;
-            background: rgba(255, 255, 255, 0.14);
-            border: 1px solid rgba(255, 255, 255, 0.18);
         }
 
         .form-control {
@@ -95,65 +65,106 @@
         .form-message {
             min-height: 1.5rem;
         }
+
+        .register-step {
+            border: 1px solid var(--aj-border);
+            border-radius: 1rem;
+            padding: 1rem;
+            background: rgba(255, 255, 255, 0.65);
+        }
+
+        .register-step.is-disabled {
+            opacity: 0.6;
+        }
+
+        .register-kicker {
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+            font-size: 0.78rem;
+            font-weight: 700;
+            color: var(--aj-muted);
+        }
     </style>
 </head>
 <body data-page="register">
     <main class="container py-4 py-lg-5 register-shell">
-        <div class="row g-4 align-items-stretch">
-            <div class="col-12 col-lg-5">
-                <section class="brand-panel h-100 p-4 p-md-5">
-                    <div class="position-relative">
-                        <p class="small text-uppercase fw-semibold mb-3">AJ Trading LPG</p>
-                        <h1 class="display-6 fw-semibold mb-3">Create your customer account</h1>
-                        <p class="mb-4 text-white-50">Register once to order LPG cylinders, manage addresses, track orders, and update your account in one place.</p>
-                        <div class="d-flex flex-column gap-3">
-                            <span class="benefit-chip">Fast customer onboarding</span>
-                            <span class="benefit-chip">Order and profile self-service</span>
-                            <span class="benefit-chip">Secure password-based sign-in</span>
-                        </div>
-                    </div>
-                </section>
+        <section class="register-card p-4 p-md-5">
+            <div class="mb-4">
+                <div class="register-kicker mb-2">Operations</div>
+                <h1 class="h3 mb-1">Create Customer Account</h1>
+                <p class="text-secondary mb-0">Follow the same operational flow as rider creation: request OTP first, then complete the account form.</p>
             </div>
-            <div class="col-12 col-lg-7">
-                <section class="register-card h-100 p-4 p-md-5">
-                    <div class="mb-4">
-                        <h2 class="h3 mb-2">Register</h2>
-                        <p class="text-secondary mb-0">Complete the fields below. New accounts are created as customers.</p>
+
+            <div id="formMessage" class="form-message small mb-3" aria-live="polite"></div>
+
+            <form id="registerForm" novalidate>
+                <div class="row g-3">
+                    <div class="col-12">
+                        <label for="name" class="form-label fw-semibold">Name</label>
+                        <input id="name" name="name" type="text" class="form-control" autocomplete="name" required />
+                        <div id="nameError" class="invalid-feedback"></div>
                     </div>
 
-                    <div id="formMessage" class="form-message small mb-3" aria-live="polite"></div>
+                    <div class="col-12">
+                        <section id="otpStepCard" class="register-step">
+                            <div class="register-kicker mb-2">Step 1</div>
+                            <h2 class="h5 mb-1">Request OTP</h2>
+                            <p class="text-secondary small mb-3">Enter the customer email first. No account is created until the OTP is verified.</p>
+                            <div class="row g-3">
+                                <div class="col-12 col-md-8">
+                                    <label for="email" class="form-label fw-semibold">Email</label>
+                                    <input id="email" name="email" type="email" class="form-control" autocomplete="email" required />
+                                    <div id="emailError" class="invalid-feedback"></div>
+                                </div>
+                                <div class="col-12 col-md-4 d-grid align-self-end">
+                                    <button id="requestOtpBtn" type="button" class="btn btn-outline-success">Request OTP</button>
+                                </div>
+                                <div class="col-12">
+                                    <div id="otpRequestHint" class="form-text">You can request a new OTP every 60 seconds.</div>
+                                </div>
+                            </div>
+                        </section>
+                    </div>
 
-                    <form id="registerForm" novalidate>
-                        <div class="row g-3">
-                            <div class="col-12">
-                                <label for="name" class="form-label fw-semibold">Full Name</label>
-                                <input id="name" name="name" type="text" class="form-control" autocomplete="name" required />
-                            </div>
-                            <div class="col-12 col-md-6">
-                                <label for="email" class="form-label fw-semibold">Email</label>
-                                <input id="email" name="email" type="email" class="form-control" autocomplete="email" required />
-                            </div>
-                            <div class="col-12 col-md-6">
-                                <label for="contactNumber" class="form-label fw-semibold">Contact Number</label>
-                                <input id="contactNumber" name="contact_number" type="text" class="form-control" autocomplete="tel" />
-                            </div>
-                            <div class="col-12">
-                                <label for="password" class="form-label fw-semibold">Password</label>
-                                <input id="password" name="password" type="password" class="form-control" autocomplete="new-password" required />
-                                <div class="form-text">Use at least 8 characters.</div>
-                            </div>
-                        </div>
+                    <div class="col-12">
+                        <section id="detailsStepCard" class="register-step is-disabled">
+                            <div class="register-kicker mb-2">Step 2</div>
+                            <h2 class="h5 mb-1">Verify OTP And Create Account</h2>
+                            <p class="text-secondary small mb-3">Complete the same core fields used in rider creation, with OTP verification added.</p>
+                            <fieldset id="detailsFieldset" disabled>
+                                <div class="row g-3">
+                                    <div class="col-12">
+                                        <label for="otpCode" class="form-label fw-semibold">OTP Code</label>
+                                        <input id="otpCode" name="otp_code" type="text" inputmode="numeric" maxlength="6" class="form-control" autocomplete="one-time-code" required />
+                                        <div id="otpCodeError" class="invalid-feedback"></div>
+                                        <div id="otpAttemptsHint" class="form-text">You have 5 OTP verification attempts per code.</div>
+                                    </div>
+                                    <div class="col-12">
+                                        <label for="password" class="form-label fw-semibold">Password</label>
+                                        <input id="password" name="password" type="password" class="form-control" autocomplete="new-password" minlength="8" required />
+                                        <div id="passwordError" class="invalid-feedback"></div>
+                                        <div class="form-text">Use at least 8 characters with uppercase, lowercase, and a special character.</div>
+                                    </div>
+                                    <div class="col-12">
+                                        <label for="contactNumber" class="form-label fw-semibold">Contact Number</label>
+                                        <input id="contactNumber" name="contact_number" type="text" class="form-control" autocomplete="tel" inputmode="numeric" maxlength="11" pattern="\d{11}" required />
+                                        <div id="contactNumberError" class="invalid-feedback"></div>
+                                        <div class="form-text">Use exactly 11 digits.</div>
+                                    </div>
+                                </div>
+                            </fieldset>
+                        </section>
+                    </div>
+                </div>
 
-                        <button id="submitBtn" type="submit" class="btn btn-aj w-100 py-2 mt-4">Create Account</button>
-                    </form>
+                <button id="submitBtn" type="submit" class="btn btn-aj w-100 py-2 mt-4">Create Account</button>
+            </form>
 
-                    <p class="small text-center text-secondary mb-0 mt-4">
-                        Already have an account?
-                        <a href="/frontend/pages/auth/login.html" class="fw-semibold link-success text-decoration-none">Back to login</a>
-                    </p>
-                </section>
-            </div>
-        </div>
+            <p class="small text-center text-secondary mb-0 mt-4">
+                Already have an account?
+                <a href="/frontend/pages/auth/login.html" class="fw-semibold link-success text-decoration-none">Back to login</a>
+            </p>
+        </section>
     </main>
 
     <script src="/frontend/assets/js/core/config/config.js"></script>

@@ -16,6 +16,21 @@ if ($action === null) {
 $authService = new AuthService();
 $method = strtoupper($_SERVER['REQUEST_METHOD'] ?? '');
 
+function auth_exception_status(Throwable $error, int $defaultStatus = 422): int
+{
+    $status = (int) $error->getCode();
+    if (in_array($status, [401, 403, 409, 422, 429], true)) {
+        return $status;
+    }
+
+    return $defaultStatus;
+}
+
+function auth_public_otp_message(): string
+{
+    return 'If the email is valid, an OTP has been sent.';
+}
+
 switch ($action) {
     case 'login':
         if ($method !== 'POST') {
@@ -43,6 +58,37 @@ switch ($action) {
         }
         break;
 
+    case 'request-otp':
+        if ($method !== 'POST') {
+            header('Allow: POST');
+            error_response('Method not allowed.', 405);
+        }
+
+        $authUser = require_auth_or_guest();
+        enforce_roles((string) $authUser['role'], ['guest', 'admin']);
+
+        $payload = get_json_input();
+        validate_required_fields($payload, ['email']);
+
+        $email = sanitize_email_input($payload['email']);
+        validate_email_field($email);
+
+        try {
+            $authService->requestRegistrationOtp($email);
+            success_response([], (string) $authUser['role'] === 'guest' ? auth_public_otp_message() : 'OTP sent successfully.');
+        } catch (InvalidArgumentException $e) {
+            error_response($e->getMessage(), auth_exception_status($e));
+        } catch (RuntimeException $e) {
+            if ((string) $authUser['role'] === 'guest' && auth_exception_status($e) === 409) {
+                success_response([], auth_public_otp_message());
+            }
+
+            error_response($e->getMessage(), auth_exception_status($e));
+        } catch (Throwable $e) {
+            error_response('Unable to send OTP at the moment.', 500);
+        }
+        break;
+
     case 'register':
         if ($method !== 'POST') {
             header('Allow: POST');
@@ -50,14 +96,15 @@ switch ($action) {
         }
 
         $authUser = require_auth_or_guest();
-        enforce_roles((string) $authUser['role'], ['guest']);
+        enforce_roles((string) $authUser['role'], ['guest', 'admin']);
 
         $payload = get_json_input();
-        validate_required_fields($payload, ['name', 'email', 'password']);
+        validate_required_fields($payload, ['name', 'email', 'password', 'otp_code', 'contact_number']);
 
         $name = sanitize_string($payload['name']);
         $email = sanitize_email_input($payload['email']);
         $password = (string) $payload['password'];
+        $otpCode = sanitize_string($payload['otp_code']);
         $contactNumber = sanitize_nullable_string($payload['contact_number'] ?? null);
 
         validate_email_field($email);
@@ -67,13 +114,20 @@ switch ($action) {
                 'name' => $name,
                 'email' => $email,
                 'password' => $password,
+                'otp_code' => $otpCode,
                 'role' => sanitize_string($payload['role'] ?? 'customer'),
                 'contact_number' => $contactNumber,
-            ]);
+            ], $authUser);
 
-            success_response($result, 'Registration successful.', 201);
+            success_response(
+                $result,
+                (string) $authUser['role'] === 'admin' ? 'Rider created successfully.' : 'Registration successful.',
+                201
+            );
+        } catch (InvalidArgumentException $e) {
+            error_response($e->getMessage(), auth_exception_status($e));
         } catch (RuntimeException $e) {
-            error_response($e->getMessage(), 409);
+            error_response($e->getMessage(), auth_exception_status($e), []);
         } catch (Throwable $e) {
             error_response('Unable to register at the moment.', 500);
         }
@@ -121,11 +175,8 @@ switch ($action) {
             error_response('Invalid reset request id.', 422);
         }
 
-        if (strlen($newPassword) < 8) {
-            error_response('Password must be at least 8 characters.', 422);
-        }
-
         try {
+            $authService->assertPasswordStrength($newPassword);
             $authService->resetPasswordByRequest($resetRequestId, $newPassword);
             success_response([], 'Password reset completed.');
         } catch (RuntimeException $e) {

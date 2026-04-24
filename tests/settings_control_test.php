@@ -30,6 +30,12 @@ function set_private_property(object $object, string $property, mixed $value): v
     $prop->setValue($object, $value);
 }
 
+function instantiate_without_constructor(string $className): object
+{
+    $reflection = new ReflectionClass($className);
+    return $reflection->newInstanceWithoutConstructor();
+}
+
 function assert_true(bool $condition, string $message): void
 {
     if (!$condition) {
@@ -367,7 +373,7 @@ function test_order_total_uses_delivery_fee_setting(): void
 
     $orderModel = new FakeOrderModelForSettings();
     $transactionService = new FakeTransactionServiceForSettings();
-    $service = new OrderService();
+    $service = instantiate_without_constructor(OrderService::class);
 
     set_private_property($service, 'db', $pdo);
     set_private_property($service, 'addressModel', new FakeOrderAddressModel());

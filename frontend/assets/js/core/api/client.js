@@ -100,9 +100,7 @@
     }
 
     function isPublicAuthRequest(path, config) {
-        var normalizedPath = String(path || '').replace(/^\/+/, '');
-        var isKnownPublicPath = normalizedPath === 'auth/login' || normalizedPath === 'auth/register';
-        return !!(config && config.skipAuth && isKnownPublicPath) || isKnownPublicPath;
+        return !!(config && config.skipAuth);
     }
 
     function buildRequestConfig(path, options) {

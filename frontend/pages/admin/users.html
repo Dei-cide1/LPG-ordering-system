@@ -53,16 +53,25 @@
                         </div>
                         <div class="col-12">
                             <label for="riderEmail" class="form-label fw-semibold">Email</label>
-                            <input id="riderEmail" name="email" type="email" class="form-control" autocomplete="email" required />
+                            <div class="input-group">
+                                <input id="riderEmail" name="email" type="email" class="form-control" autocomplete="email" required />
+                                <button id="requestRiderOtpBtn" type="button" class="btn btn-outline-primary">Request OTP</button>
+                            </div>
+                            <div class="form-text">Email must be verified before the rider account is created.</div>
+                        </div>
+                        <div class="col-12">
+                            <label for="riderOtpCode" class="form-label fw-semibold">OTP Code</label>
+                            <input id="riderOtpCode" name="otp_code" type="text" inputmode="numeric" maxlength="6" class="form-control" autocomplete="one-time-code" required />
                         </div>
                         <div class="col-12">
                             <label for="riderPassword" class="form-label fw-semibold">Password</label>
-                            <input id="riderPassword" name="password" type="password" class="form-control" autocomplete="new-password" required />
-                            <div class="form-text">Use at least 8 characters.</div>
+                            <input id="riderPassword" name="password" type="password" class="form-control" autocomplete="new-password" minlength="8" required />
+                            <div class="form-text">Use at least 8 characters with uppercase, lowercase, and a special character.</div>
                         </div>
                         <div class="col-12">
                             <label for="riderContact" class="form-label fw-semibold">Contact Number</label>
-                            <input id="riderContact" name="contact_number" class="form-control" autocomplete="tel" />
+                            <input id="riderContact" name="contact_number" class="form-control" autocomplete="tel" inputmode="numeric" maxlength="11" pattern="\d{11}" required />
+                            <div class="form-text">Use exactly 11 digits.</div>
                         </div>
                         <div class="col-12 d-grid pt-2">
                             <button id="createRiderBtn" type="submit" class="btn btn-primary">Create Rider</button>

@@ -183,6 +183,16 @@ CREATE TABLE password_resets (
     CONSTRAINT fk_password_resets_user_id FOREIGN KEY (user_id) REFERENCES users(id)
 );
 
+CREATE TABLE email_otps (
+    email VARCHAR(255) PRIMARY KEY,
+    code_hash VARCHAR(255) NOT NULL,
+    expires_at DATETIME NOT NULL,
+    attempts INT NOT NULL DEFAULT 0,
+    requested_at DATETIME NOT NULL,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+);
+
 CREATE INDEX idx_users_role_id ON users(role, id);
 CREATE INDEX idx_customer_addresses_customer_default_id ON customer_addresses(customer_id, is_default, id);
 CREATE INDEX idx_products_status_id ON products(status, id);

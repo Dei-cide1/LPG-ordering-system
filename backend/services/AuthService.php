@@ -3,15 +3,24 @@
 declare(strict_types=1);
 
 require_once __DIR__ . '/../config/database.php';
+require_once __DIR__ . '/../models/EmailOtp.php';
 require_once __DIR__ . '/../models/PasswordReset.php';
 require_once __DIR__ . '/../models/User.php';
 require_once __DIR__ . '/LogService.php';
+require_once __DIR__ . '/SmtpMailService.php';
 require_once __DIR__ . '/TokenService.php';
 
 class AuthService
 {
+    private const OTP_EXPIRY_SECONDS = 300;
+    private const OTP_MAX_ATTEMPTS = 5;
+    private const OTP_REQUEST_INTERVAL_SECONDS = 60;
+    private const PASSWORD_PATTERN = '/^(?=.*[a-z])(?=.*[A-Z])(?=.*[^A-Za-z0-9]).{8,}$/';
+
     private PDO $db;
     private LogService $logService;
+    private EmailOtp $emailOtpModel;
+    private ?SmtpMailService $mailService;
     private PasswordReset $passwordResetModel;
     private User $userModel;
 
@@ -19,40 +28,128 @@ class AuthService
     {
         $this->db = Database::getConnection();
         $this->logService = new LogService();
+        $this->emailOtpModel = new EmailOtp();
+        $this->mailService = null;
         $this->passwordResetModel = new PasswordReset();
         $this->userModel = new User();
     }
 
-    public function register(array $data): array
+    public function requestRegistrationOtp(string $email): void
     {
-        $requestedRole = trim((string) ($data['role'] ?? 'customer'));
-        if (!in_array($requestedRole, ['customer', 'staff', 'admin'], true)) {
-            throw new RuntimeException('Invalid role.');
+        $normalizedEmail = strtolower(trim($email));
+        if ($normalizedEmail === '' || filter_var($normalizedEmail, FILTER_VALIDATE_EMAIL) === false) {
+            throw new InvalidArgumentException('Invalid email address.', 422);
         }
 
+        if ($this->userModel->findByEmail($normalizedEmail)) {
+            throw new RuntimeException('Email is already registered.', 409);
+        }
+
+        $now = $this->now();
+        $existingOtp = $this->emailOtpModel->findByEmail($normalizedEmail);
+        if ($existingOtp && $this->secondsSince((string) $existingOtp['requested_at'], $now) < self::OTP_REQUEST_INTERVAL_SECONDS) {
+            throw new RuntimeException('Please wait before requesting another OTP.', 429);
+        }
+
+        $otpCode = $this->generateOtpCode();
+        $otpHash = password_hash($otpCode, PASSWORD_DEFAULT);
+
+        $this->db->beginTransaction();
+
+        try {
+            $this->emailOtpModel->upsert(
+                $normalizedEmail,
+                $otpHash,
+                $now->modify('+' . self::OTP_EXPIRY_SECONDS . ' seconds')->format('Y-m-d H:i:s'),
+                $now->format('Y-m-d H:i:s')
+            );
+            $this->mailer()->sendRegistrationOtp($normalizedEmail, $otpCode);
+            $this->db->commit();
+        } catch (Throwable $error) {
+            if ($this->db->inTransaction()) {
+                $this->db->rollBack();
+            }
+
+            try {
+                $this->emailOtpModel->deleteByEmail($normalizedEmail);
+            } catch (Throwable $cleanupError) {
+                // Preserve the original transport/storage failure.
+            }
+
+            throw $error;
+        }
+    }
+
+    public function register(array $data, array $actor): array
+    {
+        $requestedRole = trim((string) ($data['role'] ?? 'customer'));
+        $requesterRole = trim((string) ($actor['role'] ?? 'guest'));
+        $effectiveRole = $this->resolveRegistrationRole($requesterRole, $requestedRole);
         $password = (string) ($data['password'] ?? '');
-        if (strlen($password) < 8) {
-            throw new RuntimeException('Password must be at least 8 characters.');
+        $otpCode = trim((string) ($data['otp_code'] ?? ''));
+        $contactNumber = $this->normalizeContactNumber($data['contact_number'] ?? null);
+
+        $this->assertPasswordStrength($password);
+
+        if ($otpCode === '') {
+            throw new RuntimeException('OTP code is required.', 422);
         }
 
         $email = strtolower((string) $data['email']);
-        $existingUser = $this->userModel->findByEmail($email);
-        if ($existingUser) {
-            throw new RuntimeException('Email is already registered.');
+        $passwordHash = password_hash($password, PASSWORD_DEFAULT);
+        $this->db->beginTransaction();
+
+        try {
+            $existingUser = $this->userModel->findByEmail($email);
+            if ($existingUser) {
+                throw new RuntimeException('Email is already registered.', 409);
+            }
+
+            $otpRow = $this->emailOtpModel->findByEmailForUpdate($email);
+            $this->assertRegistrationOtpState($otpRow);
+
+            if (!password_verify($otpCode, (string) $otpRow['code_hash'])) {
+                $attempts = $this->emailOtpModel->incrementAttempts($email);
+                $this->db->commit();
+
+                if ($attempts >= self::OTP_MAX_ATTEMPTS) {
+                    throw new RuntimeException('OTP verification attempts exceeded. Request a new OTP.', 422);
+                }
+
+                throw new RuntimeException('Invalid OTP code.', 422);
+            }
+
+            $userId = $this->userModel->createUser([
+                'name' => $data['name'],
+                'email' => $email,
+                'password' => $passwordHash,
+                'role' => $effectiveRole,
+                'contact_number' => $contactNumber,
+                'availability' => 'Unavailable',
+                'reset_required' => 0,
+                'token_version' => 0,
+                'status' => 'active',
+            ]);
+            $this->emailOtpModel->deleteByEmail($email);
+            $this->db->commit();
+        } catch (Throwable $error) {
+            if ($this->db->inTransaction()) {
+                $this->db->rollBack();
+            }
+
+            throw $error;
         }
 
-        $passwordHash = password_hash($password, PASSWORD_DEFAULT);
-        $userId = $this->userModel->createUser([
-            'name' => $data['name'],
-            'email' => $email,
-            'password' => $passwordHash,
-            'role' => $requestedRole === 'admin' ? 'customer' : $requestedRole,
-            'contact_number' => $data['contact_number'] ?? null,
-            'availability' => 'Unavailable',
-            'reset_required' => 0,
-            'token_version' => 0,
-            'status' => 'active',
-        ]);
+        if ($requesterRole === 'admin') {
+            $user = $this->getActiveUserById($userId);
+            if (!$user) {
+                throw new RuntimeException('User account not available.', 500);
+            }
+
+            return [
+                'user' => $this->toAuthUserData($user),
+            ];
+        }
 
         return $this->issueAuthPayload($userId);
     }
@@ -210,5 +307,97 @@ class AuthService
             'reset_required' => (int) $user['reset_required'],
             'token_version' => (int) $user['token_version'],
         ];
+    }
+
+    private function resolveRegistrationRole(string $requesterRole, string $requestedRole): string
+    {
+        if ($requesterRole === 'guest') {
+            if ($requestedRole !== '' && $requestedRole !== 'customer') {
+                throw new RuntimeException('Public registration can only create customer accounts.', 403);
+            }
+
+            return 'customer';
+        }
+
+        if ($requesterRole === 'admin') {
+            if ($requestedRole !== 'staff') {
+                throw new RuntimeException('Admins can only create rider accounts through this flow.', 403);
+            }
+
+            return 'staff';
+        }
+
+        throw new RuntimeException('Forbidden.', 403);
+    }
+
+    public function assertPasswordStrength(string $password): void
+    {
+        if (!preg_match(self::PASSWORD_PATTERN, $password)) {
+            throw new RuntimeException(
+                'Password must be at least 8 characters and include uppercase, lowercase, and a special character.',
+                422
+            );
+        }
+    }
+
+    private function normalizeContactNumber(mixed $contactNumber): ?string
+    {
+        $normalized = trim((string) $contactNumber);
+        if ($normalized === '') {
+            throw new RuntimeException('Contact number is required.', 422);
+        }
+
+        if (!preg_match('/^\d{11}$/', $normalized)) {
+            throw new RuntimeException('Contact number must be exactly 11 digits.', 422);
+        }
+
+        return $normalized;
+    }
+
+    private function assertRegistrationOtpState(?array $otpRow): void
+    {
+        if (!$otpRow) {
+            throw new RuntimeException('Request a new OTP first.', 422);
+        }
+
+        if ((int) ($otpRow['attempts'] ?? 0) >= self::OTP_MAX_ATTEMPTS) {
+            throw new RuntimeException('OTP verification attempts exceeded. Request a new OTP.', 422);
+        }
+
+        $now = $this->now();
+        $expiresAt = DateTimeImmutable::createFromFormat('Y-m-d H:i:s', (string) $otpRow['expires_at'], $now->getTimezone());
+        if (!$expiresAt || $expiresAt < $now) {
+            $this->emailOtpModel->deleteByEmail((string) $otpRow['email']);
+            throw new RuntimeException('OTP has expired. Request a new OTP.', 422);
+        }
+    }
+
+    private function generateOtpCode(): string
+    {
+        return str_pad((string) random_int(0, 999999), 6, '0', STR_PAD_LEFT);
+    }
+
+    private function now(): DateTimeImmutable
+    {
+        return new DateTimeImmutable('now');
+    }
+
+    private function secondsSince(string $timestamp, DateTimeImmutable $now): int
+    {
+        $dateTime = DateTimeImmutable::createFromFormat('Y-m-d H:i:s', $timestamp, $now->getTimezone());
+        if (!$dateTime) {
+            return PHP_INT_MAX;
+        }
+
+        return max(0, $now->getTimestamp() - $dateTime->getTimestamp());
+    }
+
+    private function mailer(): SmtpMailService
+    {
+        if (!$this->mailService instanceof SmtpMailService) {
+            $this->mailService = new SmtpMailService();
+        }
+
+        return $this->mailService;
     }
 }
