@@ -64,6 +64,32 @@ class ServiceArea
         return $area ?: null;
     }
 
+    public function findByBarangayAndCity(string $barangayName, string $city, ?int $excludeId = null): ?array
+    {
+        $sql = "SELECT id, barangay_name, city, status
+                FROM service_areas
+                WHERE barangay_name = :barangay_name
+                  AND city = :city";
+
+        $params = [
+            'barangay_name' => $barangayName,
+            'city' => $city,
+        ];
+
+        if ($excludeId !== null && $excludeId > 0) {
+            $sql .= " AND id <> :exclude_id";
+            $params['exclude_id'] = $excludeId;
+        }
+
+        $sql .= " LIMIT 1";
+
+        $stmt = $this->db->prepare($sql);
+        $stmt->execute($params);
+        $area = $stmt->fetch();
+
+        return $area ?: null;
+    }
+
     public function getAll(): array
     {
         $stmt = $this->db->query(

@@ -29,11 +29,20 @@ class ServiceAreaService
     public function createArea(int $adminId, array $payload): array
     {
         $normalized = $this->normalizePayload($payload);
-        $areaId = $this->serviceAreaModel->create(
-            $normalized['barangay_name'],
-            $normalized['city'],
-            $normalized['status']
-        );
+        $this->assertUniqueBarangayCity($normalized['barangay_name'], $normalized['city']);
+        try {
+            $areaId = $this->serviceAreaModel->create(
+                $normalized['barangay_name'],
+                $normalized['city'],
+                $normalized['status']
+            );
+        } catch (PDOException $error) {
+            if ((string) $error->getCode() === '23000') {
+                throw new RuntimeException('That barangay and city combination already exists.');
+            }
+
+            throw $error;
+        }
 
         $this->logService->logAdminAction(
             $adminId,
@@ -56,12 +65,21 @@ class ServiceAreaService
         }
 
         $normalized = $this->normalizePayload($payload);
-        $this->serviceAreaModel->update(
-            $areaId,
-            $normalized['barangay_name'],
-            $normalized['city'],
-            $normalized['status']
-        );
+        $this->assertUniqueBarangayCity($normalized['barangay_name'], $normalized['city'], $areaId);
+        try {
+            $this->serviceAreaModel->update(
+                $areaId,
+                $normalized['barangay_name'],
+                $normalized['city'],
+                $normalized['status']
+            );
+        } catch (PDOException $error) {
+            if ((string) $error->getCode() === '23000') {
+                throw new RuntimeException('That barangay and city combination already exists.');
+            }
+
+            throw $error;
+        }
 
         $this->logService->logAdminAction(
             $adminId,
@@ -97,8 +115,8 @@ class ServiceAreaService
 
     private function normalizePayload(array $payload): array
     {
-        $barangayName = trim((string) ($payload['barangay_name'] ?? ''));
-        $city = trim((string) ($payload['city'] ?? ''));
+        $barangayName = $this->normalizeLocationPart((string) ($payload['barangay_name'] ?? ''));
+        $city = $this->normalizeLocationPart((string) ($payload['city'] ?? ''));
         $status = $this->normalizeStatus((string) ($payload['status'] ?? 'active'));
 
         if ($barangayName === '') {
@@ -114,6 +132,20 @@ class ServiceAreaService
             'city' => $city,
             'status' => $status,
         ];
+    }
+
+    private function normalizeLocationPart(string $value): string
+    {
+        $normalized = preg_replace('/\s+/', ' ', trim($value));
+        return $normalized === null ? '' : $normalized;
+    }
+
+    private function assertUniqueBarangayCity(string $barangayName, string $city, ?int $excludeId = null): void
+    {
+        $existing = $this->serviceAreaModel->findByBarangayAndCity($barangayName, $city, $excludeId);
+        if ($existing !== null) {
+            throw new RuntimeException('That barangay and city combination already exists.');
+        }
     }
 
     private function normalizeStatus(string $status): string

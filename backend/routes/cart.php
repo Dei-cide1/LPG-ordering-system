@@ -49,18 +49,19 @@ switch ($method) {
     case 'PUT':
     case 'PATCH':
         $payload = get_json_input();
-        validate_required_fields($payload, ['product_id', 'quantity', 'purchase_type']);
+        validate_required_fields($payload, ['quantity', 'purchase_type']);
 
-        $productId = sanitize_int_input($payload['product_id']);
+        $productId = array_key_exists('product_id', $payload) ? sanitize_int_input($payload['product_id']) : 0;
+        $cartItemId = array_key_exists('cart_item_id', $payload) ? sanitize_int_input($payload['cart_item_id']) : 0;
         $quantity = sanitize_int_input($payload['quantity']);
         $purchaseType = sanitize_string($payload['purchase_type']);
 
-        if ($productId <= 0 || $quantity <= 0) {
-            error_response('Invalid product id or quantity.', 422);
+        if (($productId <= 0 && $cartItemId <= 0) || $quantity <= 0) {
+            error_response('Invalid cart item, product id, or quantity.', 422);
         }
 
         try {
-            $cart = $cartService->updateQuantity($customerId, $productId, $quantity, $purchaseType);
+            $cart = $cartService->updateQuantity($customerId, $productId, $quantity, $purchaseType, $cartItemId);
             success_response($cart, 'Cart item updated successfully.');
         } catch (RuntimeException $e) {
             error_response($e->getMessage(), 422);
@@ -71,19 +72,24 @@ switch ($method) {
 
     case 'DELETE':
         $payload = get_json_input();
+        $cartItemCandidate = $payload['cart_item_id'] ?? ($_GET['cart_item_id'] ?? null);
         $productCandidate = $payload['product_id'] ?? ($_GET['product_id'] ?? null);
+        $purchaseType = array_key_exists('purchase_type', $payload)
+            ? sanitize_string($payload['purchase_type'])
+            : sanitize_nullable_string($_GET['purchase_type'] ?? null);
 
-        if ($productCandidate === null) {
-            error_response('Missing required fields.', 422, ['missing' => ['product_id']]);
+        if ($cartItemCandidate === null && $productCandidate === null) {
+            error_response('Missing required fields.', 422, ['missing' => ['cart_item_id or product_id']]);
         }
 
         $productId = sanitize_int_input($productCandidate);
-        if ($productId <= 0) {
-            error_response('Invalid product id.', 422);
+        $cartItemId = sanitize_int_input($cartItemCandidate);
+        if ($cartItemId <= 0 && $productId <= 0) {
+            error_response('Invalid cart item id or product id.', 422);
         }
 
         try {
-            $cart = $cartService->removeItem($customerId, $productId);
+            $cart = $cartService->removeItem($customerId, $productId, $purchaseType, $cartItemId);
             success_response($cart, 'Cart item removed successfully.');
         } catch (RuntimeException $e) {
             error_response($e->getMessage(), 422);

@@ -84,14 +84,21 @@ final class FakeUserModelForOtp extends User
     public function createUser(array $data): int
     {
         $id = $this->nextId++;
+        $firstName = (string) ($data['first_name'] ?? '');
+        $middleName = $data['middle_name'] ?? null;
+        $lastName = (string) ($data['last_name'] ?? '');
+        $fullName = trim(implode(' ', array_filter([$firstName, is_string($middleName) ? trim($middleName) : '', $lastName], static fn(mixed $value): bool => $value !== '')));
         $record = [
             'id' => $id,
-            'name' => $data['name'],
+            'name' => $fullName !== '' ? $fullName : (string) ($data['name'] ?? ''),
+            'first_name' => $firstName,
+            'middle_name' => is_string($middleName) && trim($middleName) !== '' ? trim($middleName) : null,
+            'last_name' => $lastName,
             'email' => strtolower((string) $data['email']),
             'password' => $data['password'],
             'role' => $data['role'],
             'contact_number' => $data['contact_number'] ?? null,
-            'availability' => $data['availability'] ?? 'Unavailable',
+            'availability' => $data['availability'] ?? ($data['role'] === 'staff' ? 'Unavailable' : null),
             'reset_required' => (int) ($data['reset_required'] ?? 0),
             'token_version' => (int) ($data['token_version'] ?? 0),
             'status' => $data['status'] ?? 'active',
@@ -265,11 +272,14 @@ function seeded_user(string $email, int $id): array
     return [
         'id' => $id,
         'name' => 'Seeded User',
+        'first_name' => 'Seeded',
+        'middle_name' => null,
+        'last_name' => 'User',
         'email' => strtolower($email),
         'password' => password_hash('Password!1', PASSWORD_DEFAULT),
         'role' => 'customer',
         'contact_number' => '09123456789',
-        'availability' => 'Unavailable',
+        'availability' => null,
         'reset_required' => 0,
         'token_version' => 0,
         'status' => 'active',

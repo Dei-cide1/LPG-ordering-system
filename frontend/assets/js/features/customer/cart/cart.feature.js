@@ -15,8 +15,8 @@
         });
     }
 
-    function removeCartItem(productId, options) {
-        return global.API.del('cart', { product_id: productId }, options).then(function (response) {
+    function removeCartItem(cartItemId, options) {
+        return global.API.del('cart', { cart_item_id: cartItemId }, options).then(function (response) {
             return global.UI.payloadOf(response);
         });
     }
@@ -38,17 +38,17 @@
         }
     }
 
-    function writeSelection(productIds) {
+    function writeSelection(cartItemIds) {
         try {
-            global.sessionStorage.setItem(CHECKOUT_SELECTION_KEY, JSON.stringify(productIds));
+            global.sessionStorage.setItem(CHECKOUT_SELECTION_KEY, JSON.stringify(cartItemIds));
         } catch (error) {
             // Ignore storage failures.
         }
     }
 
-    function syncSelection(items, selectedProductIds) {
+    function syncSelection(items, selectedCartItemIds) {
         var availableIds = (Array.isArray(items) ? items : []).map(function (item) {
-            return Number(item.product_id || 0);
+            return Number(item.id || 0);
         }).filter(function (productId) {
             return productId > 0;
         });
@@ -58,9 +58,9 @@
             return [];
         }
 
-        var hasExplicitSelection = Array.isArray(selectedProductIds);
-        var selected = (hasExplicitSelection ? selectedProductIds : []).filter(function (productId) {
-            return availableIds.indexOf(productId) !== -1;
+        var hasExplicitSelection = Array.isArray(selectedCartItemIds);
+        var selected = (hasExplicitSelection ? selectedCartItemIds : []).filter(function (cartItemId) {
+            return availableIds.indexOf(cartItemId) !== -1;
         });
 
         if (!hasExplicitSelection) {
@@ -71,12 +71,12 @@
         return selected;
     }
 
-    function renderCartItems(container, totalNode, selectedCountNode, cart, selectedProductIds) {
+    function renderCartItems(container, totalNode, selectedCountNode, cart, selectedCartItemIds) {
         var items = cart && Array.isArray(cart.items) ? cart.items : [];
-        var selected = Array.isArray(selectedProductIds) ? selectedProductIds : [];
+        var selected = Array.isArray(selectedCartItemIds) ? selectedCartItemIds : [];
         var selectedTotal = items.reduce(function (sum, item) {
-            var productId = Number(item.product_id || 0);
-            if (selected.indexOf(productId) === -1) {
+            var cartItemId = Number(item.id || 0);
+            if (selected.indexOf(cartItemId) === -1) {
                 return sum;
             }
 
@@ -103,19 +103,20 @@
         }
 
         items.forEach(function (item) {
+            var cartItemId = Number(item.id || 0);
             var productId = Number(item.product_id || 0);
-            var checked = selected.indexOf(productId) !== -1;
+            var checked = selected.indexOf(cartItemId) !== -1;
             var row = document.createElement('div');
             row.className = 'border rounded-3 p-3 mb-3';
-            row.setAttribute('data-product-id', productId);
+            row.setAttribute('data-cart-item-id', cartItemId);
             row.innerHTML =
                 '<div class="d-flex flex-column flex-lg-row justify-content-between gap-3">' +
                     '<div class="d-flex gap-3">' +
                         '<div class="form-check pt-1">' +
-                            '<input data-role="select-item" type="checkbox" class="form-check-input" id="checkout-select-' + productId + '"' + (checked ? ' checked' : '') + '>' +
+                            '<input data-role="select-item" type="checkbox" class="form-check-input" id="checkout-select-' + cartItemId + '"' + (checked ? ' checked' : '') + '>' +
                         '</div>' +
                         '<div>' +
-                            '<label class="form-check-label d-block" for="checkout-select-' + productId + '">' +
+                            '<label class="form-check-label d-block" for="checkout-select-' + cartItemId + '">' +
                                 '<h2 class="h5 mb-1">' + global.UI.escapeHtml(item.product_name) + '</h2>' +
                             '</label>' +
                             '<div class="text-secondary small mb-1">' + global.UI.escapeHtml(item.size || 'Standard') + '</div>' +
@@ -150,7 +151,7 @@
         var guard = global.UI.createAsyncGuard();
         var state = {
             cart: { items: [], total: 0 },
-            selectedProductIds: [],
+            selectedCartItemIds: [],
             status: 'init',
             error: null
         };
@@ -176,12 +177,12 @@
         }
 
         function renderCart() {
-            renderCartItems(cartItems, cartTotal, selectedItemsCount, state.cart, state.selectedProductIds);
-            continueCheckoutBtn.disabled = state.selectedProductIds.length === 0;
+            renderCartItems(cartItems, cartTotal, selectedItemsCount, state.cart, state.selectedCartItemIds);
+            continueCheckoutBtn.disabled = state.selectedCartItemIds.length === 0;
         }
 
-        function updateSelection(productIds) {
-            state.selectedProductIds = syncSelection(state.cart.items, productIds);
+        function updateSelection(cartItemIds) {
+            state.selectedCartItemIds = syncSelection(state.cart.items, cartItemIds);
             renderCart();
         }
 
@@ -197,7 +198,7 @@
                     return;
                 }
 
-                state.selectedProductIds = syncSelection(state.cart.items, readSelection());
+                state.selectedCartItemIds = syncSelection(state.cart.items, readSelection());
                 renderCart();
                 state.status = 'success';
                 global.UI.setRequestState(pageMessage, 'success');
@@ -209,7 +210,7 @@
                 state.status = 'error';
                 state.error = error;
                 state.cart = { items: [], total: 0 };
-                state.selectedProductIds = [];
+                state.selectedCartItemIds = [];
                 renderCart();
                 global.UI.setRequestState(pageMessage, 'error', global.AppUI.getErrorMessage(error), loadCart);
             }
@@ -221,17 +222,17 @@
                 return;
             }
 
-            var row = checkbox.closest('[data-product-id]');
-            var productId = Number(row && row.getAttribute('data-product-id') || 0);
-            if (productId <= 0) {
+            var row = checkbox.closest('[data-cart-item-id]');
+            var cartItemId = Number(row && row.getAttribute('data-cart-item-id') || 0);
+            if (cartItemId <= 0) {
                 return;
             }
 
-            var nextSelection = state.selectedProductIds.slice();
-            var existingIndex = nextSelection.indexOf(productId);
+            var nextSelection = state.selectedCartItemIds.slice();
+            var existingIndex = nextSelection.indexOf(cartItemId);
 
             if (checkbox.checked && existingIndex === -1) {
-                nextSelection.push(productId);
+                nextSelection.push(cartItemId);
             } else if (!checkbox.checked && existingIndex !== -1) {
                 nextSelection.splice(existingIndex, 1);
             }
@@ -246,8 +247,8 @@
                 return;
             }
 
-            var row = button.closest('[data-product-id]');
-            var productId = Number(row && row.getAttribute('data-product-id') || 0);
+            var row = button.closest('[data-cart-item-id]');
+            var cartItemId = Number(row && row.getAttribute('data-cart-item-id') || 0);
             var quantity = Number(row.querySelector('[data-role="quantity"]').value || 0);
             var purchaseType = String(row.querySelector('[data-role="purchase-type"]').value || 'PURCHASE');
 
@@ -255,19 +256,19 @@
                 global.UI.setButtonLoading(button, true, 'Saving...');
 
                 if (button.getAttribute('data-action') === 'remove') {
-                    state.cart = await removeCartItem(productId, requestOptions());
-                    state.selectedProductIds = syncSelection(state.cart.items, state.selectedProductIds);
+                    state.cart = await removeCartItem(cartItemId, requestOptions());
+                    state.selectedCartItemIds = syncSelection(state.cart.items, state.selectedCartItemIds);
                     renderCart();
                     setMessage('success', 'Cart item removed successfully.');
                     return;
                 }
 
                 state.cart = await updateCartItem({
-                    product_id: productId,
+                    cart_item_id: cartItemId,
                     quantity: quantity,
                     purchase_type: purchaseType
                 }, requestOptions());
-                state.selectedProductIds = syncSelection(state.cart.items, state.selectedProductIds);
+                state.selectedCartItemIds = syncSelection(state.cart.items, state.selectedCartItemIds);
                 renderCart();
                 setMessage('success', 'Cart updated successfully.');
             } catch (error) {
@@ -283,9 +284,9 @@
 
         selectAllBtn.addEventListener('click', function () {
             var nextSelection = state.cart.items.map(function (item) {
-                return Number(item.product_id || 0);
-            }).filter(function (productId) {
-                return productId > 0;
+                return Number(item.id || 0);
+            }).filter(function (cartItemId) {
+                return cartItemId > 0;
             });
             writeSelection(nextSelection);
             updateSelection(nextSelection);
@@ -297,12 +298,12 @@
         });
 
         continueCheckoutBtn.addEventListener('click', function () {
-            if (!state.selectedProductIds.length) {
+            if (!state.selectedCartItemIds.length) {
                 setMessage('danger', 'Select at least one cart item before continuing to checkout.');
                 return;
             }
 
-            writeSelection(state.selectedProductIds);
+            writeSelection(state.selectedCartItemIds);
             global.location.href = '/frontend/pages/customer/checkout.html';
         });
 

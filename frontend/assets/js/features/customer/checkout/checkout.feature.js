@@ -99,9 +99,9 @@
         }
     }
 
-    function writeSelection(productIds) {
+    function writeSelection(cartItemIds) {
         try {
-            global.sessionStorage.setItem(CHECKOUT_SELECTION_KEY, JSON.stringify(productIds));
+            global.sessionStorage.setItem(CHECKOUT_SELECTION_KEY, JSON.stringify(cartItemIds));
         } catch (error) {
             // Ignore storage failures.
         }
@@ -133,7 +133,7 @@
         return availableItems;
     }
 
-    function renderSummary(container, cart, selectedProductIds, buyNowState, buyNowProduct, rewardCatalog, rewardSelectionEnabled, purchaseType, settings) {
+    function renderSummary(container, cart, selectedCartItemIds, buyNowState, buyNowProduct, rewardCatalog, rewardSelectionEnabled, purchaseType, settings) {
         if (!container) {
             return;
         }
@@ -184,7 +184,7 @@
         }
 
         var paidItems = (cart && Array.isArray(cart.items) ? cart.items : []).filter(function (item) {
-            return selectedProductIds.indexOf(Number(item.product_id || 0)) !== -1;
+            return selectedCartItemIds.indexOf(Number(item.id || 0)) !== -1;
         });
 
         if (!paidItems.length) {
@@ -207,14 +207,14 @@
             '<div class="d-grid gap-3">' +
                 paidItems.map(function (item) {
                     return '' +
-                        '<div class="border rounded-4 p-3 bg-white" data-checkout-product-id="' + Number(item.product_id || 0) + '">' +
+                        '<div class="border rounded-4 p-3 bg-white" data-checkout-cart-item-id="' + Number(item.id || 0) + '">' +
                             '<div class="d-flex justify-content-between gap-3">' +
                                 '<div>' +
                                     '<div class="fw-semibold">' + global.UI.escapeHtml(item.product_name) + '</div>' +
                                     '<div class="small text-secondary">' + global.UI.escapeHtml(item.size || 'Standard') + '</div>' +
                                     '<div class="small text-secondary mt-2">Quantity: ' + Number(item.quantity || 0) + '</div>' +
                                     '<div class="small text-secondary">Purchase type: ' + global.UI.escapeHtml(item.purchase_type === 'EXCHANGE' ? 'Exchange' : 'Purchase') + '</div>' +
-                                    '<button type="button" class="btn btn-outline-secondary btn-sm mt-3" data-action="edit-checkout-item" data-source="cart" data-product-id="' + Number(item.product_id || 0) + '">Edit Item</button>' +
+                                    '<button type="button" class="btn btn-outline-secondary btn-sm mt-3" data-action="edit-checkout-item" data-source="cart" data-cart-item-id="' + Number(item.id || 0) + '">Edit Item</button>' +
                                 '</div>' +
                                 '<div class="text-end">' +
                                     '<div class="small text-secondary">Subtotal</div>' +
@@ -475,7 +475,7 @@
             rewardCatalog: { products: [], available_redemptions: 0 },
             redeemRewards: false,
             purchaseType: buyNowState.purchaseType,
-            selectedProductIds: [],
+            selectedCartItemIds: [],
             selectedAddressId: null,
             didExplicitlyClearAddress: false,
             reopenAddressSelectionOnEditClose: false,
@@ -492,7 +492,7 @@
             isDefault: document.getElementById('addressEditDefault')
         };
         var itemEditFields = {
-            productId: document.getElementById('checkoutItemEditProductId'),
+            cartItemId: document.getElementById('checkoutItemEditProductId'),
             source: document.getElementById('checkoutItemEditSource'),
             quantity: document.getElementById('checkoutItemEditQuantity'),
             purchaseTypeInputs: document.querySelectorAll('input[name="checkoutItemEditPurchaseType"]')
@@ -570,14 +570,14 @@
             });
         }
 
-        function findSelectedCartItem(productId) {
+        function findSelectedCartItem(cartItemId) {
             var items = state.cart && Array.isArray(state.cart.items) ? state.cart.items : [];
             return items.find(function (item) {
-                return Number(item.product_id || 0) === Number(productId);
+                return Number(item.id || 0) === Number(cartItemId);
             }) || null;
         }
 
-        function openItemEditModal(source, productId) {
+        function openItemEditModal(source, cartItemId) {
             var quantity = 1;
             var purchaseType = state.purchaseType;
             var title = 'Edit Item';
@@ -587,7 +587,7 @@
                 purchaseType = state.purchaseType;
                 title = buyNowProductName();
             } else {
-                var item = findSelectedCartItem(productId);
+                var item = findSelectedCartItem(cartItemId);
                 if (!item) {
                     setMessage('danger', 'Unable to find that checkout item.');
                     return;
@@ -599,7 +599,7 @@
             }
 
             itemEditTitle.textContent = title;
-            itemEditFields.productId.value = String(productId || 0);
+            itemEditFields.cartItemId.value = String(cartItemId || 0);
             itemEditFields.source.value = source;
             itemEditFields.quantity.value = String(Math.max(1, quantity));
             syncItemEditPurchaseType(purchaseType);
@@ -650,17 +650,19 @@
 
             if (!Array.isArray(selectedIds)) {
                 selectedIds = allItems.map(function (item) {
-                    return Number(item.product_id || 0);
-                }).filter(function (productId) {
-                    return productId > 0;
+                    return Number(item.id || 0);
+                }).filter(function (cartItemId) {
+                    return cartItemId > 0;
                 });
             }
 
-            state.selectedProductIds = selectedIds.filter(function (productId) {
+            state.selectedCartItemIds = selectedIds.filter(function (cartItemId) {
                 return allItems.some(function (item) {
-                    return Number(item.product_id || 0) === productId;
+                    return Number(item.id || 0) === cartItemId;
                 });
             });
+
+            writeSelection(state.selectedCartItemIds);
 
             return {
                 items: allItems,
@@ -671,18 +673,18 @@
         function renderCheckout() {
             resolveSelectedAddress();
             state.purchaseType = normalizePurchaseType(buyNowState.purchaseType || state.purchaseType);
-            renderSummary(summary, state.cart, state.selectedProductIds, buyNowState, state.buyNowProduct, state.rewardCatalog, state.redeemRewards, state.purchaseType, state.settings);
+            renderSummary(summary, state.cart, state.selectedCartItemIds, buyNowState, state.buyNowProduct, state.rewardCatalog, state.redeemRewards, state.purchaseType, state.settings);
             renderRewardCatalog(rewardCatalogList, rewardCatalogSummary, state.rewardCatalog, state.redeemRewards);
             redeemRewardsToggle.checked = state.redeemRewards;
             submitBtn.disabled = state.completedOrderId !== null
                 || state.successModalVisible
-                || ((!buyNowState.productId && state.selectedProductIds.length === 0) || !getSelectedAddress() || !deliveryDateInput.value);
+                || ((!buyNowState.productId && state.selectedCartItemIds.length === 0) || !getSelectedAddress() || !deliveryDateInput.value);
         }
 
         function showSuccessModal(orderId) {
             state.completedOrderId = Number(orderId || 0) > 0 ? Number(orderId) : null;
             state.successModalVisible = true;
-            state.selectedProductIds = [];
+            state.selectedCartItemIds = [];
             state.redeemRewards = false;
             state.cart = { items: [], total: 0 };
             state.rewardCatalog = { products: [], available_redemptions: 0 };
@@ -823,7 +825,7 @@
 
                     payload = await buyNow(buyNowPayload, requestOptions());
                 } else {
-                    if (!state.selectedProductIds.length) {
+                    if (!state.selectedCartItemIds.length) {
                         throw new Error('Select at least one cart item before checking out.');
                     }
 
@@ -831,7 +833,7 @@
                         address_id: Number(selectedAddress.id),
                         delivery_date: deliveryDateInput.value,
                         time_slot: timeSlotSelect.value,
-                        selected_product_ids: state.selectedProductIds.slice()
+                        selected_cart_item_ids: state.selectedCartItemIds.slice()
                     };
 
                     if (state.redeemRewards) {
@@ -872,7 +874,13 @@
 
             openItemEditModal(
                 button.getAttribute('data-source') || 'cart',
-                Number(button.getAttribute('data-product-id') || 0)
+                Number(
+                    button.getAttribute(
+                        button.getAttribute('data-source') === 'buy-now'
+                            ? 'data-product-id'
+                            : 'data-cart-item-id'
+                    ) || 0
+                )
             );
         });
 
@@ -881,11 +889,11 @@
             setItemEditMessage('', '');
 
             var source = itemEditFields.source.value || 'cart';
-            var productId = Number(itemEditFields.productId.value || 0);
+            var cartItemId = Number(itemEditFields.cartItemId.value || 0);
             var quantity = Number(itemEditFields.quantity.value || 0);
             var purchaseType = getItemEditPurchaseType();
 
-            if (productId <= 0 || !Number.isInteger(quantity) || quantity <= 0) {
+            if ((source !== 'buy-now' && cartItemId <= 0) || !Number.isInteger(quantity) || quantity <= 0) {
                 setItemEditMessage('danger', 'Enter a valid quantity.');
                 return;
             }
@@ -899,7 +907,7 @@
                     state.purchaseType = purchaseType;
                 } else {
                     var nextCart = await updateCartItem({
-                        product_id: productId,
+                        cart_item_id: cartItemId,
                         quantity: quantity,
                         purchase_type: purchaseType
                     }, requestOptions());
@@ -1047,7 +1055,6 @@
                     label: editFields.label.value,
                     house_street: editFields.street.value,
                     barangay_id: Number(editFields.area.value || 0),
-                    city: editFields.city.value,
                     is_default: editFields.isDefault.checked
                 };
                 var savedAddress;

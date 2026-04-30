@@ -53,6 +53,7 @@ class AuthService
         $password = (string) ($data['password'] ?? '');
         $otpCode = trim((string) ($data['otp_code'] ?? ''));
         $contactNumber = $this->normalizeContactNumber($data['contact_number'] ?? null);
+        $nameParts = $this->resolveRegistrationNameParts($data);
 
         $this->assertPasswordStrength($password);
 
@@ -85,7 +86,10 @@ class AuthService
             }
 
             $userId = $this->userModel->createUser([
-                'name' => $data['name'],
+                'name' => $this->composeFullName($nameParts),
+                'first_name' => $nameParts['first_name'],
+                'middle_name' => $nameParts['middle_name'],
+                'last_name' => $nameParts['last_name'],
                 'email' => $email,
                 'password' => $passwordHash,
                 'role' => $effectiveRole,
@@ -279,6 +283,9 @@ class AuthService
         return [
             'id' => (int) $user['id'],
             'name' => $user['name'],
+            'first_name' => (string) ($user['first_name'] ?? ''),
+            'middle_name' => $this->normalizeNullableString($user['middle_name'] ?? null),
+            'last_name' => (string) ($user['last_name'] ?? ''),
             'email' => $user['email'],
             'role' => $user['role'],
             'status' => $user['status'],
@@ -330,6 +337,67 @@ class AuthService
         }
 
         return $normalized;
+    }
+
+    private function resolveRegistrationNameParts(array $data): array
+    {
+        $firstName = trim((string) ($data['first_name'] ?? ''));
+        $middleName = $this->normalizeNullableString($data['middle_name'] ?? null);
+        $lastName = trim((string) ($data['last_name'] ?? ''));
+
+        if ($firstName !== '' && $lastName !== '') {
+            return [
+                'first_name' => $firstName,
+                'middle_name' => $middleName,
+                'last_name' => $lastName,
+            ];
+        }
+
+        $fullName = trim((string) ($data['name'] ?? ''));
+        if ($fullName === '') {
+            throw new RuntimeException('Name is required.', 422);
+        }
+
+        return $this->splitFullName($fullName);
+    }
+
+    private function splitFullName(string $name): array
+    {
+        $parts = preg_split('/\s+/', trim($name)) ?: [];
+        $parts = array_values(array_filter($parts, static fn(string $part): bool => $part !== ''));
+
+        if (count($parts) < 2) {
+            throw new RuntimeException('Name must include at least first name and last name.', 422);
+        }
+
+        $firstName = array_shift($parts);
+        $lastName = array_pop($parts);
+        $middleName = $parts !== [] ? implode(' ', $parts) : null;
+
+        return [
+            'first_name' => (string) $firstName,
+            'middle_name' => $middleName,
+            'last_name' => (string) $lastName,
+        ];
+    }
+
+    private function composeFullName(array $nameParts): string
+    {
+        return trim(implode(' ', array_filter([
+            trim((string) ($nameParts['first_name'] ?? '')),
+            trim((string) ($nameParts['middle_name'] ?? '')),
+            trim((string) ($nameParts['last_name'] ?? '')),
+        ], static fn(string $part): bool => $part !== '')));
+    }
+
+    private function normalizeNullableString(mixed $value): ?string
+    {
+        if ($value === null) {
+            return null;
+        }
+
+        $normalized = trim((string) $value);
+        return $normalized === '' ? null : $normalized;
     }
 
     private function requestOtpForPurpose(string $email, string $purpose): void

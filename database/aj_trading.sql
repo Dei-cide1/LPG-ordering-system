@@ -4,23 +4,31 @@ USE aj_trading;
 
 CREATE TABLE users (
     id INT AUTO_INCREMENT PRIMARY KEY,
-    name VARCHAR(100) NOT NULL,
+    first_name VARCHAR(100) NOT NULL,
+    middle_name VARCHAR(100) NULL,
+    last_name VARCHAR(100) NOT NULL,
     email VARCHAR(100) NOT NULL UNIQUE,
     password VARCHAR(255) NOT NULL,
     role ENUM('customer', 'staff', 'admin') NOT NULL,
     contact_number VARCHAR(20),
-    availability ENUM('Available', 'Unavailable') DEFAULT 'Unavailable',
     reset_required BOOLEAN DEFAULT FALSE,
     token_version INT DEFAULT 0,
     status ENUM('active', 'inactive') DEFAULT 'active',
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 
+CREATE TABLE staff_profiles (
+    user_id INT PRIMARY KEY,
+    availability ENUM('Available', 'Unavailable') NOT NULL DEFAULT 'Unavailable',
+    CONSTRAINT fk_staff_profiles_user_id FOREIGN KEY (user_id) REFERENCES users(id)
+);
+
 CREATE TABLE service_areas (
     id INT AUTO_INCREMENT PRIMARY KEY,
     barangay_name VARCHAR(100) NOT NULL,
     city VARCHAR(100) NOT NULL,
-    status ENUM('active', 'inactive') DEFAULT 'active'
+    status ENUM('active', 'inactive') DEFAULT 'active',
+    CONSTRAINT uq_service_areas_barangay_city UNIQUE (barangay_name, city)
 );
 
 CREATE TABLE settings (
@@ -35,7 +43,6 @@ CREATE TABLE customer_addresses (
     label VARCHAR(100) NOT NULL,
     house_street TEXT NOT NULL,
     barangay_id INT NOT NULL,
-    city VARCHAR(100) NOT NULL,
     recipient_name VARCHAR(100) NOT NULL,
     contact_number VARCHAR(20) NULL,
     is_default BOOLEAN DEFAULT FALSE,
@@ -66,7 +73,7 @@ CREATE TABLE cart_items (
     purchase_type ENUM('EXCHANGE','PURCHASE') NOT NULL DEFAULT 'PURCHASE',
     return_empty BOOLEAN DEFAULT FALSE,
     added_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-    CONSTRAINT uq_cart_customer_product UNIQUE (customer_id, product_id),
+    CONSTRAINT uq_cart_customer_product_purchase UNIQUE (customer_id, product_id, purchase_type),
     CONSTRAINT fk_cart_items_customer_id FOREIGN KEY (customer_id) REFERENCES users(id),
     CONSTRAINT fk_cart_items_product_id FOREIGN KEY (product_id) REFERENCES products(id)
 );
@@ -154,13 +161,11 @@ CREATE TABLE reward_ledger (
 CREATE TABLE transactions (
     id INT AUTO_INCREMENT PRIMARY KEY,
     order_id INT NOT NULL UNIQUE,
-    customer_id INT NOT NULL,
     amount DECIMAL(10,2) NOT NULL,
     payment_status ENUM('Paid', 'Unpaid') DEFAULT 'Unpaid',
     confirmed_by INT NULL,
     confirmed_at TIMESTAMP NULL,
     CONSTRAINT fk_transactions_order_id FOREIGN KEY (order_id) REFERENCES orders(id),
-    CONSTRAINT fk_transactions_customer_id FOREIGN KEY (customer_id) REFERENCES users(id),
     CONSTRAINT fk_transactions_confirmed_by FOREIGN KEY (confirmed_by) REFERENCES users(id)
 );
 
@@ -204,13 +209,17 @@ CREATE INDEX idx_activity_logs_created_id ON activity_logs(created_at, id);
 -- Replace in production and rotate credentials after first login.
 -- ---------------------------------------------------------------------------
 
-INSERT INTO users (id, name, email, password, role, contact_number, availability, reset_required, token_version, status) VALUES
-(1, 'System Admin', 'admin@gmail.com', '$2y$10$g0tULIsV.CeKIcVB7DrwX.2YNpIpC9URCWnwDB6gWYoCuQg1VYWeS', 'admin', '09170000001', 'Unavailable', 0, 0, 'active'),
-(2, 'Marco Dela Cruz', 'staff1@gmail.com', '$2y$10$lkyn73FSBBIg1SgyNo/ukehFF2xjqDseAjXXEekyyt/gOPRCaWYUe', 'staff', '09170000002', 'Available', 0, 0, 'active'),
-(3, 'Ramon Santos', 'staff2@gmail.com', '$2y$10$lkyn73FSBBIg1SgyNo/ukehFF2xjqDseAjXXEekyyt/gOPRCaWYUe', 'staff', '09170000003', 'Unavailable', 0, 0, 'active'),
-(4, 'Ana Reyes', 'ana@gmail.com', '$2y$10$monywNkXjJYgfwe61Xw6w.RGMr3ltWZLwFKEn66Tw1z4kF5u6Yfvm', 'customer', '09170000004', 'Unavailable', 0, 0, 'active'),
-(5, 'Leo Garcia', 'leo@gmail.com', '$2y$10$monywNkXjJYgfwe61Xw6w.RGMr3ltWZLwFKEn66Tw1z4kF5u6Yfvm', 'customer', '09170000005', 'Unavailable', 0, 0, 'active'),
-(6, 'Mia Lopez', 'mia@gmail.com', '$2y$10$monywNkXjJYgfwe61Xw6w.RGMr3ltWZLwFKEn66Tw1z4kF5u6Yfvm', 'customer', '09170000006', 'Unavailable', 0, 0, 'active');
+INSERT INTO users (id, first_name, middle_name, last_name, email, password, role, contact_number, reset_required, token_version, status) VALUES
+(1, 'System', NULL, 'Admin', 'admin@gmail.com', '$2y$10$g0tULIsV.CeKIcVB7DrwX.2YNpIpC9URCWnwDB6gWYoCuQg1VYWeS', 'admin', '09170000001', 0, 0, 'active'),
+(2, 'Marco', 'Dela', 'Cruz', 'staff1@gmail.com', '$2y$10$lkyn73FSBBIg1SgyNo/ukehFF2xjqDseAjXXEekyyt/gOPRCaWYUe', 'staff', '09170000002', 0, 0, 'active'),
+(3, 'Ramon', NULL, 'Santos', 'staff2@gmail.com', '$2y$10$lkyn73FSBBIg1SgyNo/ukehFF2xjqDseAjXXEekyyt/gOPRCaWYUe', 'staff', '09170000003', 0, 0, 'active'),
+(4, 'Ana', NULL, 'Reyes', 'ana@gmail.com', '$2y$10$monywNkXjJYgfwe61Xw6w.RGMr3ltWZLwFKEn66Tw1z4kF5u6Yfvm', 'customer', '09170000004', 0, 0, 'active'),
+(5, 'Leo', NULL, 'Garcia', 'leo@gmail.com', '$2y$10$monywNkXjJYgfwe61Xw6w.RGMr3ltWZLwFKEn66Tw1z4kF5u6Yfvm', 'customer', '09170000005', 0, 0, 'active'),
+(6, 'Mia', NULL, 'Lopez', 'mia@gmail.com', '$2y$10$monywNkXjJYgfwe61Xw6w.RGMr3ltWZLwFKEn66Tw1z4kF5u6Yfvm', 'customer', '09170000006', 0, 0, 'active');
+
+INSERT INTO staff_profiles (user_id, availability) VALUES
+(2, 'Available'),
+(3, 'Unavailable');
 
 INSERT INTO service_areas (id, barangay_name, city, status) VALUES
 (1, 'Poblacion', 'Mabalacat City', 'active'),
@@ -226,11 +235,11 @@ INSERT INTO settings (`key`, `value`) VALUES
 ('contact_phone', '09123456789'),
 ('session_timeout_seconds', '86400');
 
-INSERT INTO customer_addresses (id, customer_id, label, house_street, barangay_id, city, recipient_name, contact_number, is_default) VALUES
-(1, 4, 'Home', 'Blk 3 Lot 12, Sto Nino St.', 1, 'Mabalacat City', 'Ana Reyes', '09170000004', 1),
-(2, 4, 'Sari-Sari Store', 'McArthur Highway Corner Rizal', 2, 'Mabalacat City', 'Ana Reyes', '09170000004', 0),
-(3, 5, 'Home', 'Purok 5, Orchid Lane', 3, 'Mabalacat City', 'Leo Garcia', '09170000005', 1),
-(4, 6, 'Apartment', 'Unit 4B, Luna Residences', 2, 'Mabalacat City', 'Mia Lopez', '09170000006', 1);
+INSERT INTO customer_addresses (id, customer_id, label, house_street, barangay_id, recipient_name, contact_number, is_default) VALUES
+(1, 4, 'Home', 'Blk 3 Lot 12, Sto Nino St.', 1, 'Ana Reyes', '09170000004', 1),
+(2, 4, 'Sari-Sari Store', 'McArthur Highway Corner Rizal', 2, 'Ana Reyes', '09170000004', 0),
+(3, 5, 'Home', 'Purok 5, Orchid Lane', 3, 'Leo Garcia', '09170000005', 1),
+(4, 6, 'Apartment', 'Unit 4B, Luna Residences', 2, 'Mia Lopez', '09170000006', 1);
 
 INSERT INTO products (id, name, description, size, price_with_return, price_without_return, stock_quantity, image, is_reward, status) VALUES
 (1, 'LPG Cylinder', 'Standard household LPG cylinder.', '11kg', 920.00, 2850.00, 120, 'assets/images/lpg-11kg.png', 0, 'available'),
@@ -265,11 +274,11 @@ INSERT INTO deliveries (id, order_id, staff_id, empty_received, assigned_at, sta
 INSERT INTO cancellation_requests (id, order_id, requested_by, reason, status) VALUES
 (1, 3, 4, 'Customer changed schedule due to travel.', 'Pending');
 
-INSERT INTO transactions (id, order_id, customer_id, amount, payment_status, confirmed_by, confirmed_at) VALUES
-(1, 1, 4, 920.00, 'Paid', 2, '2026-03-24 09:10:00'),
-(2, 2, 5, 1850.00, 'Unpaid', NULL, NULL),
-(3, 5, 4, 1840.00, 'Paid', 3, '2026-03-26 15:20:00'),
-(4, 6, 5, 920.00, 'Unpaid', NULL, NULL);
+INSERT INTO transactions (id, order_id, amount, payment_status, confirmed_by, confirmed_at) VALUES
+(1, 1, 920.00, 'Paid', 2, '2026-03-24 09:10:00'),
+(2, 2, 1850.00, 'Unpaid', NULL, NULL),
+(3, 5, 1840.00, 'Paid', 3, '2026-03-26 15:20:00'),
+(4, 6, 920.00, 'Unpaid', NULL, NULL);
 
 INSERT INTO activity_logs (id, user_id, action, description, reference_id, reference_type, created_at) VALUES
 (1, 1, 'CREATE_PRODUCT', 'Admin created initial LPG products.', 1, 'product', '2026-03-23 08:00:00'),
@@ -290,5 +299,4 @@ ALTER TABLE cancellation_requests AUTO_INCREMENT = 2;
 ALTER TABLE reward_ledger AUTO_INCREMENT = 1;
 ALTER TABLE transactions AUTO_INCREMENT = 5;
 ALTER TABLE activity_logs AUTO_INCREMENT = 5;
-
 

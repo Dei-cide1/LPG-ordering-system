@@ -45,7 +45,6 @@ class AddressService
             'label' => $data['label'],
             'house_street' => $data['house_street'],
             'barangay_id' => (int) $data['barangay_id'],
-            'city' => $data['city'],
             'recipient_name' => $this->resolveRecipientName($customerId),
             'contact_number' => $this->resolveRecipientPhone($customerId),
             'is_default' => $shouldSetDefault ? 1 : 0,
@@ -81,7 +80,6 @@ class AddressService
             'label' => $data['label'],
             'house_street' => $data['house_street'],
             'barangay_id' => (int) $data['barangay_id'],
-            'city' => $data['city'],
             'recipient_name' => $this->resolveRecipientName($customerId),
             'contact_number' => $this->resolveRecipientPhone($customerId),
         ]);
@@ -181,7 +179,7 @@ class AddressService
 
     private function validateAddressPayload(array $data): void
     {
-        $required = ['label', 'house_street', 'barangay_id', 'city'];
+        $required = ['label', 'house_street', 'barangay_id'];
         foreach ($required as $field) {
             if (!array_key_exists($field, $data) || $data[$field] === '' || $data[$field] === null) {
                 throw new RuntimeException('Missing address field: ' . $field);

@@ -38,17 +38,26 @@ class UserService
             throw new RuntimeException('User not found.');
         }
 
-        $name = trim((string) ($data['name'] ?? ''));
-        if ($name === '') {
-            throw new RuntimeException('Name is required.');
-        }
+        $nameParts = $this->resolveNameParts($data, $user);
 
         $contactNumber = array_key_exists('contact_number', $data)
             ? $this->normalizeNullableString($data['contact_number'])
             : $this->normalizeNullableString($user['contact_number'] ?? null);
 
-        $updated = $this->userModel->updateProfile($userId, $name, $contactNumber);
-        if (!$updated && $name === (string) $user['name'] && $contactNumber === $this->normalizeNullableString($user['contact_number'] ?? null)) {
+        $updated = $this->userModel->updateProfile(
+            $userId,
+            $nameParts['first_name'],
+            $nameParts['middle_name'],
+            $nameParts['last_name'],
+            $contactNumber
+        );
+        if (
+            !$updated
+            && $nameParts['first_name'] === (string) ($user['first_name'] ?? '')
+            && $nameParts['middle_name'] === $this->normalizeNullableString($user['middle_name'] ?? null)
+            && $nameParts['last_name'] === (string) ($user['last_name'] ?? '')
+            && $contactNumber === $this->normalizeNullableString($user['contact_number'] ?? null)
+        ) {
             return $this->toProfile($user);
         }
 
@@ -95,9 +104,58 @@ class UserService
         return [
             'id' => (int) $user['id'],
             'name' => (string) $user['name'],
+            'first_name' => (string) ($user['first_name'] ?? ''),
+            'middle_name' => $this->normalizeNullableString($user['middle_name'] ?? null),
+            'last_name' => (string) ($user['last_name'] ?? ''),
             'email' => (string) $user['email'],
             'contact_number' => $this->normalizeNullableString($user['contact_number'] ?? null),
             'role' => (string) $user['role'],
+        ];
+    }
+
+    private function resolveNameParts(array $data, array $existingUser): array
+    {
+        $firstName = trim((string) ($data['first_name'] ?? ''));
+        $middleName = $this->normalizeNullableString($data['middle_name'] ?? null);
+        $lastName = trim((string) ($data['last_name'] ?? ''));
+
+        if ($firstName !== '' && $lastName !== '') {
+            return [
+                'first_name' => $firstName,
+                'middle_name' => $middleName,
+                'last_name' => $lastName,
+            ];
+        }
+
+        $fullName = trim((string) ($data['name'] ?? ''));
+        if ($fullName === '') {
+            $fullName = trim((string) ($existingUser['name'] ?? ''));
+        }
+
+        if ($fullName === '') {
+            throw new RuntimeException('Name is required.');
+        }
+
+        return $this->splitFullName($fullName);
+    }
+
+    private function splitFullName(string $name): array
+    {
+        $parts = preg_split('/\s+/', trim($name)) ?: [];
+        $parts = array_values(array_filter($parts, static fn(string $part): bool => $part !== ''));
+
+        if (count($parts) < 2) {
+            throw new RuntimeException('Name must include at least first name and last name.');
+        }
+
+        $firstName = array_shift($parts);
+        $lastName = array_pop($parts);
+        $middleName = $parts !== [] ? implode(' ', $parts) : null;
+
+        return [
+            'first_name' => (string) $firstName,
+            'middle_name' => $middleName,
+            'last_name' => (string) $lastName,
         ];
     }
 

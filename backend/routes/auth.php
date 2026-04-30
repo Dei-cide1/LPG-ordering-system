@@ -99,9 +99,16 @@ switch ($action) {
         enforce_roles((string) $authUser['role'], ['guest', 'admin']);
 
         $payload = get_json_input();
-        validate_required_fields($payload, ['name', 'email', 'password', 'otp_code', 'contact_number']);
+        validate_required_fields($payload, ['email', 'password', 'otp_code', 'contact_number']);
 
-        $name = sanitize_string($payload['name']);
+        $name = sanitize_nullable_string($payload['name'] ?? null);
+        $firstName = sanitize_nullable_string($payload['first_name'] ?? null);
+        $middleName = sanitize_nullable_string($payload['middle_name'] ?? null);
+        $lastName = sanitize_nullable_string($payload['last_name'] ?? null);
+        if (($name === null || $name === '') && (($firstName === null || $firstName === '') || ($lastName === null || $lastName === ''))) {
+            error_response('Name is required.', 422);
+        }
+
         $email = sanitize_email_input($payload['email']);
         $password = (string) $payload['password'];
         $otpCode = sanitize_string($payload['otp_code']);
@@ -112,6 +119,9 @@ switch ($action) {
         try {
             $result = $authService->register([
                 'name' => $name,
+                'first_name' => $firstName,
+                'middle_name' => $middleName,
+                'last_name' => $lastName,
                 'email' => $email,
                 'password' => $password,
                 'otp_code' => $otpCode,

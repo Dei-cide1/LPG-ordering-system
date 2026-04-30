@@ -16,8 +16,8 @@ class Transaction
     public function create(int $orderId, float $amount): int
     {
         $stmt = $this->db->prepare(
-            'INSERT INTO transactions (order_id, customer_id, amount, payment_status)
-             SELECT o.id, o.customer_id, :amount, :payment_status
+            'INSERT INTO transactions (order_id, amount, payment_status)
+             SELECT o.id, :amount, :payment_status
              FROM orders o
              WHERE o.id = :order_id'
         );
@@ -81,9 +81,10 @@ class Transaction
     public function getByOrder(int $orderId): ?array
     {
         $stmt = $this->db->prepare(
-            'SELECT id, order_id, customer_id, amount, payment_status, confirmed_by, confirmed_at
-             FROM transactions
-             WHERE order_id = :order_id
+            'SELECT t.id, t.order_id, o.customer_id, t.amount, t.payment_status, t.confirmed_by, t.confirmed_at
+             FROM transactions t
+             INNER JOIN orders o ON o.id = t.order_id
+             WHERE t.order_id = :order_id
              LIMIT 1'
         );
         $stmt->execute(['order_id' => $orderId]);

@@ -55,19 +55,18 @@ class OrderService
         int $addressId,
         string $deliveryDate,
         string $timeSlot,
-        array $selectedProductIds = [],
+        array $selectedCartItemIds = [],
         bool $redeemRewards = false
     ): array
     {
         $this->validateCreateOrderInput($customerId, $addressId);
 
-        $normalizedProductIds = $this->normalizeSelectedProductIds($selectedProductIds);
-        if ($normalizedProductIds === []) {
+        $normalizedCartItemIds = $this->normalizeSelectedCartItemIds($selectedCartItemIds);
+        if ($normalizedCartItemIds === []) {
             throw new RuntimeException('Select at least one cart item for checkout.');
         }
 
-        $this->productService->assertSellableProductIds($normalizedProductIds);
-        $cartItems = $this->cartItemModel->getByCustomerAndProductIds($customerId, $normalizedProductIds);
+        $cartItems = $this->cartItemModel->getByCustomerAndItemIds($customerId, $normalizedCartItemIds);
 
         if ($cartItems === []) {
             throw new RuntimeException('Cart is empty.');
@@ -92,7 +91,7 @@ class OrderService
             $timeSlot,
             $rawItems,
             true,
-            $normalizedProductIds,
+            $normalizedCartItemIds,
             $redeemRewards
         );
     }
@@ -212,7 +211,7 @@ class OrderService
         string $timeSlot,
         array $items,
         bool $clearCart = false,
-        array $clearProductIds = [],
+        array $clearCartItemIds = [],
         bool $redeemRewards = false
     ): array {
         $this->validateCreateOrderInput($customerId, $addressId);
@@ -275,10 +274,10 @@ class OrderService
             $this->transactionService->createCodTransactionRecord($orderId, (float) round($totalAmount, 2));
 
             if ($clearCart) {
-                if ($clearProductIds === []) {
+                if ($clearCartItemIds === []) {
                     $this->cartItemModel->clearByCustomerId($customerId);
                 } else {
-                    $this->cartItemModel->clearByCustomerIdAndProductIds($customerId, $clearProductIds);
+                    $this->cartItemModel->clearByCustomerIdAndItemIds($customerId, $clearCartItemIds);
                 }
             }
 
@@ -666,12 +665,12 @@ class OrderService
         return $normalized;
     }
 
-    private function normalizeSelectedProductIds(array $selectedProductIds): array
+    private function normalizeSelectedCartItemIds(array $selectedCartItemIds): array
     {
         return array_values(array_filter(
-            array_unique(array_map('intval', $selectedProductIds)),
-            static function (int $productId): bool {
-                return $productId > 0;
+            array_unique(array_map('intval', $selectedCartItemIds)),
+            static function (int $cartItemId): bool {
+                return $cartItemId > 0;
             }
         ));
     }

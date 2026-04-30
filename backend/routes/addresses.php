@@ -36,12 +36,11 @@ switch ($method) {
         }
 
         $payload = get_json_input();
-        validate_required_fields($payload, ['label', 'house_street', 'barangay_id', 'city']);
+        validate_required_fields($payload, ['label', 'house_street', 'barangay_id']);
 
         $payload['label'] = sanitize_string($payload['label']);
         $payload['house_street'] = sanitize_string($payload['house_street']);
         $payload['barangay_id'] = sanitize_int_input($payload['barangay_id']);
-        $payload['city'] = sanitize_string($payload['city']);
         $payload['is_default'] = sanitize_bool_input($payload['is_default'] ?? false);
 
         if ($payload['barangay_id'] <= 0) {
@@ -69,12 +68,11 @@ switch ($method) {
         }
 
         $payload = get_json_input();
-        validate_required_fields($payload, ['label', 'house_street', 'barangay_id', 'city']);
+        validate_required_fields($payload, ['label', 'house_street', 'barangay_id']);
 
         $payload['label'] = sanitize_string($payload['label']);
         $payload['house_street'] = sanitize_string($payload['house_street']);
         $payload['barangay_id'] = sanitize_int_input($payload['barangay_id']);
-        $payload['city'] = sanitize_string($payload['city']);
         $payload['is_default'] = sanitize_bool_input($payload['is_default'] ?? false);
 
         if ($payload['barangay_id'] <= 0) {

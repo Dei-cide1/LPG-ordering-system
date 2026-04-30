@@ -47,6 +47,27 @@ class CartItem
         return $stmt->fetchAll();
     }
 
+    public function getByCustomerAndItemIds(int $customerId, array $itemIds): array
+    {
+        if ($itemIds === []) {
+            return [];
+        }
+
+        $normalizedIds = array_values(array_unique(array_map('intval', $itemIds)));
+        $placeholders = implode(', ', array_fill(0, count($normalizedIds), '?'));
+        $params = array_merge([$customerId], $normalizedIds);
+
+        $stmt = $this->db->prepare(
+            "SELECT id, customer_id, product_id, quantity, purchase_type, return_empty, added_at
+             FROM cart_items
+             WHERE customer_id = ? AND id IN ($placeholders)
+             ORDER BY id ASC"
+        );
+        $stmt->execute($params);
+
+        return $stmt->fetchAll();
+    }
+
     public function getDetailedByCustomerId(int $customerId): array
     {
         $stmt = $this->db->prepare(
@@ -63,17 +84,48 @@ class CartItem
         return $stmt->fetchAll();
     }
 
-    public function findByCustomerAndProduct(int $customerId, int $productId): ?array
+    public function findByCustomerAndProduct(int $customerId, int $productId, ?string $purchaseType = null): ?array
+    {
+        if ($purchaseType !== null) {
+            $stmt = $this->db->prepare(
+                'SELECT id, customer_id, product_id, quantity, purchase_type, return_empty, added_at
+                 FROM cart_items
+                 WHERE customer_id = :customer_id AND product_id = :product_id AND purchase_type = :purchase_type
+                 LIMIT 1'
+            );
+            $stmt->execute([
+                'customer_id' => $customerId,
+                'product_id' => $productId,
+                'purchase_type' => $purchaseType,
+            ]);
+        } else {
+            $stmt = $this->db->prepare(
+                'SELECT id, customer_id, product_id, quantity, purchase_type, return_empty, added_at
+                 FROM cart_items
+                 WHERE customer_id = :customer_id AND product_id = :product_id
+                 LIMIT 1'
+            );
+            $stmt->execute([
+                'customer_id' => $customerId,
+                'product_id' => $productId,
+            ]);
+        }
+        $item = $stmt->fetch();
+
+        return $item ?: null;
+    }
+
+    public function findByIdAndCustomer(int $customerId, int $cartItemId): ?array
     {
         $stmt = $this->db->prepare(
             'SELECT id, customer_id, product_id, quantity, purchase_type, return_empty, added_at
              FROM cart_items
-             WHERE customer_id = :customer_id AND product_id = :product_id
+             WHERE customer_id = :customer_id AND id = :id
              LIMIT 1'
         );
         $stmt->execute([
             'customer_id' => $customerId,
-            'product_id' => $productId,
+            'id' => $cartItemId,
         ]);
         $item = $stmt->fetch();
 
@@ -114,15 +166,41 @@ class CartItem
         return $stmt->rowCount() > 0;
     }
 
-    public function deleteByCustomerAndProduct(int $customerId, int $productId): bool
+    public function deleteByCustomerAndProduct(int $customerId, int $productId, ?string $purchaseType = null): bool
+    {
+        if ($purchaseType !== null) {
+            $stmt = $this->db->prepare(
+                'DELETE FROM cart_items
+                 WHERE customer_id = :customer_id AND product_id = :product_id AND purchase_type = :purchase_type'
+            );
+            $stmt->execute([
+                'customer_id' => $customerId,
+                'product_id' => $productId,
+                'purchase_type' => $purchaseType,
+            ]);
+        } else {
+            $stmt = $this->db->prepare(
+                'DELETE FROM cart_items
+                 WHERE customer_id = :customer_id AND product_id = :product_id'
+            );
+            $stmt->execute([
+                'customer_id' => $customerId,
+                'product_id' => $productId,
+            ]);
+        }
+
+        return $stmt->rowCount() > 0;
+    }
+
+    public function deleteByCustomerAndId(int $customerId, int $cartItemId): bool
     {
         $stmt = $this->db->prepare(
             'DELETE FROM cart_items
-             WHERE customer_id = :customer_id AND product_id = :product_id'
+             WHERE customer_id = :customer_id AND id = :id'
         );
         $stmt->execute([
             'customer_id' => $customerId,
-            'product_id' => $productId,
+            'id' => $cartItemId,
         ]);
 
         return $stmt->rowCount() > 0;
@@ -164,6 +242,25 @@ class CartItem
         $stmt = $this->db->prepare(
             "DELETE FROM cart_items
              WHERE customer_id = ? AND product_id IN ($placeholders)"
+        );
+        $stmt->execute($params);
+
+        return $stmt->rowCount() > 0;
+    }
+
+    public function clearByCustomerIdAndItemIds(int $customerId, array $itemIds): bool
+    {
+        if ($itemIds === []) {
+            return false;
+        }
+
+        $normalizedIds = array_values(array_unique(array_map('intval', $itemIds)));
+        $placeholders = implode(', ', array_fill(0, count($normalizedIds), '?'));
+        $params = array_merge([$customerId], $normalizedIds);
+
+        $stmt = $this->db->prepare(
+            "DELETE FROM cart_items
+             WHERE customer_id = ? AND id IN ($placeholders)"
         );
         $stmt->execute($params);
 

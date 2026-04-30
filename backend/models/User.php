@@ -3,22 +3,24 @@
 declare(strict_types=1);
 
 require_once __DIR__ . '/../config/database.php';
+require_once __DIR__ . '/StaffProfile.php';
 
 class User
 {
     private PDO $db;
+    private StaffProfile $staffProfileModel;
 
     public function __construct()
     {
         $this->db = Database::getConnection();
+        $this->staffProfileModel = new StaffProfile();
     }
 
     public function findById(int $id): ?array
     {
         $stmt = $this->db->prepare(
-            'SELECT id, name, email, role, contact_number, availability, reset_required, token_version, status, created_at
-             FROM users
-             WHERE id = :id
+            $this->baseSelectSql() . '
+             WHERE u.id = :id
              LIMIT 1'
         );
         $stmt->execute(['id' => $id]);
@@ -30,9 +32,8 @@ class User
     public function findByEmail(string $email): ?array
     {
         $stmt = $this->db->prepare(
-            'SELECT id, name, email, password, role, contact_number, availability, reset_required, token_version, status, created_at
-             FROM users
-             WHERE email = :email
+            $this->baseSelectSql(true) . '
+             WHERE u.email = :email
              LIMIT 1'
         );
         $stmt->execute(['email' => strtolower($email)]);
@@ -44,9 +45,8 @@ class User
     public function findByIdWithPassword(int $id): ?array
     {
         $stmt = $this->db->prepare(
-            'SELECT id, name, email, password, role, contact_number, availability, reset_required, token_version, status, created_at
-             FROM users
-             WHERE id = :id
+            $this->baseSelectSql(true) . '
+             WHERE u.id = :id
              LIMIT 1'
         );
         $stmt->execute(['id' => $id]);
@@ -58,32 +58,37 @@ class User
     public function createUser(array $data): int
     {
         $stmt = $this->db->prepare(
-            'INSERT INTO users (name, email, password, role, contact_number, availability, reset_required, token_version, status)
-             VALUES (:name, :email, :password, :role, :contact_number, :availability, :reset_required, :token_version, :status)'
+            'INSERT INTO users (first_name, middle_name, last_name, email, password, role, contact_number, reset_required, token_version, status)
+             VALUES (:first_name, :middle_name, :last_name, :email, :password, :role, :contact_number, :reset_required, :token_version, :status)'
         );
 
         $stmt->execute([
-            'name' => $data['name'],
+            'first_name' => $data['first_name'],
+            'middle_name' => $data['middle_name'] ?? null,
+            'last_name' => $data['last_name'],
             'email' => strtolower($data['email']),
             'password' => $data['password'],
             'role' => $data['role'] ?? 'customer',
             'contact_number' => $data['contact_number'] ?? null,
-            'availability' => $data['availability'] ?? 'Unavailable',
             'reset_required' => isset($data['reset_required']) ? (int) $data['reset_required'] : 0,
             'token_version' => isset($data['token_version']) ? (int) $data['token_version'] : 0,
             'status' => $data['status'] ?? 'active',
         ]);
 
-        return (int) $this->db->lastInsertId();
+        $userId = (int) $this->db->lastInsertId();
+        if (($data['role'] ?? 'customer') === 'staff') {
+            $this->staffProfileModel->create($userId, $data['availability'] ?? 'Unavailable');
+        }
+
+        return $userId;
     }
 
     public function listByRole(string $role): array
     {
         $stmt = $this->db->prepare(
-            'SELECT id, name, email, role, contact_number, availability, reset_required, token_version, status, created_at
-             FROM users
-             WHERE role = :role
-             ORDER BY id DESC'
+            $this->baseSelectSql() . '
+             WHERE u.role = :role
+             ORDER BY u.id DESC'
         );
         $stmt->execute(['role' => $role]);
 
@@ -108,16 +113,17 @@ class User
         $stmt = $this->db->prepare(
             "SELECT
                 u.id,
-                u.name,
-                u.availability,
+                TRIM(CONCAT_WS(' ', u.first_name, NULLIF(u.middle_name, ''), u.last_name)) AS name,
+                COALESCE(sp.availability, 'Unavailable') AS availability,
                 COUNT(o.id) AS active_deliveries_count
              FROM users u
+             LEFT JOIN staff_profiles sp ON sp.user_id = u.id
              LEFT JOIN deliveries d ON d.staff_id = u.id
              LEFT JOIN orders o ON o.id = d.order_id
                 AND o.status IN ('Assigned', 'Out for Delivery')
              WHERE u.role = 'staff'
-             GROUP BY u.id, u.name, u.availability
-             ORDER BY u.name ASC, u.id ASC"
+             GROUP BY u.id, u.first_name, u.middle_name, u.last_name, sp.availability
+             ORDER BY name ASC, u.id ASC"
         );
         $stmt->execute();
 
@@ -137,13 +143,7 @@ class User
 
     public function updateAvailability(int $id, string $availability): bool
     {
-        $stmt = $this->db->prepare('UPDATE users SET availability = :availability WHERE id = :id');
-        $stmt->execute([
-            'id' => $id,
-            'availability' => $availability,
-        ]);
-
-        return $stmt->rowCount() > 0;
+        return $this->staffProfileModel->updateAvailability($id, $availability);
     }
 
     public function updateTokenVersion(int $id): bool
@@ -169,19 +169,48 @@ class User
         return $stmt->rowCount() > 0;
     }
 
-    public function updateProfile(int $id, string $name, ?string $contactNumber): bool
+    public function updateProfile(int $id, string $firstName, ?string $middleName, string $lastName, ?string $contactNumber): bool
     {
         $stmt = $this->db->prepare(
             'UPDATE users
-             SET name = :name, contact_number = :contact_number
+             SET first_name = :first_name,
+                 middle_name = :middle_name,
+                 last_name = :last_name,
+                 contact_number = :contact_number
              WHERE id = :id'
         );
         $stmt->execute([
             'id' => $id,
-            'name' => $name,
+            'first_name' => $firstName,
+            'middle_name' => $middleName,
+            'last_name' => $lastName,
             'contact_number' => $contactNumber,
         ]);
 
         return $stmt->rowCount() > 0;
+    }
+
+    private function baseSelectSql(bool $includePassword = false): string
+    {
+        return 'SELECT
+                    u.id,
+                    u.first_name,
+                    u.middle_name,
+                    u.last_name,
+                    TRIM(CONCAT_WS(\' \', u.first_name, NULLIF(u.middle_name, \'\'), u.last_name)) AS name,
+                    u.email,
+                    ' . ($includePassword ? 'u.password,' : '') . '
+                    u.role,
+                    u.contact_number,
+                    CASE
+                        WHEN u.role = \'staff\' THEN COALESCE(sp.availability, \'Unavailable\')
+                        ELSE NULL
+                    END AS availability,
+                    u.reset_required,
+                    u.token_version,
+                    u.status,
+                    u.created_at
+                FROM users u
+                LEFT JOIN staff_profiles sp ON sp.user_id = u.id';
     }
 }

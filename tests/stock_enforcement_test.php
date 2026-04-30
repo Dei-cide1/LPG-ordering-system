@@ -32,6 +32,12 @@ function set_private_property(object $object, string $property, mixed $value): v
     $prop->setValue($object, $value);
 }
 
+function instantiate_without_constructor(string $className): object
+{
+    $reflection = new ReflectionClass($className);
+    return $reflection->newInstanceWithoutConstructor();
+}
+
 function assert_true(bool $condition, string $message): void
 {
     if (!$condition) {
@@ -67,14 +73,22 @@ final class FakeCartItemModel extends CartItem
     public array $detailedItems = [];
     public array $updatedItems = [];
     public array $createdItems = [];
-    public array $clearedProductIds = [];
+    public array $clearedItemIds = [];
 
     public function __construct()
     {
     }
 
-    public function findByCustomerAndProduct(int $customerId, int $productId): ?array
+    public function findByCustomerAndProduct(int $customerId, int $productId, ?string $purchaseType = null): ?array
     {
+        if ($this->existingItem === null) {
+            return null;
+        }
+
+        if ($purchaseType !== null && (string) ($this->existingItem['purchase_type'] ?? '') !== $purchaseType) {
+            return null;
+        }
+
         return $this->existingItem;
     }
 
@@ -95,9 +109,9 @@ final class FakeCartItemModel extends CartItem
         return $this->detailedItems;
     }
 
-    public function clearByCustomerIdAndProductIds(int $customerId, array $productIds): bool
+    public function clearByCustomerIdAndItemIds(int $customerId, array $itemIds): bool
     {
-        $this->clearedProductIds = array_values($productIds);
+        $this->clearedItemIds = array_values($itemIds);
         return true;
     }
 }
@@ -241,7 +255,7 @@ final class FakeSettingsService extends SettingsService
         return $this->deliveryFee;
     }
 
-    public function assertCheckoutAllowedNow(?DateTimeImmutable $now = null): void
+    public function assertCheckoutAllowedForSchedule(string $deliveryDate, ?DateTimeImmutable $now = null): void
     {
     }
 }
@@ -299,8 +313,10 @@ final class FakeTransactionService extends TransactionService
 
 function test_add_to_cart_rejects_qty_greater_than_stock(): void
 {
-    $service = new CartService();
+    /** @var CartService $service */
+    $service = instantiate_without_constructor(CartService::class);
     set_private_property($service, 'cartItemModel', new FakeCartItemModel());
+    set_private_property($service, 'productModel', instantiate_without_constructor(Product::class));
     set_private_property($service, 'productService', new FakeCartProductService([
         10 => ['id' => 10, 'status' => 'available', 'stock_quantity' => 2, 'is_reward' => 0],
     ]));
@@ -359,8 +375,10 @@ function test_cart_load_adjusts_and_removes_stale_items(): void
         ],
     ];
 
-    $service = new CartService();
+    /** @var CartService $service */
+    $service = instantiate_without_constructor(CartService::class);
     set_private_property($service, 'cartItemModel', $cartItemModel);
+    set_private_property($service, 'productModel', instantiate_without_constructor(Product::class));
     set_private_property($service, 'productService', new FakeCartProductService());
 
     $cart = $service->computeCartTotal(1);
@@ -368,7 +386,7 @@ function test_cart_load_adjusts_and_removes_stale_items(): void
     assert_same(1, count($cart['items']), 'Cart should keep only one valid paid item.');
     assert_same(2, (int) $cart['items'][0]['quantity'], 'Cart quantity should be reduced to current stock.');
     assert_same(2400.0, (float) $cart['total'], 'Cart total should use the adjusted quantity.');
-    assert_same([11, 12], $cartItemModel->clearedProductIds, 'Unavailable and reward items should be removed from the cart.');
+    assert_same([2, 3], $cartItemModel->clearedItemIds, 'Unavailable and reward items should be removed from the cart.');
     assert_same(2, (int) $cartItemModel->updatedItems[0]['quantity'], 'Adjusted cart item should be updated to available stock.');
 }
 
@@ -399,7 +417,8 @@ function test_product_listing_hides_out_of_stock_items(): void
         (4, 'Reward Item', 5, 1, 'available', 0, 0, '2026-04-23 00:00:00')
     ");
 
-    $productModel = new Product();
+    /** @var Product $productModel */
+    $productModel = instantiate_without_constructor(Product::class);
     set_private_property($productModel, 'db', $pdo);
 
     $rows = $productModel->getAvailableProducts();
@@ -414,10 +433,12 @@ function build_order_service_with_stock(array $productsById, array $rewardItems 
     $pdo->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
 
     $productModel = new FakeProductModel($productsById);
-    $productService = new ProductService();
+    /** @var ProductService $productService */
+    $productService = instantiate_without_constructor(ProductService::class);
     set_private_property($productService, 'productModel', $productModel);
 
-    $service = new OrderService();
+    /** @var OrderService $service */
+    $service = instantiate_without_constructor(OrderService::class);
     set_private_property($service, 'db', $pdo);
     set_private_property($service, 'addressModel', new FakeAddressModel());
     set_private_property($service, 'cartItemModel', new FakeCartItemModel());

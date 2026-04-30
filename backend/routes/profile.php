@@ -54,11 +54,20 @@ switch ($method) {
             error_response('Invalid profile route.', 404);
         }
 
-        validate_required_fields($payload, ['name']);
+        $name = sanitize_nullable_string($payload['name'] ?? null);
+        $firstName = sanitize_nullable_string($payload['first_name'] ?? null);
+        $middleName = sanitize_nullable_string($payload['middle_name'] ?? null);
+        $lastName = sanitize_nullable_string($payload['last_name'] ?? null);
+        if (($name === null || $name === '') && (($firstName === null || $firstName === '') || ($lastName === null || $lastName === ''))) {
+            error_response('Name is required.', 422);
+        }
 
         try {
             $profile = $userService->updateProfile($userId, [
-                'name' => sanitize_string($payload['name']),
+                'name' => $name,
+                'first_name' => $firstName,
+                'middle_name' => $middleName,
+                'last_name' => $lastName,
                 'contact_number' => sanitize_nullable_string($payload['contact_number'] ?? null),
             ]);
             success_response($profile, 'Profile updated successfully.');

@@ -24,7 +24,7 @@ class CartService
         $this->validateCartPayload($customerId, $productId, $quantity);
         $purchaseType = $this->normalizePurchaseType($purchaseType);
 
-        $existingItem = $this->cartItemModel->findByCustomerAndProduct($customerId, $productId);
+        $existingItem = $this->cartItemModel->findByCustomerAndProduct($customerId, $productId, $purchaseType);
         if ($existingItem) {
             $newQuantity = (int) $existingItem['quantity'] + $quantity;
             $this->validateProductStock($productId, $newQuantity);
@@ -37,13 +37,21 @@ class CartService
         return $this->computeCartTotal($customerId);
     }
 
-    public function removeItem(int $customerId, int $productId): array
+    public function removeItem(int $customerId, int $productId, ?string $purchaseType = null, int $cartItemId = 0): array
     {
-        if ($customerId <= 0 || $productId <= 0) {
-            throw new RuntimeException('Invalid customer or product id.');
+        if ($customerId <= 0 || ($productId <= 0 && $cartItemId <= 0)) {
+            throw new RuntimeException('Invalid customer, product id, or cart item id.');
         }
 
-        $removed = $this->cartItemModel->deleteByCustomerAndProduct($customerId, $productId);
+        $removed = false;
+        if ($cartItemId > 0) {
+            $removed = $this->cartItemModel->deleteByCustomerAndId($customerId, $cartItemId);
+        } else {
+            $normalizedPurchaseType = $purchaseType !== null && $purchaseType !== ''
+                ? $this->normalizePurchaseType($purchaseType)
+                : null;
+            $removed = $this->cartItemModel->deleteByCustomerAndProduct($customerId, $productId, $normalizedPurchaseType);
+        }
         if (!$removed) {
             throw new RuntimeException('Cart item not found.');
         }
@@ -51,15 +59,44 @@ class CartService
         return $this->computeCartTotal($customerId);
     }
 
-    public function updateQuantity(int $customerId, int $productId, int $quantity, string $purchaseType): array
+    public function updateQuantity(int $customerId, int $productId, int $quantity, string $purchaseType, int $cartItemId = 0): array
     {
-        $this->validateCartPayload($customerId, $productId, $quantity);
-        $purchaseType = $this->normalizePurchaseType($purchaseType);
-        $this->validateProductStock($productId, $quantity);
+        if ($cartItemId <= 0) {
+            $this->validateCartPayload($customerId, $productId, $quantity);
+        } elseif ($customerId <= 0 || $quantity <= 0) {
+            throw new RuntimeException('Invalid customer, cart item, or quantity.');
+        }
 
-        $existingItem = $this->cartItemModel->findByCustomerAndProduct($customerId, $productId);
+        $purchaseType = $this->normalizePurchaseType($purchaseType);
+
+        $existingItem = $cartItemId > 0
+            ? $this->cartItemModel->findByIdAndCustomer($customerId, $cartItemId)
+            : $this->cartItemModel->findByCustomerAndProduct($customerId, $productId, $purchaseType);
         if (!$existingItem) {
             throw new RuntimeException('Cart item not found.');
+        }
+
+        $productId = (int) $existingItem['product_id'];
+        $this->validateProductStock($productId, $quantity);
+
+        if ((string) $existingItem['purchase_type'] !== $purchaseType) {
+            $conflict = $this->cartItemModel->findByCustomerAndProduct($customerId, $productId, $purchaseType);
+            if ($conflict && (int) $conflict['id'] !== (int) $existingItem['id']) {
+                $mergedQuantity = (int) $conflict['quantity'] + $quantity;
+                $this->validateProductStock($productId, $mergedQuantity);
+
+                $updatedConflict = $this->cartItemModel->updateItem((int) $conflict['id'], $mergedQuantity, $purchaseType);
+                if (!$updatedConflict && (int) $conflict['quantity'] !== $mergedQuantity) {
+                    throw new RuntimeException('Unable to update cart item.');
+                }
+
+                $removedOriginal = $this->cartItemModel->deleteByCustomerAndId($customerId, (int) $existingItem['id']);
+                if (!$removedOriginal) {
+                    throw new RuntimeException('Unable to update cart item.');
+                }
+
+                return $this->computeCartTotal($customerId);
+            }
         }
 
         $updated = $this->cartItemModel->updateItem((int) $existingItem['id'], $quantity, $purchaseType);
@@ -131,7 +168,7 @@ class CartService
 
     private function sanitizeCartItemsForStock(int $customerId, array $items): array
     {
-        $productIdsToRemove = [];
+        $itemIdsToRemove = [];
         $sanitizedItems = [];
 
         foreach ($items as $item) {
@@ -146,8 +183,9 @@ class CartService
             $currentStock = (int) ($item['stock_quantity'] ?? 0);
 
             if ($productId <= 0 || $quantity <= 0 || $isReward || !$isAvailable || $currentStock <= 0) {
-                if ($productId > 0) {
-                    $productIdsToRemove[] = $productId;
+                $cartItemId = (int) ($item['id'] ?? 0);
+                if ($cartItemId > 0) {
+                    $itemIdsToRemove[] = $cartItemId;
                 }
                 continue;
             }
@@ -161,8 +199,8 @@ class CartService
             $sanitizedItems[] = $item;
         }
 
-        if ($productIdsToRemove !== []) {
-            $this->cartItemModel->clearByCustomerIdAndProductIds($customerId, $productIdsToRemove);
+        if ($itemIdsToRemove !== []) {
+            $this->cartItemModel->clearByCustomerIdAndItemIds($customerId, $itemIdsToRemove);
         }
 
         return $sanitizedItems;

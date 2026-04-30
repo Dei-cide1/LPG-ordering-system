@@ -178,31 +178,33 @@ switch ($method) {
                     'address_id',
                     'delivery_date',
                     'time_slot',
+                    'selected_cart_item_ids',
                     'selected_product_ids',
                     'redeem_rewards',
                 ]);
 
-                validate_required_fields($payload, ['address_id', 'delivery_date', 'time_slot', 'selected_product_ids']);
+                validate_required_fields($payload, ['address_id', 'delivery_date', 'time_slot']);
 
                 $addressId = sanitize_int_input($payload['address_id']);
                 $deliveryDate = sanitize_string($payload['delivery_date']);
                 $timeSlot = sanitize_string($payload['time_slot']);
-                $selectedProductIds = [];
+                $selectedCartItemIds = [];
 
-                if (!is_array($payload['selected_product_ids'])) {
-                    error_response('selected_product_ids must be an array.', 422);
+                $selectedIdPayload = $payload['selected_cart_item_ids'] ?? $payload['selected_product_ids'] ?? null;
+                if (!is_array($selectedIdPayload)) {
+                    error_response('selected_cart_item_ids must be an array.', 422);
                 }
 
-                foreach ($payload['selected_product_ids'] as $productIdValue) {
-                    $productId = sanitize_int_input($productIdValue);
-                    if ($productId <= 0) {
-                        error_response('selected_product_ids must contain positive integers only.', 422);
+                foreach ($selectedIdPayload as $cartItemIdValue) {
+                    $cartItemId = sanitize_int_input($cartItemIdValue);
+                    if ($cartItemId <= 0) {
+                        error_response('selected_cart_item_ids must contain positive integers only.', 422);
                     }
 
-                    $selectedProductIds[] = $productId;
+                    $selectedCartItemIds[] = $cartItemId;
                 }
 
-                if ($selectedProductIds === []) {
+                if ($selectedCartItemIds === []) {
                     error_response('Select at least one cart item for checkout.', 422);
                 }
 
@@ -215,7 +217,7 @@ switch ($method) {
                     $addressId,
                     $deliveryDate,
                     $timeSlot,
-                    $selectedProductIds,
+                    $selectedCartItemIds,
                     $redeemRewards
                 );
                 success_response($result, 'Order created successfully from cart.', 201);
