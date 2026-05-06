@@ -1,0 +1,57 @@
+services:
+  - type: web
+    name: lpg-ordering-system-api
+    env: docker
+    dockerfilePath: ./Dockerfile
+    autoDeploy: true
+    envVars:
+      - key: APP_ENV
+        value: production
+      - key: APP_DEBUG
+        value: "false"
+      - key: APP_PUBLIC_URL
+        sync: false
+      - key: CORS_ALLOWED_ORIGINS
+        sync: false
+      - key: DB_HOST
+        sync: false
+      - key: DB_PORT
+        value: "3306"
+      - key: DB_NAME
+        sync: false
+      - key: DB_USER
+        sync: false
+      - key: DB_PASS
+        sync: false
+      - key: JWT_SECRET
+        sync: false
+      - key: JWT_ISSUER
+        value: aj-trading-system
+      - key: JWT_TTL_SECONDS
+        value: "86400"
+      - key: MAIL_DRIVER
+        value: resend
+      - key: RESEND_API_KEY
+        sync: false
+      - key: RESEND_FROM_EMAIL
+        sync: false
+      - key: RESEND_FROM_NAME
+        value: AJ Trading LPG
+      - key: MEDIA_STORAGE_DRIVER
+        value: cloudinary
+      - key: CLOUDINARY_CLOUD_NAME
+        sync: false
+      - key: CLOUDINARY_API_KEY
+        sync: false
+      - key: CLOUDINARY_API_SECRET
+        sync: false
+      - key: CLOUDINARY_FOLDER
+        value: lpg-ordering-system/products
+  - type: static
+    name: lpg-ordering-system-frontend
+    buildCommand: node scripts/build-render-frontend.mjs
+    staticPublishPath: dist/frontend
+    pullRequestPreviewsEnabled: false
+    envVars:
+      - key: RENDER_API_BASE_URL
+        sync: false

@@ -340,7 +340,7 @@
             await Auth.resetPassword(payload);
             setMessage('Password reset successful. Redirecting to login...', false);
             globalThis.setTimeout(function () {
-                globalThis.location.href = '/frontend/pages/auth/login.html';
+                globalThis.location.href = '/pages/auth/login.html';
             }, 900);
         } catch (error) {
             handleResetError(error);

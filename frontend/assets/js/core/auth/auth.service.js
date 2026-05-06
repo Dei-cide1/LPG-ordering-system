@@ -5,13 +5,13 @@
     var USER_STORAGE_KEY = 'auth_user';
 
     var DEFAULT_PATHS = {
-        login: '/frontend/pages/auth/login.html',
-        register: '/frontend/pages/auth/register.html',
-        forgotPassword: '/frontend/pages/auth/forgot-password.html',
-        customer: '/frontend/pages/customer/products.html',
-        staff: '/frontend/pages/staff/dashboard.html',
-        admin: '/frontend/pages/admin/dashboard.html',
-        profile: '/frontend/pages/customer/profile.html'
+        login: '/pages/auth/login.html',
+        register: '/pages/auth/register.html',
+        forgotPassword: '/pages/auth/forgot-password.html',
+        customer: '/pages/customer/products.html',
+        staff: '/pages/staff/dashboard.html',
+        admin: '/pages/admin/dashboard.html',
+        profile: '/pages/customer/profile.html'
     };
 
     function normalizeToken(value) {

@@ -3,14 +3,14 @@
 
     function navItems() {
         return [
-            { key: 'dashboard', href: '/frontend/pages/admin/dashboard.html', primary: 'Dashboard', secondary: 'Snapshot' },
-            { key: 'orders', href: '/frontend/pages/admin/orders.html', primary: 'Orders', secondary: 'Assign' },
-            { key: 'products', href: '/frontend/pages/admin/products.html', primary: 'Products', secondary: 'Inventory' },
-            { key: 'service-areas', href: '/frontend/pages/admin/service-areas.html', primary: 'Service Areas', secondary: 'Coverage' },
-            { key: 'settings', href: '/frontend/pages/admin/settings.html', primary: 'Settings', secondary: 'Control' },
-            { key: 'users', href: '/frontend/pages/admin/users.html', primary: 'Riders', secondary: 'Operations' },
-            { key: 'customers', href: '/frontend/pages/admin/customer-accounts.html', primary: 'Customers', secondary: 'Accounts' },
-            { key: 'logs', href: '/frontend/pages/admin/logs.html', primary: 'Logs', secondary: 'Audit' }
+            { key: 'dashboard', href: '/pages/admin/dashboard.html', primary: 'Dashboard', secondary: 'Snapshot' },
+            { key: 'orders', href: '/pages/admin/orders.html', primary: 'Orders', secondary: 'Assign' },
+            { key: 'products', href: '/pages/admin/products.html', primary: 'Products', secondary: 'Inventory' },
+            { key: 'service-areas', href: '/pages/admin/service-areas.html', primary: 'Service Areas', secondary: 'Coverage' },
+            { key: 'settings', href: '/pages/admin/settings.html', primary: 'Settings', secondary: 'Control' },
+            { key: 'users', href: '/pages/admin/users.html', primary: 'Riders', secondary: 'Operations' },
+            { key: 'customers', href: '/pages/admin/customer-accounts.html', primary: 'Customers', secondary: 'Accounts' },
+            { key: 'logs', href: '/pages/admin/logs.html', primary: 'Logs', secondary: 'Audit' }
         ];
     }
 
@@ -56,7 +56,7 @@
             return '<span class="customer-icon-link active" aria-current="page" aria-label="Profile">' + icon + '</span>';
         }
 
-        return '<a href="/frontend/pages/admin/profile.html" class="customer-icon-link" aria-label="Profile">' + icon + '</a>';
+        return '<a href="/pages/admin/profile.html" class="customer-icon-link" aria-label="Profile">' + icon + '</a>';
     }
 
     function render() {

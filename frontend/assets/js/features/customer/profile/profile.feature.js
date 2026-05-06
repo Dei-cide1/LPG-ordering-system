@@ -1,4 +1,4 @@
-﻿// --- profile.api.js ---
+// --- profile.api.js ---
 (function (global) {
     'use strict';
 
@@ -75,7 +75,7 @@
         }
 
         if (context.homeLink) {
-            context.homeLink.href = '/frontend/pages/customer/products.html';
+            context.homeLink.href = '/pages/customer/products.html';
             context.homeLink.textContent = 'Customer Home';
         }
 

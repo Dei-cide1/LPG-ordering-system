@@ -1,4 +1,4 @@
-﻿// --- products.api.js ---
+// --- products.api.js ---
 (function (global) {
     'use strict';
 
@@ -244,7 +244,7 @@
             purchase_type: purchaseTypeFromReturnEmpty(returnEmpty)
         });
 
-        window.location.href = '/frontend/pages/customer/checkout.html?' + params.toString();
+        window.location.href = '/pages/customer/checkout.html?' + params.toString();
     }
 
     global.CustomerProductsUI = {

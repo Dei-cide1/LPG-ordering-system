@@ -1,4 +1,4 @@
-﻿// --- dashboard.api.js ---
+// --- dashboard.api.js ---
 (function (global) {
     'use strict';
 
@@ -77,7 +77,7 @@
         var header = '' +
             '<div class="d-flex flex-column flex-sm-row justify-content-between align-items-sm-center gap-2 mb-3">' +
                 '<h2 class="h5 mb-0">Recent Orders</h2>' +
-                '<a href="/frontend/pages/admin/orders.html" class="btn btn-outline-primary btn-sm">View All</a>' +
+                '<a href="/pages/admin/orders.html" class="btn btn-outline-primary btn-sm">View All</a>' +
             '</div>';
 
         if (!orders.length) {

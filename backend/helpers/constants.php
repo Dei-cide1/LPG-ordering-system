@@ -36,6 +36,10 @@ if (!defined('APP_TIMEZONE')) {
     define('APP_TIMEZONE', getenv('APP_TIMEZONE') ?: 'Asia/Manila');
 }
 
+if (!defined('APP_PUBLIC_URL')) {
+    define('APP_PUBLIC_URL', rtrim((string) (getenv('APP_PUBLIC_URL') ?: ''), '/'));
+}
+
 if (!defined('JWT_SECRET')) {
     define('JWT_SECRET', getenv('JWT_SECRET') ?: 'replace-this-secret-in-production');
 }
@@ -56,20 +60,6 @@ if (!defined('APP_ERROR_LOG')) {
             dirname(__DIR__) . DIRECTORY_SEPARATOR . 'logs' . DIRECTORY_SEPARATOR . 'php-error.log'
         )
     );
-}
-
-if (!defined('PRODUCT_UPLOAD_DIR')) {
-    define(
-        'PRODUCT_UPLOAD_DIR',
-        resolve_backend_config_path(
-            (string) (getenv('PRODUCT_UPLOAD_DIR') ?: ''),
-            dirname(__DIR__) . DIRECTORY_SEPARATOR . 'uploads' . DIRECTORY_SEPARATOR . 'products'
-        )
-    );
-}
-
-if (!defined('PRODUCT_UPLOAD_WEB_PREFIX')) {
-    define('PRODUCT_UPLOAD_WEB_PREFIX', rtrim((string) (getenv('PRODUCT_UPLOAD_WEB_PREFIX') ?: '/backend/uploads/products'), '/'));
 }
 
 if (!defined('PRODUCT_IMAGE_MAX_BYTES')) {

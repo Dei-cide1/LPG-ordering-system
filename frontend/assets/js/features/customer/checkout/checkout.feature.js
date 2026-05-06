@@ -192,7 +192,7 @@
                 '<div class="border rounded-4 p-4 bg-white text-center">' +
                     '<h2 class="h5 mb-2">No items selected</h2>' +
                     '<p class="text-secondary mb-3">Go back to cart and choose which items you want to check out.</p>' +
-                    '<a href="/frontend/pages/customer/cart.html" class="btn btn-outline-secondary btn-sm">Back to Cart</a>' +
+                    '<a href="/pages/customer/cart.html" class="btn btn-outline-secondary btn-sm">Back to Cart</a>' +
                 '</div>';
             return;
         }
@@ -1042,7 +1042,7 @@
         });
 
         returnToProductsBtn.addEventListener('click', function () {
-            global.location.href = '/frontend/pages/customer/products.html';
+            global.location.href = '/pages/customer/products.html';
         });
 
         addressEditForm.addEventListener('submit', async function (event) {

@@ -304,7 +304,7 @@
             }
 
             writeSelection(state.selectedCartItemIds);
-            global.location.href = '/frontend/pages/customer/checkout.html';
+            global.location.href = '/pages/customer/checkout.html';
         });
 
         loadCart();

@@ -257,6 +257,7 @@ class Product
                  price_with_return = :price_with_return,
                  price_without_return = :price_without_return,
                  stock_quantity = :stock_quantity,
+                 image = :image,
                  is_reward = :is_reward,
                  status = :status
              WHERE id = :id'
@@ -269,6 +270,7 @@ class Product
             'price_with_return' => $data['price_with_return'],
             'price_without_return' => $data['price_without_return'],
             'stock_quantity' => $data['stock_quantity'],
+            'image' => $data['image'] ?? null,
             'is_reward' => !empty($data['is_reward']) ? 1 : 0,
             'status' => $data['status'],
         ]);

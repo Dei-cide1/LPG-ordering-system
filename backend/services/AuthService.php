@@ -6,6 +6,8 @@ require_once __DIR__ . '/../config/database.php';
 require_once __DIR__ . '/../models/EmailOtp.php';
 require_once __DIR__ . '/../models/User.php';
 require_once __DIR__ . '/LogService.php';
+require_once __DIR__ . '/MailServiceFactory.php';
+require_once __DIR__ . '/MailServiceInterface.php';
 require_once __DIR__ . '/SmtpMailService.php';
 require_once __DIR__ . '/TokenService.php';
 
@@ -19,7 +21,7 @@ class AuthService
     private PDO $db;
     private LogService $logService;
     private EmailOtp $emailOtpModel;
-    private ?SmtpMailService $mailService;
+    private ?MailServiceInterface $mailService;
     private User $userModel;
 
     public function __construct()
@@ -482,10 +484,10 @@ class AuthService
         return max(0, $now->getTimestamp() - $dateTime->getTimestamp());
     }
 
-    private function mailer(): SmtpMailService
+    private function mailer(): MailServiceInterface
     {
-        if (!$this->mailService instanceof SmtpMailService) {
-            $this->mailService = new SmtpMailService();
+        if (!$this->mailService instanceof MailServiceInterface) {
+            $this->mailService = MailServiceFactory::create();
         }
 
         return $this->mailService;

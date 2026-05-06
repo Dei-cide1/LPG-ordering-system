@@ -38,7 +38,7 @@
                                     '<path d="M8 8a3 3 0 1 0 0-6 3 3 0 0 0 0 6Zm-5 6a5 5 0 0 1 10 0H3Z"/>' +
                                 '</svg>' +
                             '</span>'
-                            : '<a href="/frontend/pages/staff/profile.html" class="customer-icon-link" aria-label="Profile">' +
+                            : '<a href="/pages/staff/profile.html" class="customer-icon-link" aria-label="Profile">' +
                                 '<svg width="18" height="18" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">' +
                                     '<path d="M8 8a3 3 0 1 0 0-6 3 3 0 0 0 0 6Zm-5 6a5 5 0 0 1 10 0H3Z"/>' +
                                 '</svg>' +

@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 require_once __DIR__ . '/../models/Product.php';
+require_once __DIR__ . '/ProductImageStorageFactory.php';
 
 class ProductService
 {
@@ -12,10 +13,12 @@ class ProductService
         'image/jpeg' => 'jpg',
         'image/png' => 'png',
     ];
+    private ProductImageStorageFactory $productImageStorageFactory;
 
     public function __construct()
     {
         $this->productModel = new Product();
+        $this->productImageStorageFactory = new ProductImageStorageFactory();
     }
 
     public function listAvailableProducts(?int $limit = null, int $offset = 0): array
@@ -159,6 +162,7 @@ class ProductService
             }
         }
 
+        $data['image'] = $this->normalizeImageUrl($data['image'] ?? null);
         $data['is_reward'] = !empty($data['is_reward']);
 
         return $this->productModel->create($data);
@@ -227,6 +231,7 @@ class ProductService
             'price_with_return' => $priceWithReturn,
             'price_without_return' => $priceWithoutReturn,
             'stock_quantity' => $stockQuantity,
+            'image' => $this->normalizeImageUrl($data['image'] ?? ($product['image'] ?? null)),
             'is_reward' => $isReward,
             'status' => $status,
         ]);
@@ -265,51 +270,15 @@ class ProductService
             throw new RuntimeException('Image must be 2MB or smaller.');
         }
 
-        $tmpName = (string) ($file['tmp_name'] ?? '');
-        if ($tmpName === '' || !is_uploaded_file($tmpName)) {
-            throw new RuntimeException('Invalid uploaded file.');
-        }
-
-        $mimeType = $this->detectMimeType($tmpName);
-        if (!array_key_exists($mimeType, self::ALLOWED_IMAGE_TYPES)) {
-            throw new RuntimeException('Only JPG and PNG images are allowed.');
-        }
-
-        $extension = self::ALLOWED_IMAGE_TYPES[$mimeType];
-        $uploadDir = rtrim(PRODUCT_UPLOAD_DIR, '/\\');
-        if (!is_dir($uploadDir) && !mkdir($uploadDir, 0775, true) && !is_dir($uploadDir)) {
-            throw new RuntimeException('Unable to prepare product upload directory.');
-        }
-
-        @chmod($uploadDir, 0775);
-        if (!is_writable($uploadDir)) {
-            throw new RuntimeException('Product upload directory is not writable.');
-        }
-
-        $fileName = sprintf('product-%d-%s.%s', $productId, bin2hex(random_bytes(8)), $extension);
-        $destination = $uploadDir . DIRECTORY_SEPARATOR . $fileName;
-
-        if (!move_uploaded_file($tmpName, $destination)) {
-            throw new RuntimeException('Unable to store uploaded image.');
-        }
-
-        $imagePath = PRODUCT_UPLOAD_WEB_PREFIX . '/' . $fileName;
-        $updated = $this->productModel->updateImage($productId, $imagePath);
+        $imageUrl = $this->productImageStorageFactory
+            ->create()
+            ->store($productId, $file, (string) ($product['image'] ?? ''));
+        $updated = $this->productModel->updateImage($productId, $imageUrl);
         if (!$updated && $this->productModel->findById($productId) === null) {
-            @unlink($destination);
             throw new RuntimeException('Product not found.');
         }
 
-        $previousImage = (string) ($product['image'] ?? '');
-        $managedPrefix = PRODUCT_UPLOAD_WEB_PREFIX . '/';
-        if ($previousImage !== '' && str_starts_with($previousImage, $managedPrefix)) {
-            $previousPath = $uploadDir . DIRECTORY_SEPARATOR . basename($previousImage);
-            if (is_file($previousPath) && $previousPath !== $destination) {
-                @unlink($previousPath);
-            }
-        }
-
-        return $imagePath;
+        return $imageUrl;
     }
 
     public function prepareOrderItem(array $item): array
@@ -433,27 +402,25 @@ class ProductService
         }
     }
 
-    private function detectMimeType(string $path): string
+    private function normalizeImageUrl(mixed $value): ?string
     {
-        if (function_exists('finfo_open')) {
-            $finfo = finfo_open(FILEINFO_MIME_TYPE);
-            if ($finfo !== false) {
-                $mimeType = finfo_file($finfo, $path);
-                finfo_close($finfo);
-                if (is_string($mimeType) && $mimeType !== '') {
-                    return $mimeType;
-                }
-            }
+        if ($value === null) {
+            return null;
         }
 
-        if (function_exists('mime_content_type')) {
-            $mimeType = mime_content_type($path);
-            if (is_string($mimeType) && $mimeType !== '') {
-                return $mimeType;
-            }
+        $imageUrl = trim((string) $value);
+        if ($imageUrl === '') {
+            return null;
         }
 
-        return '';
+        if (
+            filter_var($imageUrl, FILTER_VALIDATE_URL) === false &&
+            !preg_match('#^/[A-Za-z0-9/_\-.]+$#', $imageUrl)
+        ) {
+            throw new RuntimeException('Product image must be a valid URL or root-relative asset path.');
+        }
+
+        return $imageUrl;
     }
 
     private function normalizePurchaseType(string $purchaseType): string

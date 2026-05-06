@@ -3,8 +3,9 @@
 declare(strict_types=1);
 
 require_once __DIR__ . '/../config/env.php';
+require_once __DIR__ . '/MailServiceInterface.php';
 
-class SmtpMailService
+class SmtpMailService implements MailServiceInterface
 {
     private string $host;
     private int $port;
@@ -28,12 +29,16 @@ class SmtpMailService
         $this->fromName = trim(env_value('SMTP_FROM_NAME', 'AJ Trading LPG'));
         $this->encryption = strtolower(trim(env_value('SMTP_ENCRYPTION', 'tls')));
 
-        if ($this->host === '' || $this->port <= 0 || $this->username === '' || $this->password === '' || $this->fromEmail === '') {
+        if ($this->host === '' || $this->port <= 0 || $this->fromEmail === '') {
             throw new RuntimeException('SMTP is not fully configured.');
         }
 
         if (!in_array($this->encryption, ['ssl', 'tls', 'none'], true)) {
             throw new RuntimeException('SMTP encryption must be ssl, tls, or none.');
+        }
+
+        if (($this->username === '') !== ($this->password === '')) {
+            throw new RuntimeException('SMTP username and password must both be set, or both be empty.');
         }
     }
 
@@ -88,9 +93,11 @@ class SmtpMailService
                 $this->command('EHLO localhost', [250]);
             }
 
-            $this->command('AUTH LOGIN', [334]);
-            $this->command(base64_encode($this->username), [334]);
-            $this->command(base64_encode($this->password), [235]);
+            if ($this->username !== '' || $this->password !== '') {
+                $this->command('AUTH LOGIN', [334]);
+                $this->command(base64_encode($this->username), [334]);
+                $this->command(base64_encode($this->password), [235]);
+            }
             $this->command('MAIL FROM:<' . $this->fromEmail . '>', [250]);
             $this->command('RCPT TO:<' . $toEmail . '>', [250, 251]);
             $this->command('DATA', [354]);

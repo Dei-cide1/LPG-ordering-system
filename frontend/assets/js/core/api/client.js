@@ -22,14 +22,14 @@
         var origin = typeof location.origin === 'string' ? location.origin : '';
         var pathname = typeof location.pathname === 'string' ? location.pathname : '/';
         var normalizedPath = pathname.replace(/\\/g, '/');
-        var markerIndex = normalizedPath.indexOf('/frontend/');
+        var markerIndex = normalizedPath.indexOf('/pages/');
         var rootPath = markerIndex >= 0 ? normalizedPath.slice(0, markerIndex) : '';
 
-        if (rootPath === '' && normalizedPath.indexOf('/backend/') >= 0) {
-            rootPath = normalizedPath.slice(0, normalizedPath.indexOf('/backend/'));
+        if (rootPath === '' && normalizedPath.indexOf('/api/') >= 0) {
+            rootPath = normalizedPath.slice(0, normalizedPath.indexOf('/api/'));
         }
 
-        return origin + rootPath.replace(/\/+$/, '') + '/backend/api';
+        return origin + rootPath.replace(/\/+$/, '') + '/api';
     }
 
     function getToken() {

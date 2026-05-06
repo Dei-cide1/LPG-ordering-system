@@ -3,13 +3,13 @@
 
     function buildNav(activeKey) {
         var links = [
-            { key: 'products', href: '/frontend/pages/customer/products.html', primary: 'Products', secondary: 'Browse' },
-            { key: 'cart', href: '/frontend/pages/customer/cart.html', primary: 'Cart', secondary: 'Review' },
-            { key: 'checkout', href: '/frontend/pages/customer/checkout.html', primary: 'Checkout', secondary: 'Confirm' },
-            { key: 'orders', href: '/frontend/pages/customer/orders.html', primary: 'Orders', secondary: 'Track' },
-            { key: 'rewards', href: '/frontend/pages/customer/rewards.html', primary: 'Rewards', secondary: 'Earn' },
-            { key: 'addresses', href: '/frontend/pages/customer/addresses.html', primary: 'Addresses', secondary: 'Manage' },
-            { key: 'profile', href: '/frontend/pages/customer/profile.html', primary: 'Profile', secondary: 'Account' }
+            { key: 'products', href: '/pages/customer/products.html', primary: 'Products', secondary: 'Browse' },
+            { key: 'cart', href: '/pages/customer/cart.html', primary: 'Cart', secondary: 'Review' },
+            { key: 'checkout', href: '/pages/customer/checkout.html', primary: 'Checkout', secondary: 'Confirm' },
+            { key: 'orders', href: '/pages/customer/orders.html', primary: 'Orders', secondary: 'Track' },
+            { key: 'rewards', href: '/pages/customer/rewards.html', primary: 'Rewards', secondary: 'Earn' },
+            { key: 'addresses', href: '/pages/customer/addresses.html', primary: 'Addresses', secondary: 'Manage' },
+            { key: 'profile', href: '/pages/customer/profile.html', primary: 'Profile', secondary: 'Account' }
         ];
 
         return links.map(function (link) {
@@ -62,13 +62,13 @@
                         '</div>' +
                     '</div>' +
                     '<div class="d-flex align-items-center gap-2">' +
-                        '<a href="/frontend/pages/customer/cart.html" class="customer-icon-link" aria-label="Cart">' +
+                        '<a href="/pages/customer/cart.html" class="customer-icon-link" aria-label="Cart">' +
                             '<span id="cartCountBadge" class="' + cartBadgeClass + '">0</span>' +
                             '<svg width="18" height="18" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">' +
                                 '<path d="M0 1.5A.5.5 0 0 1 .5 1H2a.5.5 0 0 1 .49.402L2.89 3H14.5a.5.5 0 0 1 .49.598l-1.5 7A.5.5 0 0 1 13 11H4a.5.5 0 0 1-.49-.402L1.61 2H.5A.5.5 0 0 1 0 1.5ZM5 12a1 1 0 1 0 0 2 1 1 0 0 0 0-2Zm6 0a1 1 0 1 0 0 2 1 1 0 0 0 0-2Z"/>' +
                             '</svg>' +
                         '</a>' +
-                        '<a href="/frontend/pages/customer/profile.html" class="customer-icon-link' + profileActiveClass + '" aria-label="Profile">' +
+                        '<a href="/pages/customer/profile.html" class="customer-icon-link' + profileActiveClass + '" aria-label="Profile">' +
                             '<svg width="18" height="18" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">' +
                                 '<path d="M8 8a3 3 0 1 0 0-6 3 3 0 0 0 0 6Zm-5 6a5 5 0 0 1 10 0H3Z"/>' +
                             '</svg>' +

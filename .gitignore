@@ -3,3 +3,4 @@
 ERD.drawio
 AGENTS.md
 backend/logs/*.log
+.env.docker

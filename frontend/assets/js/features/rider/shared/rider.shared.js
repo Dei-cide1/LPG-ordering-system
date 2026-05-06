@@ -4,15 +4,15 @@
     var AVAILABILITY_STORAGE_KEY = 'rider_availability';
 
     function riderProfilePath() {
-        return '/frontend/pages/staff/profile.html';
+        return '/pages/staff/profile.html';
     }
 
     function riderDashboardPath() {
-        return '/frontend/pages/staff/dashboard.html';
+        return '/pages/staff/dashboard.html';
     }
 
     function riderDeliveriesPath() {
-        return '/frontend/pages/staff/deliveries.html';
+        return '/pages/staff/deliveries.html';
     }
 
     function availabilityLabel(value) {

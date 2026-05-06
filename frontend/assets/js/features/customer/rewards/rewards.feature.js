@@ -62,7 +62,7 @@
                     '<h2 class="h5 mb-1">Available Balances</h2>' +
                     '<div class="small text-secondary">Rewards stay here until you explicitly attach them during checkout.</div>' +
                 '</div>' +
-                '<a href="/frontend/pages/customer/checkout.html" class="btn btn-outline-secondary btn-sm">Open Checkout</a>' +
+                '<a href="/pages/customer/checkout.html" class="btn btn-outline-secondary btn-sm">Open Checkout</a>' +
             '</div>' +
             products.map(function (product) {
                 var availableQuantity = Number(product.available_quantity || 0);
