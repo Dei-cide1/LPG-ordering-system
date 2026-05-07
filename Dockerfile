@@ -10,7 +10,7 @@ RUN a2enmod rewrite
 COPY backend /var/www/html
 
 # Set working dir
-WORKDIR /var/www/html/api
+WORKDIR /var/www/html/backend/api
 
 # Prepare writable app log directory
 RUN mkdir -p /var/www/html/logs \
