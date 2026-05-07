@@ -40,8 +40,12 @@ services:
 
       # OTP / email delivery for local Docker
       # MAIL_DRIVER choices:
-      # - smtp : uses the local Mailpit service below or any other SMTP provider
+      # - smtp  : uses the local Mailpit service below or any other SMTP provider
+      # - brevo : uses the Brevo HTTP API instead
       MAIL_DRIVER: ${MAIL_DRIVER}
+      BREVO_API_KEY: ${BREVO_API_KEY}
+      BREVO_FROM_EMAIL: ${BREVO_FROM_EMAIL}
+      BREVO_FROM_NAME: ${BREVO_FROM_NAME}
       SMTP_HOST: ${SMTP_HOST}
       SMTP_PORT: ${SMTP_PORT}
       SMTP_USERNAME: ${SMTP_USERNAME}

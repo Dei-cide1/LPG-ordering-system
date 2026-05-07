@@ -26,16 +26,12 @@ Use external MySQL for Render deployment. The backend is MySQL-only and will not
 
 Set:
 
-- `MAIL_DRIVER=smtp`
-- `SMTP_HOST=smtp-relay.brevo.com`
-- `SMTP_PORT=587`
-- `SMTP_USERNAME`
-- `SMTP_PASSWORD`
-- `SMTP_FROM_EMAIL`
-- `SMTP_FROM_NAME`
-- `SMTP_ENCRYPTION=tls`
+- `MAIL_DRIVER=brevo`
+- `BREVO_API_KEY`
+- `BREVO_FROM_EMAIL`
+- `BREVO_FROM_NAME`
 
-This uses standard SMTP transport on Render. Brevo SMTP is the intended hosted mail provider for OTP and password reset delivery.
+This uses the Brevo HTTP API for OTP and password reset delivery on Render.
 
 ## Product Images
 
