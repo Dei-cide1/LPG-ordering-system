@@ -30,13 +30,21 @@ services:
       - key: JWT_TTL_SECONDS
         value: "86400"
       - key: MAIL_DRIVER
-        value: resend
-      - key: RESEND_API_KEY
+        value: smtp
+      - key: SMTP_HOST
+        value: smtp-relay.brevo.com
+      - key: SMTP_PORT
+        value: "587"
+      - key: SMTP_USERNAME
         sync: false
-      - key: RESEND_FROM_EMAIL
+      - key: SMTP_PASSWORD
         sync: false
-      - key: RESEND_FROM_NAME
+      - key: SMTP_FROM_EMAIL
+        sync: false
+      - key: SMTP_FROM_NAME
         value: AJ Trading LPG
+      - key: SMTP_ENCRYPTION
+        value: tls
       - key: MEDIA_STORAGE_DRIVER
         value: cloudinary
       - key: CLOUDINARY_CLOUD_NAME

@@ -40,8 +40,7 @@ services:
 
       # OTP / email delivery for local Docker
       # MAIL_DRIVER choices:
-      # - smtp   : uses the local Mailpit service below
-      # - resend : possible, but not needed for local Mailpit testing
+      # - smtp : uses the local Mailpit service below or any other SMTP provider
       MAIL_DRIVER: ${MAIL_DRIVER}
       SMTP_HOST: ${SMTP_HOST}
       SMTP_PORT: ${SMTP_PORT}
@@ -50,9 +49,6 @@ services:
       SMTP_FROM_EMAIL: ${SMTP_FROM_EMAIL}
       SMTP_FROM_NAME: ${SMTP_FROM_NAME}
       SMTP_ENCRYPTION: ${SMTP_ENCRYPTION}
-      RESEND_API_KEY: ${RESEND_API_KEY}
-      RESEND_FROM_EMAIL: ${RESEND_FROM_EMAIL}
-      RESEND_FROM_NAME: ${RESEND_FROM_NAME}
     ports:
       - "${APP_PORT}:80"
     volumes:
