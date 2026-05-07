@@ -50,7 +50,7 @@ if ($group === null) {
 
 switch ($group) {
     case 'auth':
-        require_once __DIR__ . '/../routes/auth.php';
+        require_once __DIR__ . '/../../routes/auth.php';
         break;
 
     case 'products':
