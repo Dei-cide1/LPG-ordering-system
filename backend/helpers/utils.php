@@ -58,7 +58,7 @@ if (!function_exists('apply_cors_headers')) {
         $origin = trim((string) ($_SERVER['HTTP_ORIGIN'] ?? ''));
         $allowedOrigins = array_values(array_filter(array_map(
             static fn(string $value): string => trim($value),
-            explode(',', (string) (getenv('CORS_ALLOWED_ORIGINS') ?: 'http://127.0.0.1:5500,http://localhost:5500,http://localhost:8080'))
+            explode(',', (string) (getenv('CORS_ALLOWED_ORIGINS') ?: 'https://lpg-ordering-system-frontend.onrender.com'))
         )));
         $allowAllOrigins = in_array('*', $allowedOrigins, true);
 
