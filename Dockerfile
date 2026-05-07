@@ -1,22 +1,16 @@
 FROM php:8.2-apache
 
-# Install extensions
 RUN docker-php-ext-install pdo pdo_mysql
-
-# Enable Apache rewrite
 RUN a2enmod rewrite
 
-# Copy project
 COPY backend /var/www/html
 
-# Set working dir
-WORKDIR /var/www/html/backend/api
+# Point Apache at the api/ subdirectory
+COPY backend/apache.conf /etc/apache2/sites-available/000-default.conf
 
-# Prepare writable app log directory
 RUN mkdir -p /var/www/html/logs \
     && chown -R www-data:www-data /var/www/html/logs
 
-# Allow .htaccess
 RUN sed -i 's/AllowOverride None/AllowOverride All/g' /etc/apache2/apache2.conf
 
 EXPOSE 80
