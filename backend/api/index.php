@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-require_once __DIR__ . '/../helpers/utils.php';
-require_once __DIR__ . '/../middleware/validation.php';
-require_once __DIR__ . '/../services/SystemInfoService.php';
+require_once __DIR__ . '/backend/helpers/utils.php';
+require_once __DIR__ . '/backend/middleware/validation.php';
+require_once __DIR__ . '/backend/services/SystemInfoService.php';
 
 handle_cors_preflight();
 
