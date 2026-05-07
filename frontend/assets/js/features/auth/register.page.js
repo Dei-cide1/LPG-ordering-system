@@ -337,7 +337,7 @@
             }
         } catch (error) {
             setMessage(AuthPagesUI.getActionErrorMessage('request-otp', error), true);
-            if (error && error.status === 422) {
+            if (error && error.status === 422 && AuthPagesUI.isEmailFormatError(error)) {
                 setFieldError('email', 'Enter a valid email address before requesting an OTP.');
             }
         } finally {
