@@ -7,10 +7,10 @@ RUN docker-php-ext-install pdo pdo_mysql
 RUN a2enmod rewrite
 
 # Set working dir
-WORKDIR /var/www/html
+WORKDIR /var/www/html/backend/api/
 
 # Copy project
-COPY backend/ /var/www/html/backend/
+COPY backend/api /var/www/html/backend/api/
 
 # Prepare writable app log directory
 RUN mkdir -p /var/www/html/logs \
