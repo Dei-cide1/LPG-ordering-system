@@ -19,7 +19,7 @@ class SmtpMailService implements MailServiceInterface
 
     public function __construct()
     {
-        load_env_file(null, true);
+        load_env_file();
 
         $this->host = trim(env_value('SMTP_HOST', ''));
         $this->port = (int) env_value('SMTP_PORT', '0');

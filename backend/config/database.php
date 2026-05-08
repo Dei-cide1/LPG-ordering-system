@@ -32,7 +32,7 @@ class Database
             return self::$connection;
         }
 
-        load_env_file(null, true);
+        load_env_file();
 
         $host = env_value('DB_HOST', 'localhost');
         $port = env_value('DB_PORT', '3306');

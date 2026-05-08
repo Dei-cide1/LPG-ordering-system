@@ -72,4 +72,4 @@ if (!function_exists('env_value')) {
     }
 }
 
-load_env_file(null, true);
+load_env_file();

@@ -15,7 +15,7 @@ class BrevoMailService implements MailServiceInterface
 
     public function __construct()
     {
-        load_env_file(null, true);
+        load_env_file();
 
         $this->apiKey = trim(env_value('BREVO_API_KEY', ''));
         $this->fromEmail = trim(env_value('BREVO_FROM_EMAIL', ''));

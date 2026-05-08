@@ -10,7 +10,7 @@ class ProductImageStorageFactory
 {
     public function create(): ProductImageStorageInterface
     {
-        load_env_file(null, true);
+        load_env_file();
 
         $driver = strtolower(trim(env_value('MEDIA_STORAGE_DRIVER', '')));
         if ($driver !== '' && $driver !== 'cloudinary') {

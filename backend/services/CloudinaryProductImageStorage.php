@@ -14,7 +14,7 @@ class CloudinaryProductImageStorage implements ProductImageStorageInterface
 
     public function __construct()
     {
-        load_env_file(null, true);
+        load_env_file();
 
         $this->cloudName = trim(env_value('CLOUDINARY_CLOUD_NAME', ''));
         $this->apiKey = trim(env_value('CLOUDINARY_API_KEY', ''));

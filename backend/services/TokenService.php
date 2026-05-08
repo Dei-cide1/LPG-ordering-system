@@ -83,13 +83,13 @@ class TokenService
 
     private static function secret(): string
     {
-        load_env_file(null, true);
+        load_env_file();
         return env_value('JWT_SECRET', defined('JWT_SECRET') ? (string) JWT_SECRET : 'replace-this-secret-in-production');
     }
 
     private static function issuer(): string
     {
-        load_env_file(null, true);
+        load_env_file();
         return env_value('JWT_ISSUER', defined('JWT_ISSUER') ? (string) JWT_ISSUER : 'aj-trading-system');
     }
 
@@ -99,7 +99,7 @@ class TokenService
             $settingsService = new SettingsService();
             return $settingsService->getSessionTimeoutSeconds();
         } catch (Throwable $error) {
-            load_env_file(null, true);
+            load_env_file();
             return (int) env_value('JWT_TTL_SECONDS', defined('JWT_TTL_SECONDS') ? (string) JWT_TTL_SECONDS : '86400');
         }
     }

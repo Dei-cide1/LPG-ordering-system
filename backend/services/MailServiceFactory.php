@@ -11,7 +11,7 @@ class MailServiceFactory
 {
     public static function create(): MailServiceInterface
     {
-        load_env_file(null, true);
+        load_env_file();
 
         $driver = strtolower(trim(env_value('MAIL_DRIVER', '')));
         if ($driver === 'brevo') {
