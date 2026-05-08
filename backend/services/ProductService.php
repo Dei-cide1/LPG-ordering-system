@@ -270,6 +270,15 @@ class ProductService
             throw new RuntimeException('Image must be 2MB or smaller.');
         }
 
+        $tmpName = (string) ($file['tmp_name'] ?? '');
+        $originalName = (string) ($file['name'] ?? '');
+        $mimeType = $this->detectUploadedMimeType($tmpName);
+        $extension = strtolower((string) pathinfo($originalName, PATHINFO_EXTENSION));
+        $expectedExtension = self::ALLOWED_IMAGE_TYPES[$mimeType] ?? null;
+        if ($expectedExtension === null || $expectedExtension !== $extension) {
+            throw new RuntimeException('Image must be a JPG or PNG file.');
+        }
+
         $imageUrl = $this->productImageStorageFactory
             ->create()
             ->store($productId, $file, (string) ($product['image'] ?? ''));
@@ -432,6 +441,26 @@ class ProductService
         }
 
         return $normalized;
+    }
+
+    private function detectUploadedMimeType(string $path): string
+    {
+        if ($path === '' || !is_file($path)) {
+            throw new RuntimeException('Invalid uploaded file.');
+        }
+
+        if (function_exists('finfo_open')) {
+            $finfo = finfo_open(FILEINFO_MIME_TYPE);
+            if ($finfo !== false) {
+                $mimeType = finfo_file($finfo, $path);
+                finfo_close($finfo);
+                if (is_string($mimeType) && $mimeType !== '') {
+                    return $mimeType;
+                }
+            }
+        }
+
+        throw new RuntimeException('Unable to determine uploaded file type.');
     }
 
     private function sliceProducts(array $products, ?int $limit, int $offset): array

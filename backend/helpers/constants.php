@@ -66,6 +66,31 @@ if (!defined('PRODUCT_IMAGE_MAX_BYTES')) {
     define('PRODUCT_IMAGE_MAX_BYTES', (int) (getenv('PRODUCT_IMAGE_MAX_BYTES') ?: 2097152));
 }
 
+if (!defined('REQUEST_BODY_MAX_BYTES')) {
+    $defaultRequestBodyMaxBytes = max(262144, PRODUCT_IMAGE_MAX_BYTES + 524288);
+    define('REQUEST_BODY_MAX_BYTES', (int) (getenv('REQUEST_BODY_MAX_BYTES') ?: $defaultRequestBodyMaxBytes));
+}
+
+if (!defined('QUERY_STRING_MAX_BYTES')) {
+    define('QUERY_STRING_MAX_BYTES', (int) (getenv('QUERY_STRING_MAX_BYTES') ?: 4096));
+}
+
+if (!defined('MAX_INPUT_STRING_LENGTH')) {
+    define('MAX_INPUT_STRING_LENGTH', (int) (getenv('MAX_INPUT_STRING_LENGTH') ?: 2048));
+}
+
+if (!defined('MAX_INPUT_ARRAY_ITEMS')) {
+    define('MAX_INPUT_ARRAY_ITEMS', (int) (getenv('MAX_INPUT_ARRAY_ITEMS') ?: 100));
+}
+
+if (!defined('MAX_INPUT_DEPTH')) {
+    define('MAX_INPUT_DEPTH', (int) (getenv('MAX_INPUT_DEPTH') ?: 10));
+}
+
+if (!defined('MAX_INPUT_KEY_LENGTH')) {
+    define('MAX_INPUT_KEY_LENGTH', (int) (getenv('MAX_INPUT_KEY_LENGTH') ?: 100));
+}
+
 $logDirectory = dirname(APP_ERROR_LOG);
 if (!is_dir($logDirectory)) {
     @mkdir($logDirectory, 0775, true);

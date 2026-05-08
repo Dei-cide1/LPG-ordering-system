@@ -43,20 +43,45 @@ if (!function_exists('validate_allowed_value')) {
 }
 
 if (!function_exists('sanitize_string')) {
-    function sanitize_string(mixed $value): string
+    function sanitize_string(mixed $value, int $maxLength = MAX_INPUT_STRING_LENGTH): string
     {
-        return trim(strip_tags((string) ($value ?? '')));
+        if ($value === null) {
+            return '';
+        }
+
+        if (is_array($value) || is_object($value)) {
+            error_response('Invalid text input.', 422);
+        }
+
+        if (!is_scalar($value)) {
+            error_response('Invalid text input.', 422);
+        }
+
+        $normalized = (string) $value;
+        if (!mb_check_encoding($normalized, 'UTF-8')) {
+            error_response('Input contains malformed text.', 422);
+        }
+
+        if (strlen($normalized) > $maxLength) {
+            error_response('Text input is too long.', 422);
+        }
+
+        if (preg_match('/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/', $normalized) === 1) {
+            error_response('Input contains invalid control characters.', 422);
+        }
+
+        return trim(strip_tags($normalized));
     }
 }
 
 if (!function_exists('sanitize_nullable_string')) {
-    function sanitize_nullable_string(mixed $value): ?string
+    function sanitize_nullable_string(mixed $value, int $maxLength = MAX_INPUT_STRING_LENGTH): ?string
     {
         if ($value === null) {
             return null;
         }
 
-        $sanitized = sanitize_string($value);
+        $sanitized = sanitize_string($value, $maxLength);
         return $sanitized === '' ? null : $sanitized;
     }
 }
@@ -64,7 +89,8 @@ if (!function_exists('sanitize_nullable_string')) {
 if (!function_exists('sanitize_email_input')) {
     function sanitize_email_input(mixed $value): string
     {
-        return strtolower(trim((string) ($value ?? '')));
+        $sanitized = strtolower(trim(sanitize_string($value, 254)));
+        return $sanitized;
     }
 }
 
@@ -79,9 +105,19 @@ if (!function_exists('sanitize_int_input')) {
             $value = trim($value);
         }
 
-        return filter_var($value, FILTER_VALIDATE_INT) !== false
-            ? (int) $value
-            : 0;
+        if (!is_string($value) && !is_float($value)) {
+            error_response('Invalid integer input.', 422);
+        }
+
+        if (is_float($value) && floor($value) !== $value) {
+            error_response('Invalid integer input.', 422);
+        }
+
+        if (is_string($value) && preg_match('/^-?\d+$/', $value) !== 1) {
+            error_response('Invalid integer input.', 422);
+        }
+
+        return (int) $value;
     }
 }
 
@@ -93,14 +129,50 @@ if (!function_exists('sanitize_bool_input')) {
         }
 
         if (is_int($value)) {
+            if (!in_array($value, [0, 1], true)) {
+                error_response('Invalid boolean input.', 422);
+            }
+
             return $value === 1;
         }
 
         if (is_string($value)) {
             $normalized = strtolower(trim($value));
-            return in_array($normalized, ['1', 'true', 'yes', 'on'], true);
+            if (in_array($normalized, ['1', 'true', 'yes', 'on'], true)) {
+                return true;
+            }
+
+            if (in_array($normalized, ['0', 'false', 'no', 'off'], true)) {
+                return false;
+            }
+
+            error_response('Invalid boolean input.', 422);
+        }
+
+        if ($value !== null) {
+            error_response('Invalid boolean input.', 422);
         }
 
         return !empty($value);
+    }
+}
+
+if (!function_exists('sanitize_float_input')) {
+    function sanitize_float_input(mixed $value): float
+    {
+        if (is_int($value) || is_float($value)) {
+            return (float) $value;
+        }
+
+        if (!is_string($value)) {
+            error_response('Invalid numeric input.', 422);
+        }
+
+        $normalized = trim($value);
+        if ($normalized === '' || preg_match('/^-?(?:\d+|\d*\.\d+)$/', $normalized) !== 1) {
+            error_response('Invalid numeric input.', 422);
+        }
+
+        return (float) $normalized;
     }
 }

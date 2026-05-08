@@ -460,8 +460,8 @@ switch ($action) {
                 $payload['name'] = sanitize_string($payload['name']);
                 $payload['description'] = sanitize_nullable_string($payload['description'] ?? null);
                 $payload['size'] = sanitize_nullable_string($payload['size'] ?? null);
-                $payload['price_with_return'] = (float) $payload['price_with_return'];
-                $payload['price_without_return'] = (float) $payload['price_without_return'];
+                $payload['price_with_return'] = sanitize_float_input($payload['price_with_return']);
+                $payload['price_without_return'] = sanitize_float_input($payload['price_without_return']);
                 $payload['stock_quantity'] = sanitize_int_input($payload['stock_quantity'] ?? 0);
                 $payload['status'] = isset($payload['status']) ? sanitize_string($payload['status']) : 'available';
                 $payload['image'] = sanitize_nullable_string($payload['image'] ?? null);
@@ -499,8 +499,8 @@ switch ($action) {
                 $payload['name'] = sanitize_string($payload['name']);
                 $payload['description'] = sanitize_nullable_string($payload['description'] ?? null);
                 $payload['size'] = sanitize_nullable_string($payload['size'] ?? null);
-                $payload['price_with_return'] = (float) $payload['price_with_return'];
-                $payload['price_without_return'] = (float) $payload['price_without_return'];
+                $payload['price_with_return'] = sanitize_float_input($payload['price_with_return']);
+                $payload['price_without_return'] = sanitize_float_input($payload['price_without_return']);
                 $payload['stock_quantity'] = sanitize_int_input($payload['stock_quantity']);
                 $payload['status'] = sanitize_string($payload['status']);
                 $payload['is_reward'] = sanitize_bool_input($payload['is_reward'] ?? false);
