@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 require_once __DIR__ . '/response.php';
 require_once __DIR__ . '/../config/env.php';
+require_once __DIR__ . '/constants.php';
 
 if (!function_exists('assert_request_size_limits')) {
     function assert_request_size_limits(): void
