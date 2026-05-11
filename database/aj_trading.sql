@@ -1,8 +1,8 @@
-DROP DATABASE IF EXISTS aj_trading;
-CREATE DATABASE aj_trading CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
-USE aj_trading;
+DROP DATABASE IF EXISTS `aj_trading`;
+CREATE DATABASE `aj_trading` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+USE `aj_trading`;
 
-CREATE TABLE users (
+CREATE TABLE `users` (
     id INT AUTO_INCREMENT PRIMARY KEY,
     first_name VARCHAR(100) NOT NULL,
     middle_name VARCHAR(100) NULL,
@@ -17,13 +17,13 @@ CREATE TABLE users (
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 
-CREATE TABLE staff_profiles (
+CREATE TABLE `staff_profiles` (
     user_id INT PRIMARY KEY,
     availability ENUM('Available', 'Unavailable') NOT NULL DEFAULT 'Unavailable',
     CONSTRAINT fk_staff_profiles_user_id FOREIGN KEY (user_id) REFERENCES users(id)
 );
 
-CREATE TABLE service_areas (
+CREATE TABLE `service_areas` (
     id INT AUTO_INCREMENT PRIMARY KEY,
     barangay_name VARCHAR(100) NOT NULL,
     city VARCHAR(100) NOT NULL,
@@ -31,13 +31,13 @@ CREATE TABLE service_areas (
     CONSTRAINT uq_service_areas_barangay_city UNIQUE (barangay_name, city)
 );
 
-CREATE TABLE settings (
+CREATE TABLE `settings` (
     `key` VARCHAR(100) PRIMARY KEY,
     `value` TEXT NOT NULL,
     updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
 );
 
-CREATE TABLE customer_addresses (
+CREATE TABLE `customer_addresses` (
     id INT AUTO_INCREMENT PRIMARY KEY,
     customer_id INT NOT NULL,
     label VARCHAR(100) NOT NULL,
@@ -51,7 +51,7 @@ CREATE TABLE customer_addresses (
     CONSTRAINT fk_customer_addresses_barangay_id FOREIGN KEY (barangay_id) REFERENCES service_areas(id)
 );
 
-CREATE TABLE products (
+CREATE TABLE `products` (
     id INT AUTO_INCREMENT PRIMARY KEY,
     name VARCHAR(100) NOT NULL,
     description TEXT,
@@ -65,7 +65,7 @@ CREATE TABLE products (
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 
-CREATE TABLE cart_items (
+CREATE TABLE `cart_items` (
     id INT AUTO_INCREMENT PRIMARY KEY,
     customer_id INT NOT NULL,
     product_id INT NOT NULL,
@@ -78,7 +78,7 @@ CREATE TABLE cart_items (
     CONSTRAINT fk_cart_items_product_id FOREIGN KEY (product_id) REFERENCES products(id)
 );
 
-CREATE TABLE orders (
+CREATE TABLE `orders` (
     id INT AUTO_INCREMENT PRIMARY KEY,
     customer_id INT NOT NULL,
     address_id INT NOT NULL,
@@ -106,7 +106,7 @@ CREATE TABLE orders (
     CONSTRAINT fk_orders_returned_by FOREIGN KEY (returned_by) REFERENCES users(id)
 );
 
-CREATE TABLE order_items (
+CREATE TABLE `order_items` (
     id INT AUTO_INCREMENT PRIMARY KEY,
     order_id INT NOT NULL,
     product_id INT NOT NULL,
@@ -119,7 +119,7 @@ CREATE TABLE order_items (
     CONSTRAINT fk_order_items_product_id FOREIGN KEY (product_id) REFERENCES products(id)
 );
 
-CREATE TABLE deliveries (
+CREATE TABLE `deliveries` (
     id INT AUTO_INCREMENT PRIMARY KEY,
     order_id INT NOT NULL UNIQUE,
     staff_id INT NOT NULL,
@@ -135,7 +135,7 @@ CREATE TABLE deliveries (
     CONSTRAINT fk_deliveries_staff_id FOREIGN KEY (staff_id) REFERENCES users(id)
 );
 
-CREATE TABLE cancellation_requests (
+CREATE TABLE `cancellation_requests` (
     id INT AUTO_INCREMENT PRIMARY KEY,
     order_id INT NOT NULL UNIQUE,
     requested_by INT NOT NULL,
@@ -146,7 +146,7 @@ CREATE TABLE cancellation_requests (
     CONSTRAINT fk_cancellation_requests_requested_by FOREIGN KEY (requested_by) REFERENCES users(id)
 );
 
-CREATE TABLE reward_ledger (
+CREATE TABLE `reward_ledger` (
     id INT AUTO_INCREMENT PRIMARY KEY,
     user_id INT NOT NULL,
     product_id INT NOT NULL,
@@ -158,7 +158,7 @@ CREATE TABLE reward_ledger (
     CONSTRAINT fk_reward_ledger_product_id FOREIGN KEY (product_id) REFERENCES products(id)
 );
 
-CREATE TABLE transactions (
+CREATE TABLE `transactions` (
     id INT AUTO_INCREMENT PRIMARY KEY,
     order_id INT NOT NULL UNIQUE,
     amount DECIMAL(10,2) NOT NULL,
@@ -169,7 +169,7 @@ CREATE TABLE transactions (
     CONSTRAINT fk_transactions_confirmed_by FOREIGN KEY (confirmed_by) REFERENCES users(id)
 );
 
-CREATE TABLE activity_logs (
+CREATE TABLE `activity_logs` (
     id INT AUTO_INCREMENT PRIMARY KEY,
     user_id INT NOT NULL,
     action VARCHAR(100) NOT NULL,
@@ -180,7 +180,7 @@ CREATE TABLE activity_logs (
     CONSTRAINT fk_activity_logs_user_id FOREIGN KEY (user_id) REFERENCES users(id)
 );
 
-CREATE TABLE email_otps (
+CREATE TABLE `email_otps` (
     email VARCHAR(255) NOT NULL,
     purpose ENUM('REGISTER', 'RESET') NOT NULL,
     code_hash VARCHAR(255) NOT NULL,
@@ -192,16 +192,16 @@ CREATE TABLE email_otps (
     PRIMARY KEY (email, purpose)
 );
 
-CREATE INDEX idx_users_role_id ON users(role, id);
-CREATE INDEX idx_customer_addresses_customer_default_id ON customer_addresses(customer_id, is_default, id);
-CREATE INDEX idx_products_status_id ON products(status, id);
-CREATE INDEX idx_products_name ON products(name);
-CREATE INDEX idx_orders_customer_id_id ON orders(customer_id, id);
-CREATE INDEX idx_orders_customer_status_id ON orders(customer_id, status, id);
-CREATE INDEX idx_orders_status_id ON orders(status, id);
-CREATE INDEX idx_deliveries_staff_assigned_id ON deliveries(staff_id, assigned_at, id);
-CREATE INDEX idx_activity_logs_user_action_created_id ON activity_logs(user_id, action, created_at, id);
-CREATE INDEX idx_activity_logs_created_id ON activity_logs(created_at, id);
+CREATE INDEX `idx_users_role_id` ON `users`(role, id);
+CREATE INDEX `idx_customer_addresses_customer_default_id` ON `customer_addresses`(customer_id, is_default, id);
+CREATE INDEX `idx_products_status_id` ON `products`(status, id);
+CREATE INDEX `idx_products_name` ON `products`(name);
+CREATE INDEX `idx_orders_customer_id_id` ON `orders`(customer_id, id);
+CREATE INDEX `idx_orders_customer_status_id` ON `orders`(customer_id, status, id);
+CREATE INDEX `idx_orders_status_id` ON `orders`(status, id);
+CREATE INDEX `idx_deliveries_staff_assigned_id` ON `deliveries`(staff_id, assigned_at, id);
+CREATE INDEX `idx_activity_logs_user_action_created_id` ON `activity_logs`(user_id, action, created_at, id);
+CREATE INDEX `idx_activity_logs_created_id` ON `activity_logs`(created_at, id);
 
 -- ---------------------------------------------------------------------------
 -- Seed data
@@ -209,7 +209,7 @@ CREATE INDEX idx_activity_logs_created_id ON activity_logs(created_at, id);
 -- Replace in production and rotate credentials after first login.
 -- ---------------------------------------------------------------------------
 
-INSERT INTO users (id, first_name, middle_name, last_name, email, password, role, contact_number, reset_required, token_version, status) VALUES
+INSERT INTO `users` (id, first_name, middle_name, last_name, email, password, role, contact_number, reset_required, token_version, status) VALUES
 (1, 'System', NULL, 'Admin', 'admin@gmail.com', '$2y$10$g0tULIsV.CeKIcVB7DrwX.2YNpIpC9URCWnwDB6gWYoCuQg1VYWeS', 'admin', '09170000001', 0, 0, 'active'),
 (2, 'Marco', 'Dela', 'Cruz', 'staff1@gmail.com', '$2y$10$lkyn73FSBBIg1SgyNo/ukehFF2xjqDseAjXXEekyyt/gOPRCaWYUe', 'staff', '09170000002', 0, 0, 'active'),
 (3, 'Ramon', NULL, 'Santos', 'staff2@gmail.com', '$2y$10$lkyn73FSBBIg1SgyNo/ukehFF2xjqDseAjXXEekyyt/gOPRCaWYUe', 'staff', '09170000003', 0, 0, 'active'),
@@ -217,17 +217,17 @@ INSERT INTO users (id, first_name, middle_name, last_name, email, password, role
 (5, 'Leo', NULL, 'Garcia', 'leo@gmail.com', '$2y$10$monywNkXjJYgfwe61Xw6w.RGMr3ltWZLwFKEn66Tw1z4kF5u6Yfvm', 'customer', '09170000005', 0, 0, 'active'),
 (6, 'Mia', NULL, 'Lopez', 'mia@gmail.com', '$2y$10$monywNkXjJYgfwe61Xw6w.RGMr3ltWZLwFKEn66Tw1z4kF5u6Yfvm', 'customer', '09170000006', 0, 0, 'active');
 
-INSERT INTO staff_profiles (user_id, availability) VALUES
+INSERT INTO `staff_profiles` (user_id, availability) VALUES
 (2, 'Available'),
 (3, 'Unavailable');
 
-INSERT INTO service_areas (id, barangay_name, city, status) VALUES
+INSERT INTO `service_areas` (id, barangay_name, city, status) VALUES
 (1, 'Poblacion', 'Mabalacat City', 'active'),
 (2, 'Dau', 'Mabalacat City', 'active'),
 (3, 'Dolores', 'Mabalacat City', 'active'),
 (4, 'Balibago', 'Angeles City', 'inactive');
 
-INSERT INTO settings (`key`, `value`) VALUES
+INSERT INTO `settings` (`key`, `value`) VALUES
 ('delivery_fee', '0.00'),
 ('opening_time', '08:00'),
 ('closing_time', '20:00'),
@@ -235,68 +235,67 @@ INSERT INTO settings (`key`, `value`) VALUES
 ('contact_phone', '09123456789'),
 ('session_timeout_seconds', '86400');
 
-INSERT INTO customer_addresses (id, customer_id, label, house_street, barangay_id, recipient_name, contact_number, is_default) VALUES
+INSERT INTO `customer_addresses` (id, customer_id, label, house_street, barangay_id, recipient_name, contact_number, is_default) VALUES
 (1, 4, 'Home', 'Blk 3 Lot 12, Sto Nino St.', 1, 'Ana Reyes', '09170000004', 1),
 (2, 4, 'Sari-Sari Store', 'McArthur Highway Corner Rizal', 2, 'Ana Reyes', '09170000004', 0),
 (3, 5, 'Home', 'Purok 5, Orchid Lane', 3, 'Leo Garcia', '09170000005', 1),
 (4, 6, 'Apartment', 'Unit 4B, Luna Residences', 2, 'Mia Lopez', '09170000006', 1);
 
-INSERT INTO products (id, name, description, size, price_with_return, price_without_return, stock_quantity, image, is_reward, status) VALUES
+INSERT INTO `products` (id, name, description, size, price_with_return, price_without_return, stock_quantity, image, is_reward, status) VALUES
 (1, 'LPG Cylinder', 'Standard household LPG cylinder.', '11kg', 920.00, 2850.00, 120, 'assets/images/lpg-11kg.png', 0, 'available'),
 (2, 'LPG Cylinder', 'Medium commercial LPG cylinder.', '22kg', 1850.00, 5200.00, 75, 'assets/images/lpg-22kg.png', 0, 'available'),
 (3, 'LPG Cylinder', 'Large commercial LPG cylinder.', '50kg', 4100.00, 9800.00, 20, 'assets/images/lpg-50kg.png', 0, 'available'),
 (5, 'Free Soap', 'Reward item attachable only through checkout opt-in.', '1pc', 0.00, 0.00, 999999, 'assets/images/free-soap.png', 1, 'available');
 
-INSERT INTO cart_items (id, customer_id, product_id, quantity, purchase_type, return_empty) VALUES
+INSERT INTO `cart_items` (id, customer_id, product_id, quantity, purchase_type, return_empty) VALUES
 (1, 4, 1, 1, 'EXCHANGE', 0),
 (3, 6, 2, 1, 'EXCHANGE', 0);
 
-INSERT INTO orders (id, customer_id, address_id, delivery_name, delivery_phone, delivery_address_line, delivery_barangay, delivery_city, status, delivery_date, time_slot, payment_method, total_amount, purchase_type, cylinder_qty, requires_return, returned_qty, return_status, returned_at, returned_by) VALUES
+INSERT INTO `orders` (id, customer_id, address_id, delivery_name, delivery_phone, delivery_address_line, delivery_barangay, delivery_city, status, delivery_date, time_slot, payment_method, total_amount, purchase_type, cylinder_qty, requires_return, returned_qty, return_status, returned_at, returned_by) VALUES
 (1, 4, 1, 'Ana Reyes', '09170000004', 'Blk 3 Lot 12, Sto Nino St.', 'Poblacion', 'Mabalacat City', 'Delivered', '2026-03-24', 'MORNING', 'Cash on Delivery', 920.00, 'EXCHANGE', 0, 0, 1, 'COMPLETE', '2026-03-24 09:10:00', 2),
 (2, 5, 3, 'Leo Garcia', '09170000005', 'Purok 5, Orchid Lane', 'Dolores', 'Mabalacat City', 'Out for Delivery', '2026-03-28', 'AFTERNOON', 'Cash on Delivery', 1850.00, 'EXCHANGE', 0, 0, 0, 'PENDING', NULL, NULL),
 (3, 4, 2, 'Ana Reyes', '09170000004', 'McArthur Highway Corner Rizal', 'Dau', 'Mabalacat City', 'Cancelled', '2026-03-28', 'EVENING', 'Cash on Delivery', 2850.00, 'PURCHASE', 0, 0, 0, 'COMPLETE', NULL, NULL),
 (5, 4, 1, 'Ana Reyes', '09170000004', 'Blk 3 Lot 12, Sto Nino St.', 'Poblacion', 'Mabalacat City', 'Delivered', '2026-03-26', 'AFTERNOON', 'Cash on Delivery', 1840.00, 'EXCHANGE', 0, 0, 1, 'MISSING', '2026-03-26 15:20:00', 3),
 (6, 5, 3, 'Leo Garcia', '09170000005', 'Purok 5, Orchid Lane', 'Dolores', 'Mabalacat City', 'Failed', '2026-03-28', 'EVENING', 'Cash on Delivery', 920.00, 'EXCHANGE', 0, 0, 0, 'PENDING', NULL, NULL);
 
-INSERT INTO order_items (id, order_id, product_id, quantity, purchase_type, return_empty, unit_price, subtotal) VALUES
+INSERT INTO `order_items` (id, order_id, product_id, quantity, purchase_type, return_empty, unit_price, subtotal) VALUES
 (1, 1, 1, 1, 'EXCHANGE', 0, 920.00, 920.00),
 (2, 2, 2, 1, 'EXCHANGE', 0, 1850.00, 1850.00),
 (3, 3, 1, 1, 'PURCHASE', 0, 2850.00, 2850.00),
 (6, 5, 1, 2, 'EXCHANGE', 0, 920.00, 1840.00),
 (7, 6, 1, 1, 'EXCHANGE', 0, 920.00, 920.00);
 
-INSERT INTO deliveries (id, order_id, staff_id, empty_received, assigned_at, started_at, delivered_at, failed_at, failure_reason, failure_notes, notes) VALUES
+INSERT INTO `deliveries` (id, order_id, staff_id, empty_received, assigned_at, started_at, delivered_at, failed_at, failure_reason, failure_notes, notes) VALUES
 (1, 1, 2, 1, '2026-03-24 08:00:00', '2026-03-24 08:20:00', '2026-03-24 09:10:00', NULL, NULL, NULL, 'Paid and received expected empty tank.'),
 (2, 2, 2, 0, '2026-03-28 13:00:00', '2026-03-28 13:20:00', NULL, NULL, NULL, NULL, 'Customer requested contact before arrival.'),
 (3, 5, 3, 1, '2026-03-26 14:00:00', '2026-03-26 14:20:00', '2026-03-26 15:20:00', NULL, NULL, NULL, 'Delivered with one missing empty cylinder.'),
 (4, 6, 2, 0, '2026-03-28 17:00:00', '2026-03-28 17:20:00', NULL, '2026-03-28 17:45:00', 'NO_EMPTY_TANK_FOR_EXCHANGE', 'Customer could not provide the empty cylinder, so delivery was not completed.', 'Failed exchange delivery attempt.');
 
-INSERT INTO cancellation_requests (id, order_id, requested_by, reason, status) VALUES
+INSERT INTO `cancellation_requests` (id, order_id, requested_by, reason, status) VALUES
 (1, 3, 4, 'Customer changed schedule due to travel.', 'Pending');
 
-INSERT INTO transactions (id, order_id, amount, payment_status, confirmed_by, confirmed_at) VALUES
+INSERT INTO `transactions` (id, order_id, amount, payment_status, confirmed_by, confirmed_at) VALUES
 (1, 1, 920.00, 'Paid', 2, '2026-03-24 09:10:00'),
 (2, 2, 1850.00, 'Unpaid', NULL, NULL),
 (3, 5, 1840.00, 'Paid', 3, '2026-03-26 15:20:00'),
 (4, 6, 920.00, 'Unpaid', NULL, NULL);
 
-INSERT INTO activity_logs (id, user_id, action, description, reference_id, reference_type, created_at) VALUES
+INSERT INTO `activity_logs` (id, user_id, action, description, reference_id, reference_type, created_at) VALUES
 (1, 1, 'CREATE_PRODUCT', 'Admin created initial LPG products.', 1, 'product', '2026-03-23 08:00:00'),
 (2, 4, 'PLACE_ORDER', 'Customer placed order #1.', 1, 'order', '2026-03-24 07:45:00'),
 (3, 2, 'MARK_DELIVERED', 'Staff marked order #1 as delivered.', 1, 'delivery', '2026-03-24 09:10:00'),
 (4, 4, 'REQUEST_CANCELLATION', 'Customer requested cancellation for order #3.', 3, 'order', '2026-03-28 11:45:00');
 
 -- Reset AUTO_INCREMENT counters to avoid collisions after explicit id seeding.
-ALTER TABLE users AUTO_INCREMENT = 7;
-ALTER TABLE service_areas AUTO_INCREMENT = 5;
-ALTER TABLE customer_addresses AUTO_INCREMENT = 5;
-ALTER TABLE products AUTO_INCREMENT = 6;
-ALTER TABLE cart_items AUTO_INCREMENT = 4;
-ALTER TABLE orders AUTO_INCREMENT = 7;
-ALTER TABLE order_items AUTO_INCREMENT = 8;
-ALTER TABLE deliveries AUTO_INCREMENT = 5;
-ALTER TABLE cancellation_requests AUTO_INCREMENT = 2;
-ALTER TABLE reward_ledger AUTO_INCREMENT = 1;
-ALTER TABLE transactions AUTO_INCREMENT = 5;
-ALTER TABLE activity_logs AUTO_INCREMENT = 5;
-
+ALTER TABLE `users` AUTO_INCREMENT = 7;
+ALTER TABLE `service_areas` AUTO_INCREMENT = 5;
+ALTER TABLE `customer_addresses` AUTO_INCREMENT = 5;
+ALTER TABLE `products` AUTO_INCREMENT = 6;
+ALTER TABLE `cart_items` AUTO_INCREMENT = 4;
+ALTER TABLE `orders` AUTO_INCREMENT = 7;
+ALTER TABLE `order_items` AUTO_INCREMENT = 8;
+ALTER TABLE `deliveries` AUTO_INCREMENT = 5;
+ALTER TABLE `cancellation_requests` AUTO_INCREMENT = 2;
+ALTER TABLE `reward_ledger` AUTO_INCREMENT = 1;
+ALTER TABLE `transactions` AUTO_INCREMENT = 5;
+ALTER TABLE `activity_logs` AUTO_INCREMENT = 5;
