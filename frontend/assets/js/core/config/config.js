@@ -6,7 +6,11 @@
     function deriveLocalApiBaseUrl() {
         var location = global.location || {};
         var origin = typeof location.origin === 'string' ? location.origin : '';
+        if (location.port === '5500') {
+            return origin.replace(':5500', ':80') + '/api';
+        }
         return origin.replace(/\/+$/, '') + '/api';
+
     }
 
     function resolveConfiguredApiBaseUrl() {
