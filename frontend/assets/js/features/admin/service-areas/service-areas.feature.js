@@ -170,7 +170,23 @@
         async function loadPage(silent) {
             var runId = guard.startRun();
             if (!silent) {
-                global.UI.setRequestState(pageMessage, 'loading', 'Loading service areas...');
+                global.UI.setAlert(pageMessage, '', '');
+                serviceAreasList.innerHTML =
+                    ['', '', ''].map(function () {
+                        return '<article class="border rounded-4 p-3 bg-light skeleton-loader">' +
+                            '<div class="d-flex justify-content-between align-items-start gap-3">' +
+                                '<div class="w-100">' +
+                                    '<div class="skeleton-line mb-1" style="width: 45%; height: 20px;"></div>' +
+                                    '<div class="skeleton-line" style="width: 60%; height: 14px;"></div>' +
+                                '</div>' +
+                                '<div class="skeleton-line flex-shrink-0" style="width: 60px; height: 22px; border-radius: 10px;"></div>' +
+                            '</div>' +
+                            '<div class="d-flex gap-2 flex-wrap mt-3">' +
+                                '<div class="skeleton-line" style="width: 60px; height: 31px; border-radius: 4px;"></div>' +
+                                '<div class="skeleton-line" style="width: 90px; height: 31px; border-radius: 4px;"></div>' +
+                            '</div>' +
+                        '</article>';
+                    }).join('');
             }
 
             try {

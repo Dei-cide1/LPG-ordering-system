@@ -746,7 +746,32 @@
             var runId = guard.startRun();
             state.status = 'loading';
             state.error = null;
-            global.UI.setRequestState(pageMessage, 'loading', 'Loading checkout...');
+            global.UI.setAlert(pageMessage, '', '');
+            if (summary) {
+                summary.innerHTML =
+                    '<div class="d-grid gap-3 skeleton-loader">' +
+                        '<div class="border rounded-4 p-3 bg-white">' +
+                            '<div class="skeleton-line mb-2" style="width: 35%; height: 14px;"></div>' +
+                            '<div class="skeleton-line mb-1" style="width: 55%; height: 20px;"></div>' +
+                            '<div class="skeleton-line mb-1" style="width: 45%; height: 14px;"></div>' +
+                            '<div class="skeleton-line" style="width: 50%; height: 14px;"></div>' +
+                        '</div>' +
+                        '<div class="border-top pt-3">' +
+                            '<div class="d-flex justify-content-between mb-2">' +
+                                '<div class="skeleton-line" style="width: 60px; height: 14px;"></div>' +
+                                '<div class="skeleton-line" style="width: 80px; height: 14px;"></div>' +
+                            '</div>' +
+                            '<div class="d-flex justify-content-between mb-2">' +
+                                '<div class="skeleton-line" style="width: 80px; height: 14px;"></div>' +
+                                '<div class="skeleton-line" style="width: 60px; height: 14px;"></div>' +
+                            '</div>' +
+                            '<div class="d-flex justify-content-between align-items-center">' +
+                                '<div class="skeleton-line" style="width: 80px; height: 14px;"></div>' +
+                                '<div class="skeleton-line" style="width: 100px; height: 28px;"></div>' +
+                            '</div>' +
+                        '</div>' +
+                    '</div>';
+            }
 
             try {
                 var results = await Promise.all([

@@ -95,15 +95,15 @@
                                 '<div class="d-grid gap-3">' +
                                     '<div>' +
                                         '<div class="small text-secondary">Email</div>' +
-                                        '<div id="customerSupportEmail" class="fw-semibold">Loading...</div>' +
+                                        '<div id="customerSupportEmail" class="fw-semibold"><div class="skeleton-line mt-1" style="width: 80%; height: 20px;"></div></div>' +
                                     '</div>' +
                                     '<div>' +
                                         '<div class="small text-secondary">Phone</div>' +
-                                        '<div id="customerSupportPhone" class="fw-semibold">Loading...</div>' +
+                                        '<div id="customerSupportPhone" class="fw-semibold"><div class="skeleton-line mt-1" style="width: 60%; height: 20px;"></div></div>' +
                                     '</div>' +
                                     '<div>' +
                                         '<div class="small text-secondary">Operating Hours</div>' +
-                                        '<div id="customerSupportHours" class="fw-semibold">Loading...</div>' +
+                                        '<div id="customerSupportHours" class="fw-semibold"><div class="skeleton-line mt-1" style="width: 90%; height: 20px;"></div></div>' +
                                     '</div>' +
                                 '</div>' +
                             '</section>' +

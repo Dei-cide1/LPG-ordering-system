@@ -234,9 +234,37 @@
             '<div class="col-12"><div class="card border-0 shadow-sm"><div class="card-body"><h2 class="h5 mb-3">Empty Tank Monitoring</h2><pre class="mb-0 small">' + global.UI.escapeHtml(JSON.stringify(reports.monitoring || {}, null, 2)) + '</pre></div></div></div>';
     }
 
+    function dashboardSkeleton() {
+        var kpiSkel = '<div class="col-12 col-md-6 col-xxl-3">' +
+            '<section class="card border-0 shadow-sm h-100 skeleton-loader">' +
+                '<div class="card-body">' +
+                    '<div class="skeleton-line mb-3" style="width: 60%; height: 14px;"></div>' +
+                    '<div class="skeleton-line" style="width: 50%; height: 32px; border-radius: 12px;"></div>' +
+                '</div>' +
+            '</section>' +
+        '</div>';
+        var tableSkel = '<section class="card border-0 shadow-sm h-100 skeleton-loader">' +
+            '<div class="card-body">' +
+                '<div class="skeleton-line mb-3" style="width: 40%; height: 20px;"></div>' +
+                '<div class="skeleton-line mb-2" style="width: 100%; height: 14px;"></div>' +
+                '<div class="skeleton-line mb-2" style="width: 100%; height: 14px;"></div>' +
+                '<div class="skeleton-line mb-2" style="width: 90%; height: 14px;"></div>' +
+                '<div class="skeleton-line" style="width: 80%; height: 14px;"></div>' +
+            '</div>' +
+        '</section>';
+        return '' +
+            '<div class="row g-3 mb-4">' + kpiSkel + kpiSkel + kpiSkel + kpiSkel + '</div>' +
+            '<div class="row g-4">' +
+                '<div class="col-12 col-xxl-7">' + tableSkel + '</div>' +
+                '<div class="col-12 col-xxl-5">' + tableSkel + '</div>' +
+                '<div class="col-12">' + tableSkel + '</div>' +
+            '</div>';
+    }
+
     global.AdminDashboardUI = {
         renderDashboard: renderDashboard,
-        renderReports: renderReports
+        renderReports: renderReports,
+        dashboardSkeleton: dashboardSkeleton
     };
 })(window);
 
@@ -333,7 +361,8 @@
             state.status = 'loading';
             state.error = null;
             state.snapshot = null;
-            UI.setRequestState(pageMessage, 'loading', 'Loading dashboard...');
+            UI.setAlert(pageMessage, '', '');
+            if (dashboardContent) { dashboardContent.innerHTML = AdminDashboardUI.dashboardSkeleton(); }
         }
 
         try {

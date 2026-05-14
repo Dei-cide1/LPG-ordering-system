@@ -1,4 +1,4 @@
-﻿// --- logs.api.js ---
+// --- logs.api.js ---
 (function (global) {
     'use strict';
 
@@ -114,9 +114,28 @@
             '</div>';
     }
 
+    function logTableSkeleton() {
+        var skeletonRow = '<tr>' +
+            '<td><div class="skeleton-line" style="width: 30px; height: 14px;"></div></td>' +
+            '<td><div class="skeleton-line" style="width: 40px; height: 14px;"></div></td>' +
+            '<td><div class="skeleton-line" style="width: 70px; height: 22px; border-radius: 10px;"></div></td>' +
+            '<td><div class="skeleton-line" style="width: 120px; height: 14px;"></div></td>' +
+            '<td><div class="skeleton-line" style="width: 80px; height: 14px;"></div></td>' +
+            '<td><div class="skeleton-line" style="width: 100px; height: 14px;"></div></td>' +
+        '</tr>';
+        return '' +
+            '<div class="table-responsive skeleton-loader">' +
+                '<table class="table table-sm align-middle">' +
+                    '<thead><tr><th>ID</th><th>User ID</th><th>Action</th><th>Description</th><th>Reference</th><th>Created</th></tr></thead>' +
+                    '<tbody>' + skeletonRow + skeletonRow + skeletonRow + skeletonRow + skeletonRow + '</tbody>' +
+                '</table>' +
+            '</div>';
+    }
+
     global.AdminLogsUI = {
         renderLogs: renderLogs,
-        renderSummary: renderSummary
+        renderSummary: renderSummary,
+        logTableSkeleton: logTableSkeleton
     };
 })(window);
 
@@ -224,7 +243,8 @@
         var runId = guard.startRun();
         state.status = 'loading';
         state.error = null;
-        UI.setRequestState(pageMessage, 'loading', 'Loading logs...');
+        UI.setAlert(pageMessage, '', '');
+        if (logsTable) { logsTable.innerHTML = AdminLogsUI.logTableSkeleton(); }
         UI.setButtonLoading(loadLogsBtn, true, 'Loading...');
 
         try {

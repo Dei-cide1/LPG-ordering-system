@@ -101,10 +101,42 @@
             '</div>';
     }
 
+    function rewardProgressSkeleton() {
+        return '' +
+            '<div class="skeleton-loader">' +
+                '<div class="skeleton-line mb-2" style="width: 30%; height: 14px;"></div>' +
+                '<div class="skeleton-line mb-2" style="width: 50%; height: 32px;"></div>' +
+                '<div class="skeleton-line mb-3" style="width: 100%; height: 12px; border-radius: 6px;"></div>' +
+                '<div class="skeleton-line mb-2" style="width: 70%; height: 16px;"></div>' +
+                '<div class="skeleton-line mb-2" style="width: 60%; height: 16px;"></div>' +
+                '<div class="skeleton-line" style="width: 50%; height: 16px;"></div>' +
+            '</div>';
+    }
+
+    function rewardCatalogSkeleton() {
+        var row = '' +
+            '<div class="border rounded-3 p-3 mb-3 skeleton-loader">' +
+                '<div class="d-flex justify-content-between gap-3">' +
+                    '<div class="w-100">' +
+                        '<div class="skeleton-line mb-1" style="width: 50%; height: 20px;"></div>' +
+                        '<div class="skeleton-line mb-1" style="width: 40%; height: 14px;"></div>' +
+                        '<div class="skeleton-line" style="width: 55%; height: 14px;"></div>' +
+                    '</div>' +
+                    '<div class="text-end d-flex flex-column align-items-end flex-shrink-0">' +
+                        '<div class="skeleton-line mb-1" style="width: 80px; height: 14px;"></div>' +
+                        '<div class="skeleton-line" style="width: 60px; height: 20px;"></div>' +
+                    '</div>' +
+                '</div>' +
+            '</div>';
+        return row + row;
+    }
+
     global.CustomerRewardsUI = {
         renderProgress: renderProgress,
         renderCatalog: renderCatalog,
-        renderGuide: renderGuide
+        renderGuide: renderGuide,
+        rewardProgressSkeleton: rewardProgressSkeleton,
+        rewardCatalogSkeleton: rewardCatalogSkeleton
     };
 })(window);
 
@@ -142,7 +174,9 @@
 
     async function loadRewards() {
         var runId = guard.startRun();
-        UI.setRequestState(pageMessage, 'loading', 'Loading rewards...');
+        UI.setAlert(pageMessage, '', '');
+        if (progressCard) { progressCard.innerHTML = CustomerRewardsUI.rewardProgressSkeleton(); }
+        if (redeemCatalog) { redeemCatalog.innerHTML = CustomerRewardsUI.rewardCatalogSkeleton(); }
 
         try {
             var results = await Promise.all([

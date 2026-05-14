@@ -146,7 +146,12 @@
         async function loadPage(silent) {
             var runId = guard.startRun();
             if (!silent) {
-                global.UI.setRequestState(pageMessage, 'loading', 'Loading settings...');
+                global.UI.setAlert(pageMessage, '', '');
+                [overviewNodes.customers, overviewNodes.riders, overviewNodes.products].forEach(function (node) {
+                    if (node) {
+                        node.innerHTML = '<span class="skeleton-line d-inline-block" style="width: 40px; height: 20px; vertical-align: middle;"></span>';
+                    }
+                });
             }
 
             try {

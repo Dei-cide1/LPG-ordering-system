@@ -1,4 +1,4 @@
-﻿// --- orders.api.js ---
+// --- orders.api.js ---
 (function (global) {
     'use strict';
 
@@ -189,13 +189,66 @@
         }
     }
 
+    function orderCardSkeleton() {
+        return '' +
+            '<article class="border rounded-3 p-3 mb-3 skeleton-loader">' +
+                '<div class="d-flex flex-column gap-2">' +
+                    '<div class="d-flex justify-content-between gap-3 align-items-start">' +
+                        '<div class="w-100">' +
+                            '<div class="skeleton-line mb-2" style="width: 40%; height: 20px;"></div>' +
+                            '<div class="skeleton-line" style="width: 60%; height: 14px;"></div>' +
+                        '</div>' +
+                        '<div class="skeleton-line flex-shrink-0" style="width: 80px; height: 24px; border-radius: 12px;"></div>' +
+                    '</div>' +
+                    '<div class="skeleton-line" style="width: 50%; height: 14px;"></div>' +
+                    '<div class="skeleton-line" style="width: 40%; height: 14px;"></div>' +
+                    '<div class="skeleton-line" style="width: 45%; height: 14px;"></div>' +
+                    '<div class="skeleton-line mb-2" style="width: 30%; height: 16px;"></div>' +
+                    '<div class="d-flex flex-wrap gap-2 pt-1">' +
+                        '<div class="skeleton-line" style="width: 90px; height: 31px; border-radius: 4px;"></div>' +
+                        '<div class="skeleton-line" style="width: 70px; height: 31px; border-radius: 4px;"></div>' +
+                    '</div>' +
+                '</div>' +
+            '</article>';
+    }
+
+    function orderDetailSkeleton() {
+        return '' +
+            '<div class="skeleton-loader">' +
+                '<div class="d-flex justify-content-between align-items-start gap-3 mb-3">' +
+                    '<div class="w-100">' +
+                        '<div class="skeleton-line mb-2" style="width: 50%; height: 24px;"></div>' +
+                        '<div class="skeleton-line" style="width: 30%; height: 24px; border-radius: 12px;"></div>' +
+                    '</div>' +
+                    '<div class="text-end w-100 d-flex flex-column align-items-end">' +
+                        '<div class="skeleton-line mb-1" style="width: 40px; height: 14px;"></div>' +
+                        '<div class="skeleton-line" style="width: 80px; height: 20px;"></div>' +
+                    '</div>' +
+                '</div>' +
+                '<div class="skeleton-line mb-4" style="width: 100%; height: 24px; border-radius: 12px;"></div>' +
+                '<div class="row g-3 mb-3">' +
+                    '<div class="col-12 col-md-6"><div class="border rounded-3 p-3 h-100"><div class="skeleton-line mb-2" style="width: 40%; height: 14px;"></div><div class="skeleton-line" style="width: 80%; height: 20px;"></div></div></div>' +
+                    '<div class="col-12 col-md-6"><div class="border rounded-3 p-3 h-100"><div class="skeleton-line mb-2" style="width: 40%; height: 14px;"></div><div class="skeleton-line" style="width: 80%; height: 20px;"></div></div></div>' +
+                    '<div class="col-12 col-md-6"><div class="border rounded-3 p-3 h-100"><div class="skeleton-line mb-2" style="width: 40%; height: 14px;"></div><div class="skeleton-line" style="width: 80%; height: 20px;"></div></div></div>' +
+                    '<div class="col-12 col-md-6"><div class="border rounded-3 p-3 h-100"><div class="skeleton-line mb-2" style="width: 40%; height: 14px;"></div><div class="skeleton-line" style="width: 80%; height: 20px;"></div></div></div>' +
+                    '<div class="col-12 col-md-6"><div class="border rounded-3 p-3 h-100"><div class="skeleton-line mb-2" style="width: 40%; height: 14px;"></div><div class="skeleton-line" style="width: 80%; height: 20px;"></div></div></div>' +
+                    '<div class="col-12"><div class="border rounded-3 p-3 h-100"><div class="skeleton-line mb-2" style="width: 30%; height: 14px;"></div><div class="skeleton-line" style="width: 60%; height: 20px;"></div></div></div>' +
+                '</div>' +
+                '<div class="skeleton-line mb-3" style="width: 20%; height: 20px;"></div>' +
+                '<div class="skeleton-line" style="width: 100%; height: 120px; border-radius: 8px;"></div>' +
+            '</div>';
+    }
+
+
     global.CustomerOrdersUI = {
         renderAddressOptions: renderAddressOptions,
         renderOrderDetail: renderOrderDetail,
         renderOrdersList: renderOrdersList,
         canCancelOrder: canCancelOrder,
         canReorderOrder: canReorderOrder,
-        orderTimeline: orderTimeline
+        orderTimeline: orderTimeline,
+        orderCardSkeleton: orderCardSkeleton,
+        orderDetailSkeleton: orderDetailSkeleton
     };
 })(window);
 
@@ -331,7 +384,9 @@
         if (isInitialLoad) {
             ordersPageState.status = 'loading';
             ordersPageState.error = null;
-            UI.setRequestState(pageMessage, 'loading', 'Loading orders...');
+            UI.setAlert(pageMessage, '', '');
+            ordersList.innerHTML = CustomerOrdersUI.orderCardSkeleton() + CustomerOrdersUI.orderCardSkeleton() + CustomerOrdersUI.orderCardSkeleton();
+            orderDetailPanel.innerHTML = CustomerOrdersUI.orderDetailSkeleton();
         }
 
         try {

@@ -99,16 +99,16 @@
         }
 
         if (phase === 'loading') {
-            node.className = 'alert alert-info border-0 shadow-sm';
+            node.className = 'w-100 mb-4 skeleton-loader';
             node.setAttribute('role', 'status');
             node.setAttribute('aria-live', 'polite');
             node.innerHTML =
-                '<div class="d-flex align-items-start gap-3">' +
-                    '<span class="spinner-border spinner-border-sm mt-1" aria-hidden="true"></span>' +
-                    '<div>' +
-                        '<div class="fw-semibold mb-1">Loading</div>' +
-                        '<div>' + escapeHtml(message || 'Loading...') + '</div>' +
-                    '</div>' +
+                '<div class="border rounded-3 p-4">' +
+                    '<div class="skeleton-line mb-4" style="width: 25%; height: 24px; border-radius: 12px;"></div>' +
+                    '<div class="skeleton-line mb-3" style="width: 100%; height: 16px;"></div>' +
+                    '<div class="skeleton-line mb-3" style="width: 100%; height: 16px;"></div>' +
+                    '<div class="skeleton-line mb-3" style="width: 90%; height: 16px;"></div>' +
+                    '<div class="skeleton-line" style="width: 60%; height: 16px;"></div>' +
                 '</div>';
             return;
         }

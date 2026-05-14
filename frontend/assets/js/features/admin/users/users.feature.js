@@ -1,4 +1,4 @@
-﻿// --- users.api.js ---
+// --- users.api.js ---
 (function (global) {
     'use strict';
 
@@ -148,10 +148,32 @@
             '</div>';
     }
 
+    function userRowSkeleton() {
+        return '' +
+            '<article class="admin-users-row skeleton-loader">' +
+                '<div class="admin-users-row__main">' +
+                    '<div class="admin-users-row__identity">' +
+                        '<div class="skeleton-line mb-2" style="width: 50%; height: 20px;"></div>' +
+                        '<div class="skeleton-line" style="width: 70%; height: 14px;"></div>' +
+                    '</div>' +
+                    '<div class="admin-users-row__meta">' +
+                        '<div class="admin-users-row__meta-item"><div class="skeleton-line" style="width: 80px; height: 14px;"></div></div>' +
+                        '<div class="admin-users-row__meta-item"><div class="skeleton-line" style="width: 60px; height: 22px; border-radius: 10px;"></div></div>' +
+                        '<div class="admin-users-row__meta-item"><div class="skeleton-line" style="width: 80px; height: 22px; border-radius: 10px;"></div></div>' +
+                    '</div>' +
+                '</div>' +
+                '<div class="admin-users-row__actions">' +
+                    '<div class="skeleton-line" style="width: 100px; height: 36px; border-radius: 4px;"></div>' +
+                    '<div class="skeleton-line" style="width: 120px; height: 36px; border-radius: 4px;"></div>' +
+                '</div>' +
+            '</article>';
+    }
+
     global.AdminUsersUI = {
         mergeRiders: mergeRiders,
         renderRiders: renderRiders,
-        renderCustomers: renderCustomers
+        renderCustomers: renderCustomers,
+        userRowSkeleton: userRowSkeleton
     };
 })(window);
 
@@ -238,7 +260,12 @@
         if (isInitialLoad) {
             state.status = 'loading';
             state.error = null;
-            UI.setRequestState(pageMessage, 'loading', 'Loading riders...');
+            UI.setAlert(pageMessage, '', '');
+            if (ridersPanel) {
+                ridersPanel.innerHTML = '<div class="admin-users-list">' +
+                    AdminUsersUI.userRowSkeleton() + AdminUsersUI.userRowSkeleton() + AdminUsersUI.userRowSkeleton() +
+                '</div>';
+            }
         }
 
         try {
@@ -296,7 +323,12 @@
         var runId = guard.startRun();
         state.status = 'loading';
         state.error = null;
-        UI.setRequestState(pageMessage, 'loading', 'Loading customers...');
+        UI.setAlert(pageMessage, '', '');
+        if (customersPanel) {
+            customersPanel.innerHTML = '<div class="admin-users-list">' +
+                AdminUsersUI.userRowSkeleton() + AdminUsersUI.userRowSkeleton() + AdminUsersUI.userRowSkeleton() +
+            '</div>';
+        }
 
         try {
             var customers = await AdminUsersApi.listUsers('customer', requestOptions());

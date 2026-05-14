@@ -107,8 +107,19 @@
         syncStoredUser(context.authUser, context.profile);
     }
 
+    function profileSnapshotSkeleton() {
+        var item = '<div class="col-12 col-md-6 col-xl-3">' +
+            '<div class="profile-stat skeleton-loader">' +
+                '<div class="skeleton-line mb-2" style="width: 50%; height: 14px;"></div>' +
+                '<div class="skeleton-line" style="width: 80%; height: 20px;"></div>' +
+            '</div>' +
+        '</div>';
+        return item + item + item + item;
+    }
+
     global.RiderProfileUI = {
-        renderProfile: renderProfile
+        renderProfile: renderProfile,
+        profileSnapshotSkeleton: profileSnapshotSkeleton
     };
 })(window);
 
@@ -197,8 +208,16 @@
         var runId = guard.startRun();
         state.status = 'loading';
         state.error = null;
-        hideNodes(contentNodes);
-        UI.setRequestState(pageMessage, 'loading', 'Loading rider profile...');
+        
+        // Hide only the forms, keep snapshot section visible for skeleton
+        [profileForm.closest('.col-12'), passwordForm.closest('.col-12')].forEach(function(node) {
+            if (node) node.classList.add('d-none');
+        });
+        
+        UI.setAlert(pageMessage, '', '');
+        if (snapshotGrid) { 
+            snapshotGrid.innerHTML = RiderProfileUI.profileSnapshotSkeleton(); 
+        }
 
         var results = await Promise.all([
             RiderProfileApi.getAuthUser(requestOptions()),

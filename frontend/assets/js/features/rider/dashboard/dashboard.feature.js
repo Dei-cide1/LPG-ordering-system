@@ -1,4 +1,4 @@
-﻿// --- dashboard.api.js ---
+// --- dashboard.api.js ---
 (function (global) {
     'use strict';
 
@@ -91,12 +91,17 @@
     }
 
     function renderLoading(elements) {
+        var skeletons = global.RiderDeliveryUI.deliveryCardSkeleton() + 
+                        global.RiderDeliveryUI.deliveryCardSkeleton();
+        
         if (elements.activeDeliveryPanel) {
-            elements.activeDeliveryPanel.innerHTML = 'Loading...';
+            elements.activeDeliveryPanel.className = '';
+            elements.activeDeliveryPanel.innerHTML = skeletons;
         }
 
         if (elements.assignedQueuePanel) {
-            elements.assignedQueuePanel.innerHTML = 'Loading...';
+            elements.assignedQueuePanel.className = '';
+            elements.assignedQueuePanel.innerHTML = skeletons;
         }
     }
 
@@ -376,9 +381,15 @@
             dashboardState.error = null;
             dashboardState.profile = Object.assign({}, user || {});
             dashboardState.availability = null;
-            hideNodes(gatedNodes);
+            
+            // Don't hide operationsWrap as it contains the skeleton panels
+            [offlineNotice, availabilityWrap, statusWrap].forEach(function(node) {
+                if (node) node.classList.add('d-none');
+            });
+            if (operationsWrap) operationsWrap.classList.remove('d-none');
+            
             RiderDashboardUI.renderLoading(elements);
-            UI.setRequestState(pageMessage, 'loading', 'Loading rider state...');
+            UI.setAlert(pageMessage, '', '');
         }
 
         try {

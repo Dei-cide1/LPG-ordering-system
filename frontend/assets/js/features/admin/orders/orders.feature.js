@@ -1,4 +1,4 @@
-﻿// --- orders.api.js ---
+// --- orders.api.js ---
 (function (global) {
     'use strict';
 
@@ -108,6 +108,25 @@
         });
     }
 
+    function orderCardSkeleton() {
+        return '' +
+            '<article class="border rounded-3 p-3 mb-3 skeleton-loader">' +
+                '<div class="d-flex flex-column flex-xl-row justify-content-between gap-3">' +
+                    '<div>' +
+                        '<div class="skeleton-line mb-2" style="width: 40%; height: 20px;"></div>' +
+                        '<div class="skeleton-line mb-2" style="width: 55%; height: 14px;"></div>' +
+                        '<div class="skeleton-line mb-2" style="width: 20%; height: 24px; border-radius: 12px;"></div>' +
+                        '<div class="skeleton-line mb-1" style="width: 60%; height: 14px;"></div>' +
+                        '<div class="skeleton-line" style="width: 30%; height: 16px;"></div>' +
+                    '</div>' +
+                    '<div class="row g-2 align-items-end" style="min-width:320px;">' +
+                        '<div class="col-12"><div class="skeleton-line" style="width: 100%; height: 31px; border-radius: 4px;"></div></div>' +
+                        '<div class="col-12"><div class="skeleton-line" style="width: 100%; height: 32px; border-radius: 4px;"></div></div>' +
+                    '</div>' +
+                '</div>' +
+            '</article>';
+    }
+
     global.AdminOrdersUI = {
         filterOrders: filterOrders,
         timeSlotLabel: timeSlotLabel,
@@ -136,7 +155,8 @@
                 '<div class="col-12 col-md-3"><div class="border rounded-3 p-3 bg-light"><div class="small text-secondary">Unassigned Overdue</div><div class="h5 mb-0 text-danger">' + unassignedOverdue + '</div></div></div>' +
                 '<div class="col-12 col-md-3"><div class="border rounded-3 p-3 bg-light"><div class="small text-secondary">Historical Overdue Delivered</div><div class="h5 mb-0">' + historicalOverdue + '</div></div></div>' +
                 '<div class="col-12 col-md-3"><div class="border rounded-3 p-3 bg-light"><div class="small text-secondary">Current Slot</div><div class="h5 mb-0">' + current + '</div></div></div>';
-        }
+        },
+        orderCardSkeleton: orderCardSkeleton
     };
 })(window);
 
@@ -274,7 +294,8 @@
         if (isInitialLoad) {
             state.status = 'loading';
             state.error = null;
-            UI.setRequestState(pageMessage, 'loading', 'Loading orders...');
+            UI.setAlert(pageMessage, '', '');
+            ordersList.innerHTML = AdminOrdersUI.orderCardSkeleton() + AdminOrdersUI.orderCardSkeleton() + AdminOrdersUI.orderCardSkeleton();
         }
 
         try {

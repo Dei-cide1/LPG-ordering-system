@@ -81,9 +81,31 @@
         });
     }
 
+    function createProductSkeleton() {
+        var col = document.createElement('div');
+        col.className = 'col-12 col-md-6 col-xl-4';
+        col.innerHTML =
+            '<article class="product-card h-100 skeleton-loader">' +
+                '<div class="product-card-button h-100 d-block text-start" style="cursor: default; pointer-events: none;">' +
+                    '<div class="product-media skeleton-line rounded-0" style="background-color: transparent;"></div>' +
+                    '<div class="product-body">' +
+                        '<div class="d-flex justify-content-between align-items-start gap-3 mb-2">' +
+                            '<div class="w-100">' +
+                                '<div class="skeleton-line mb-2" style="width: 70%; height: 24px;"></div>' +
+                                '<div class="skeleton-line" style="width: 50%; height: 16px;"></div>' +
+                            '</div>' +
+                            '<div class="skeleton-line flex-shrink-0" style="width: 40px; height: 24px; border-radius: 12px;"></div>' +
+                        '</div>' +
+                        '<div class="skeleton-line mt-3" style="width: 40%; height: 24px;"></div>' +
+                    '</div>' +
+                '</div>' +
+            '</article>';
+        return col;
+    }
+
     function setLoading(loadingNode, refreshButton, productGrid, emptyState, isLoading) {
         if (loadingNode) {
-            loadingNode.classList.toggle('d-none', !isLoading);
+            loadingNode.classList.add('d-none');
         }
 
         if (refreshButton) {
@@ -92,7 +114,11 @@
 
         if (isLoading) {
             if (productGrid) {
-                productGrid.classList.add('d-none');
+                productGrid.innerHTML = '';
+                productGrid.classList.remove('d-none');
+                for (var i = 0; i < 6; i++) {
+                    productGrid.appendChild(createProductSkeleton());
+                }
             }
 
             if (emptyState) {
@@ -418,7 +444,7 @@
         state.status = 'loading';
         state.error = null;
         CustomerProductsUI.setLoading(loadingState, refreshBtn, productGrid, emptyState, true);
-        UI.setRequestState(pageMessage, 'loading', 'Loading products...');
+        UI.setAlert(pageMessage, '', '');
 
         try {
             var results = await Promise.all([

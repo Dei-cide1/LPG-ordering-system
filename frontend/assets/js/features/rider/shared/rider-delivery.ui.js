@@ -154,6 +154,34 @@
             '</article>';
     }
 
+    function deliveryCardSkeleton() {
+        return '' +
+            '<article class="customer-panel mb-3 skeleton-loader">' +
+                '<div class="d-flex flex-column flex-lg-row justify-content-between gap-3">' +
+                    '<div class="w-100" style="max-width: 400px;">' +
+                        '<div class="skeleton-line mb-2" style="width: 30%; height: 16px;"></div>' +
+                        '<div class="skeleton-line mb-3" style="width: 50%; height: 24px;"></div>' +
+                        '<div class="skeleton-line mb-3" style="width: 20%; height: 24px; border-radius: 12px;"></div>' +
+                        '<div class="skeleton-line mb-2" style="width: 80%; height: 14px;"></div>' +
+                        '<div class="skeleton-line mb-2" style="width: 70%; height: 14px;"></div>' +
+                        '<div class="skeleton-line mb-2" style="width: 60%; height: 14px;"></div>' +
+                        '<div class="skeleton-line mb-2" style="width: 75%; height: 14px;"></div>' +
+                        '<div class="skeleton-line mb-1" style="width: 40%; height: 14px;"></div>' +
+                    '</div>' +
+                    '<div class="d-flex flex-column gap-2 align-items-lg-end justify-content-between w-100" style="max-width: 200px;">' +
+                        '<div class="text-lg-end w-100 d-flex flex-column align-items-lg-end">' +
+                            '<div class="skeleton-line mb-2" style="width: 60%; height: 20px;"></div>' +
+                            '<div class="skeleton-line mb-1" style="width: 80%; height: 14px;"></div>' +
+                        '</div>' +
+                        '<div class="d-flex gap-2 flex-wrap justify-content-lg-end w-100">' +
+                            '<div class="skeleton-line" style="width: 70px; height: 32px; border-radius: 4px;"></div>' +
+                            '<div class="skeleton-line" style="width: 120px; height: 32px; border-radius: 4px;"></div>' +
+                        '</div>' +
+                    '</div>' +
+                '</div>' +
+            '</article>';
+    }
+
     function deliveryModalBody(delivery) {
         var itemsMarkup = Array.isArray(delivery.items) && delivery.items.length
             ? '<div class="d-flex flex-column gap-2">' + delivery.items.map(function (item) {
@@ -186,6 +214,7 @@
     global.RiderDeliveryUI = {
         groupDeliveries: groupDeliveries,
         deliveryCard: deliveryCard,
+        deliveryCardSkeleton: deliveryCardSkeleton,
         deliveryModalBody: deliveryModalBody
     };
 })(window);

@@ -1,4 +1,4 @@
-﻿// --- addresses.api.js ---
+// --- addresses.api.js ---
 (function (global) {
     'use strict';
 
@@ -162,12 +162,35 @@
         });
     }
 
+    function addressCardSkeleton() {
+        return '' +
+            '<article class="border rounded-3 p-3 mb-3 skeleton-loader">' +
+                '<div class="d-flex flex-column flex-lg-row justify-content-between gap-3">' +
+                    '<div>' +
+                        '<div class="d-flex align-items-center gap-2 mb-2">' +
+                            '<div class="skeleton-line" style="width: 120px; height: 20px;"></div>' +
+                            '<div class="skeleton-line" style="width: 60px; height: 22px; border-radius: 10px;"></div>' +
+                        '</div>' +
+                        '<div class="skeleton-line mb-1" style="width: 60%; height: 16px;"></div>' +
+                        '<div class="skeleton-line mb-1" style="width: 70%; height: 16px;"></div>' +
+                        '<div class="skeleton-line" style="width: 50%; height: 14px;"></div>' +
+                    '</div>' +
+                    '<div class="d-flex flex-wrap gap-2 align-items-start">' +
+                        '<div class="skeleton-line" style="width: 60px; height: 31px; border-radius: 4px;"></div>' +
+                        '<div class="skeleton-line" style="width: 90px; height: 31px; border-radius: 4px;"></div>' +
+                        '<div class="skeleton-line" style="width: 70px; height: 31px; border-radius: 4px;"></div>' +
+                    '</div>' +
+                '</div>' +
+            '</article>';
+    }
+
     global.CustomerAddressesUI = {
         renderServiceAreaOptions: renderServiceAreaOptions,
         syncCityFromArea: syncCityFromArea,
         resetForm: resetForm,
         fillForm: fillForm,
-        renderAddresses: renderAddresses
+        renderAddresses: renderAddresses,
+        addressCardSkeleton: addressCardSkeleton
     };
 })(window);
 
@@ -258,7 +281,10 @@
         var runId = guard.startRun();
         state.status = 'loading';
         state.error = null;
-        UI.setRequestState(pageMessage, 'loading', 'Refreshing addresses...');
+        UI.setAlert(pageMessage, '', '');
+        if (addressesList) {
+            addressesList.innerHTML = CustomerAddressesUI.addressCardSkeleton() + CustomerAddressesUI.addressCardSkeleton();
+        }
         state.addresses = await CustomerAddressesApi.listAddresses(requestOptions());
         if (!guard.isRunActive(runId)) {
             return;
@@ -272,7 +298,10 @@
         var runId = guard.startRun();
         state.status = 'loading';
         state.error = null;
-        UI.setRequestState(pageMessage, 'loading', 'Loading addresses...');
+        UI.setAlert(pageMessage, '', '');
+        if (addressesList) {
+            addressesList.innerHTML = CustomerAddressesUI.addressCardSkeleton() + CustomerAddressesUI.addressCardSkeleton();
+        }
 
         var results = await Promise.all([
             CustomerAddressesApi.listServiceAreas(requestOptions()),

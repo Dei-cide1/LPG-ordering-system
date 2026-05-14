@@ -278,3 +278,20 @@ body.customer-shell-page {
         top: 1.5rem;
     }
 }
+
+/* Skeleton Loading Animation */
+.skeleton-loader {
+    width: 100%;
+}
+
+.skeleton-line {
+    background: linear-gradient(90deg, #f0f2f5 25%, #e1e3e8 50%, #f0f2f5 75%);
+    background-size: 200% 100%;
+    animation: skeleton-loading 1.5s infinite linear;
+    border-radius: 8px;
+}
+
+@keyframes skeleton-loading {
+    0% { background-position: 200% 0; }
+    100% { background-position: -200% 0; }
+}

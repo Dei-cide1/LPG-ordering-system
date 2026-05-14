@@ -1,4 +1,4 @@
-﻿// --- deliveries.api.js ---
+// --- deliveries.api.js ---
 (function (global) {
     'use strict';
 
@@ -141,7 +141,10 @@
 
     function renderLoading(panel) {
         if (panel) {
-            panel.innerHTML = 'Loading...';
+            panel.className = '';
+            panel.innerHTML = global.RiderDeliveryUI.deliveryCardSkeleton() +
+                              global.RiderDeliveryUI.deliveryCardSkeleton() +
+                              global.RiderDeliveryUI.deliveryCardSkeleton();
         }
     }
 
@@ -484,8 +487,12 @@
         if (isInitialLoad) {
             state.status = 'loading';
             state.error = null;
-            hideNodes(gatedNodes);
-            UI.setRequestState(pageMessage, 'loading', 'Loading rider state...');
+            
+            // Don't hide deliveriesSection as it contains the skeleton panel
+            if (availabilityBadge) availabilityBadge.classList.add('d-none');
+            if (deliveriesSection) deliveriesSection.classList.remove('d-none');
+            
+            UI.setAlert(pageMessage, '', '');
             RiderDeliveriesUI.renderLoading(panel);
         }
 

@@ -1,4 +1,4 @@
-﻿// --- products.api.js ---
+// --- products.api.js ---
 (function (global) {
     'use strict';
 
@@ -199,11 +199,38 @@
         node.innerHTML = '<img src="' + global.UI.escapeHtml(product.image) + '" alt="' + global.UI.escapeHtml(product.name) + '" class="product-modal__image">';
     }
 
+    function productRowSkeleton() {
+        return '' +
+            '<article class="product-list-row skeleton-loader">' +
+                '<div class="product-list-row__main">' +
+                    '<div class="product-list-row__identity">' +
+                        '<div class="product-list-row__image-wrap">' +
+                            '<div class="skeleton-line product-list-row__image"></div>' +
+                        '</div>' +
+                        '<div>' +
+                            '<div class="skeleton-line mb-2" style="width: 55%; height: 20px;"></div>' +
+                            '<div class="skeleton-line" style="width: 80%; height: 14px;"></div>' +
+                        '</div>' +
+                    '</div>' +
+                    '<div class="product-list-row__stats">' +
+                        '<div class="product-list-row__stat"><div class="skeleton-line" style="width: 80px; height: 14px;"></div></div>' +
+                        '<div class="product-list-row__stat"><div class="skeleton-line" style="width: 80px; height: 14px;"></div></div>' +
+                        '<div class="product-list-row__stat"><div class="skeleton-line" style="width: 40px; height: 14px;"></div></div>' +
+                    '</div>' +
+                '</div>' +
+                '<div class="product-list-row__actions">' +
+                    '<div class="skeleton-line" style="width: 70px; height: 36px; border-radius: 4px;"></div>' +
+                    '<div class="skeleton-line" style="width: 90px; height: 36px; border-radius: 4px;"></div>' +
+                '</div>' +
+            '</article>';
+    }
+
     global.AdminProductsUI = {
         renderContractWarning: renderContractWarning,
         filterProducts: filterProducts,
         renderProductsList: renderProductsList,
-        renderEditPreview: renderEditPreview
+        renderEditPreview: renderEditPreview,
+        productRowSkeleton: productRowSkeleton
     };
 })(window);
 
@@ -364,9 +391,14 @@
         var runId = guard.startRun();
         state.status = 'loading';
         state.error = null;
-        UI.setRequestState(pageMessage, 'loading', 'Loading products...');
-        if (productsSummary) {
-            productsSummary.textContent = 'Loading products...';
+        UI.setAlert(pageMessage, '', '');
+        if (productsSummary) { productsSummary.textContent = ''; }
+        if (productsList) {
+            productsList.innerHTML = '<div class="products-list">' +
+                AdminProductsUI.productRowSkeleton() +
+                AdminProductsUI.productRowSkeleton() +
+                AdminProductsUI.productRowSkeleton() +
+            '</div>';
         }
 
         try {

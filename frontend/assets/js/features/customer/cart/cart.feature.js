@@ -130,9 +130,34 @@
                         '<div class="col-6 d-grid"><button type="button" class="btn btn-outline-secondary btn-sm" data-action="update">Update</button></div>' +
                         '<div class="col-6 d-grid"><button type="button" class="btn btn-outline-danger btn-sm" data-action="remove">Remove</button></div>' +
                     '</div>' +
-                '</div>';
             container.appendChild(row);
         });
+    }
+
+    function renderCartSkeleton(container) {
+        if (!container) return;
+        var skeletonRow = 
+            '<div class="border rounded-3 p-3 mb-3 skeleton-loader">' +
+                '<div class="d-flex flex-column flex-lg-row justify-content-between gap-3">' +
+                    '<div class="d-flex gap-3 w-100">' +
+                        '<div class="skeleton-line mt-1" style="width: 20px; height: 20px; border-radius: 4px;"></div>' +
+                        '<div class="w-100">' +
+                            '<div class="skeleton-line mb-2" style="width: 40%; height: 24px;"></div>' +
+                            '<div class="skeleton-line mb-1" style="width: 30%; height: 16px;"></div>' +
+                            '<div class="skeleton-line mb-1" style="width: 50%; height: 16px;"></div>' +
+                            '<div class="skeleton-line" style="width: 60%; height: 16px;"></div>' +
+                        '</div>' +
+                    '</div>' +
+                    '<div class="row g-2 align-items-end w-100 flex-shrink-0" style="max-width: 280px;">' +
+                        '<div class="col-5"><div class="skeleton-line mb-1" style="width: 60%; height: 14px;"></div><div class="skeleton-line" style="width: 100%; height: 31px; border-radius: 4px;"></div></div>' +
+                        '<div class="col-7"><div class="skeleton-line mb-1" style="width: 60%; height: 14px;"></div><div class="skeleton-line" style="width: 100%; height: 31px; border-radius: 4px;"></div></div>' +
+                        '<div class="col-6"><div class="skeleton-line" style="width: 100%; height: 31px; border-radius: 4px;"></div></div>' +
+                        '<div class="col-6"><div class="skeleton-line" style="width: 100%; height: 31px; border-radius: 4px;"></div></div>' +
+                    '</div>' +
+                '</div>' +
+            '</div>';
+        
+        container.innerHTML = skeletonRow + skeletonRow;
     }
 
     async function bootCartPage() {
@@ -190,7 +215,8 @@
             var runId = guard.startRun();
             state.status = 'loading';
             state.error = null;
-            global.UI.setRequestState(pageMessage, 'loading', 'Loading cart...');
+            global.UI.setAlert(pageMessage, '', '');
+            renderCartSkeleton(cartItems);
 
             try {
                 state.cart = await getCart(requestOptions());
