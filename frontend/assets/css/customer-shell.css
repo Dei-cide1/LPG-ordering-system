@@ -19,6 +19,7 @@ body.customer-shell-page {
 
 .customer-shell {
     max-width: 1280px;
+    padding-top: 0.5rem !important;
 }
 
 .customer-header,
@@ -37,21 +38,27 @@ body.customer-shell-page {
     top: 0;
     z-index: 1020;
     background: var(--aj-panel);
-    border-top: none;
-    border-left: none;
-    border-right: none;
-    border-bottom: 1px solid var(--aj-border);
+    border: 1px solid var(--aj-border);
+    border-radius: 1rem;
+    margin: 1rem auto 0;
+    width: calc(100% - 2rem);
+    max-width: 1400px;
+    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.customer-header.header-scrolled {
+    margin-top: 0;
+    width: 100%;
+    max-width: 100%;
     border-radius: 0;
-    margin-bottom: 2rem;
+    border-color: transparent transparent var(--aj-border) transparent;
 }
 
 .admin-shell-page .customer-header {
-    border-radius: 0;
     box-shadow: 0 4px 12px rgba(15, 28, 63, 0.05);
 }
 
 .customer-shell-page .customer-header {
-    border-radius: 0;
     box-shadow: 0 4px 12px rgba(10, 33, 20, 0.04);
 }
 

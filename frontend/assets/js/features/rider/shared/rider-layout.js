@@ -17,7 +17,7 @@
         var profileIsActive = activeKey === 'profile';
         var content = templateHtml('riderPageContentTemplate');
 
-        root.innerHTML = '' +
+        var headerHTML = '' +
             '<header class="customer-header sticky-top mb-4">' +
                 '<div class="container-fluid">' +
                     '<div class="d-flex align-items-center justify-content-between gap-3">' +
@@ -52,7 +52,9 @@
                         '</div>' +
                     '</div>' +
                 '</div>' +
-            '</header>' +
+            '</header>';
+
+        var contentHTML = '' +
             '<div class="container-fluid">' +
                 '<div class="row g-4">' +
                     '<aside class="col-12 col-lg-3 col-xl-2">' +
@@ -67,7 +69,32 @@
                 '</div>' +
             '</div>';
 
+        if (!document.querySelector('.customer-header')) {
+            root.insertAdjacentHTML('beforebegin', headerHTML);
+        }
+        root.innerHTML = contentHTML;
+
         root.dataset.layoutReady = '1';
+
+        var header = document.querySelector('.customer-header');
+        if (header && !header.dataset.scrollBound) {
+            header.dataset.scrollBound = '1';
+            var isScrolled = false;
+            var handleScroll = function() {
+                if (window.scrollY > 40 && !isScrolled) {
+                    isScrolled = true;
+                    header.classList.add('header-scrolled');
+                } else if (window.scrollY <= 10 && isScrolled) {
+                    isScrolled = false;
+                    header.classList.remove('header-scrolled');
+                }
+            };
+            window.addEventListener('scroll', handleScroll);
+            if (window.scrollY > 10) {
+                isScrolled = true;
+                header.classList.add('header-scrolled');
+            }
+        }
 
         if (global.RiderShared && typeof global.RiderShared.applyNav === 'function') {
             global.RiderShared.applyNav(activeKey);
