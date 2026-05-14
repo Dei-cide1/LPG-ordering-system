@@ -3,14 +3,14 @@
 
     function navItems() {
         return [
-            { key: 'dashboard', href: '/pages/admin/dashboard.html', primary: 'Dashboard', secondary: 'Snapshot' },
-            { key: 'orders', href: '/pages/admin/orders.html', primary: 'Orders', secondary: 'Assign' },
-            { key: 'products', href: '/pages/admin/products.html', primary: 'Products', secondary: 'Inventory' },
-            { key: 'service-areas', href: '/pages/admin/service-areas.html', primary: 'Service Areas', secondary: 'Coverage' },
-            { key: 'settings', href: '/pages/admin/settings.html', primary: 'Settings', secondary: 'Control' },
-            { key: 'users', href: '/pages/admin/users.html', primary: 'Riders', secondary: 'Operations' },
-            { key: 'customers', href: '/pages/admin/customer-accounts.html', primary: 'Customers', secondary: 'Accounts' },
-            { key: 'logs', href: '/pages/admin/logs.html', primary: 'Logs', secondary: 'Audit' }
+            { key: 'dashboard', href: '/pages/admin/dashboard.html', primary: 'Dashboard' },
+            { key: 'orders', href: '/pages/admin/orders.html', primary: 'Order Management' },
+            { key: 'users', href: '/pages/admin/users.html', primary: 'Riders' },
+            { key: 'customers', href: '/pages/admin/customer-accounts.html', primary: 'Customers' },
+            { key: 'products', href: '/pages/admin/products.html', primary: 'LPG Inventory' },
+            { key: 'service-areas', href: '/pages/admin/service-areas.html', primary: 'Delivery Zones' },
+            { key: 'logs', href: '/pages/admin/logs.html', primary: 'System Logs' },
+            { key: 'settings', href: '/pages/admin/settings.html', primary: 'Settings' }
         ];
     }
 
@@ -35,13 +35,11 @@
             if (item.key === activeKey) {
                 return '<span class="' + classes + '" aria-current="page">' +
                     '<span>' + UI.escapeHtml(item.primary) + '</span>' +
-                    '<span>' + UI.escapeHtml(item.secondary) + '</span>' +
                 '</span>';
             }
 
             return '<a href="' + item.href + '" class="' + classes + '">' +
                 '<span>' + UI.escapeHtml(item.primary) + '</span>' +
-                '<span>' + UI.escapeHtml(item.secondary) + '</span>' +
             '</a>';
         }).join('');
     }

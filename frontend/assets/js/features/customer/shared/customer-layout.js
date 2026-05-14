@@ -3,13 +3,13 @@
 
     function buildNav(activeKey) {
         var links = [
-            { key: 'products', href: '/pages/customer/products.html', primary: 'Products', secondary: 'Browse' },
-            { key: 'cart', href: '/pages/customer/cart.html', primary: 'Cart', secondary: 'Review' },
-            { key: 'checkout', href: '/pages/customer/checkout.html', primary: 'Checkout', secondary: 'Confirm' },
-            { key: 'orders', href: '/pages/customer/orders.html', primary: 'Orders', secondary: 'Track' },
-            { key: 'rewards', href: '/pages/customer/rewards.html', primary: 'Rewards', secondary: 'Earn' },
-            { key: 'addresses', href: '/pages/customer/addresses.html', primary: 'Addresses', secondary: 'Manage' },
-            { key: 'profile', href: '/pages/customer/profile.html', primary: 'Profile', secondary: 'Account' }
+            { key: 'products', href: '/pages/customer/products.html', primary: 'Shop LPG' },
+            { key: 'cart', href: '/pages/customer/cart.html', primary: 'My Cart' },
+            { key: 'checkout', href: '/pages/customer/checkout.html', primary: 'Checkout' },
+            { key: 'orders', href: '/pages/customer/orders.html', primary: 'Order History' },
+            { key: 'rewards', href: '/pages/customer/rewards.html', primary: 'My Rewards' },
+            { key: 'addresses', href: '/pages/customer/addresses.html', primary: 'My Addresses' },
+            { key: 'profile', href: '/pages/customer/profile.html', primary: 'Account Settings' }
         ];
 
         return links.map(function (link) {
@@ -17,13 +17,11 @@
             if (link.key === activeKey) {
                 return '<span class="' + classes + '" aria-current="page">' +
                     '<span>' + UI.escapeHtml(link.primary) + '</span>' +
-                    '<span>' + UI.escapeHtml(link.secondary) + '</span>' +
                 '</span>';
             }
 
             return '<a href="' + link.href + '" class="' + classes + '">' +
                 '<span>' + UI.escapeHtml(link.primary) + '</span>' +
-                '<span>' + UI.escapeHtml(link.secondary) + '</span>' +
             '</a>';
         }).join('');
     }

@@ -57,9 +57,9 @@
 
     function buildNav(activeKey) {
         var links = [
-            { key: 'home', href: riderDashboardPath(), primary: 'Home', secondary: 'Control Center' },
-            { key: 'deliveries', href: riderDeliveriesPath(), primary: 'Deliveries', secondary: 'History' },
-            { key: 'profile', href: riderProfilePath(), primary: 'Profile', secondary: 'Account' }
+            { key: 'home', href: riderDashboardPath(), primary: 'Dashboard' },
+            { key: 'deliveries', href: riderDeliveriesPath(), primary: 'Active Deliveries' },
+            { key: 'profile', href: riderProfilePath(), primary: 'Account Settings' }
         ];
 
         return links.map(function (link) {
@@ -67,13 +67,11 @@
             if (link.key === activeKey) {
                 return '<span class="' + classes + '" aria-current="page">' +
                     '<span>' + UI.escapeHtml(link.primary) + '</span>' +
-                    '<span>' + UI.escapeHtml(link.secondary) + '</span>' +
                 '</span>';
             }
 
             return '<a href="' + link.href + '" class="' + classes + '">' +
                 '<span>' + UI.escapeHtml(link.primary) + '</span>' +
-                '<span>' + UI.escapeHtml(link.secondary) + '</span>' +
             '</a>';
         }).join('');
     }
