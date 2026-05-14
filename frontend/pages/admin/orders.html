@@ -15,17 +15,11 @@
 
         <section class="card border-0 shadow-sm mb-4">
             <div class="card-body">
-                <div id="scheduleSummary" class="row g-3 mb-4"></div>
-                <div class="d-flex flex-column flex-lg-row gap-3 align-items-lg-center">
-                    <div class="flex-grow-1">
-                        <label for="searchFilter" class="form-label fw-semibold">Search</label>
-                        <input id="searchFilter" class="form-control" placeholder="Order ID or customer ID" />
-                    </div>
-                    <div class="d-flex gap-2 align-self-stretch align-self-lg-end">
-                        <button id="refreshOrdersBtn" type="button" class="btn btn-outline-primary">Refresh</button>
-                        <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#ordersFilterModal">Filter</button>
-                    </div>
+                <div class="d-flex justify-content-between align-items-center mb-4">
+                    <div class="customer-page-kicker">Order Statistics</div>
+                    <button id="refreshOrdersBtn" type="button" class="btn btn-outline-primary btn-sm">Refresh Data</button>
                 </div>
+                <div id="scheduleSummary" class="row g-3"></div>
             </div>
         </section>
 

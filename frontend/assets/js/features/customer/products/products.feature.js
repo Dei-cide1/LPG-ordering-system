@@ -276,7 +276,15 @@
     var productGrid = document.getElementById('productGrid');
     var refreshBtn = document.getElementById('refreshBtn');
     var customerRefreshProductsBtn = document.getElementById('customerRefreshProductsBtn');
-    var customerProductSearchInput = document.getElementById('customerProductSearchInput');
+    
+    // Header Search Setup
+    var headerControls = UI.setupHeaderSearch({
+        placeholder: 'Search for products...',
+        searchId: 'customerProductSearchInput',
+        filterTarget: '#customerProductsFilterModal'
+    });
+
+    var customerProductSearchInput = headerControls ? headerControls.searchInput : null;
     var customerProductSizeFilter = document.getElementById('customerProductSizeFilter');
     var customerProductStockFilter = document.getElementById('customerProductStockFilter');
     var resetCustomerProductsFilterBtn = document.getElementById('resetCustomerProductsFilterBtn');

@@ -74,47 +74,54 @@
         var roleLabel = user.role ? titleCase(global.AppUI.roleLabel(user.role)) : 'Admin';
 
         root.innerHTML = '' +
-            '<header class="customer-header mb-4">' +
-                '<div class="d-flex flex-column flex-lg-row align-items-lg-center justify-content-between gap-3">' +
-                    '<div class="d-flex align-items-center gap-3">' +
-                        '<div class="customer-brand-mark" aria-hidden="true">' +
-                            '<svg width="24" height="24" viewBox="0 0 24 24" fill="none">' +
-                                '<path d="M6 6h12v12H6z" fill="currentColor"/>' +
-                                '<path d="M9 9h6v6H9z" fill="#fff"/>' +
-                            '</svg>' +
+            '<header class="customer-header sticky-top mb-4">' +
+                '<div class="container-fluid">' +
+                    '<div class="d-flex align-items-center justify-content-between gap-3">' +
+                        '<div class="d-flex align-items-center gap-3">' +
+                            '<div class="customer-brand-mark d-none d-md-inline-flex" aria-hidden="true">' +
+                                '<svg width="24" height="24" viewBox="0 0 24 24" fill="none">' +
+                                    '<path d="M6 6h12v12H6z" fill="currentColor"/>' +
+                                    '<path d="M9 9h6v6H9z" fill="#fff"/>' +
+                                '</svg>' +
+                            '</div>' +
+                            '<div class="d-none d-sm-block">' +
+                                '<div class="fw-bold lh-1 mb-1">AJ Tradings</div>' +
+                                '<div class="customer-brand-subtitle small">Admin Panel</div>' +
+                            '</div>' +
                         '</div>' +
-                        '<div>' +
-                            '<div class="fw-bold fs-5">AJ Tradings</div>' +
-                            '<div class="customer-brand-subtitle">Admin operations and system control</div>' +
+
+                        '<div id="headerSearchContainer" class="header-search-box mx-auto d-flex gap-2 align-items-center"></div>' +
+
+                        '<div class="d-flex align-items-center gap-2">' +
+                            '<div class="d-none d-lg-block text-end me-2">' +
+                                '<div class="customer-user-name small lh-1">' + UI.escapeHtml(displayName) + '</div>' +
+                                '<div class="customer-muted extra-small">' + UI.escapeHtml(roleLabel) + '</div>' +
+                            '</div>' +
+                            renderProfileLink(activeKey) +
+                            '<button id="logoutBtn" type="button" class="btn btn-outline-dark btn-sm ms-1">Logout</button>' +
                         '</div>' +
-                    '</div>' +
-                    '<div class="d-flex align-items-center gap-2 flex-wrap justify-content-lg-end">' +
-                        renderProfileLink(activeKey) +
-                        '<div class="admin-header-meta text-lg-end">' +
-                            '<div class="customer-user-name">' + UI.escapeHtml(displayName) + '</div>' +
-                            '<div class="customer-muted small">' + UI.escapeHtml(roleLabel) + '</div>' +
-                        '</div>' +
-                        '<button id="logoutBtn" type="button" class="btn btn-outline-dark btn-sm">Logout</button>' +
                     '</div>' +
                 '</div>' +
             '</header>' +
-            '<div class="row g-4">' +
-                '<aside class="col-12 col-lg-3 col-xl-2">' +
-                    '<div class="customer-sidebar-stack d-flex flex-column gap-4">' +
-                        '<nav class="customer-sidebar-card">' +
-                            '<div class="customer-nav-kicker mb-3">Admin Nav</div>' +
-                            '<div class="d-grid gap-2">' + renderNav(activeKey) + '</div>' +
-                        '</nav>' +
-                    '</div>' +
-                '</aside>' +
-                '<section class="col-12 col-lg-9 col-xl-10">' +
-                    '<div class="customer-panel mb-4">' +
-                        '<div class="admin-shell-kicker mb-2">Admin Workspace</div>' +
-                        '<h1 class="h3 customer-page-heading mb-2">' + UI.escapeHtml(title) + '</h1>' +
-                        '<p class="customer-page-subtitle mb-0">' + UI.escapeHtml(subtitle) + '</p>' +
-                    '</div>' +
-                    content +
-                '</section>' +
+            '<div class="container-fluid">' +
+                '<div class="row g-4">' +
+                    '<aside class="col-12 col-lg-3 col-xl-2">' +
+                        '<div class="customer-sidebar-stack d-flex flex-column gap-4">' +
+                            '<nav class="customer-sidebar-card">' +
+                                '<div class="customer-nav-kicker mb-3">Admin Nav</div>' +
+                                '<div class="d-grid gap-2">' + renderNav(activeKey) + '</div>' +
+                            '</nav>' +
+                        '</div>' +
+                    '</aside>' +
+                    '<section class="col-12 col-lg-9 col-xl-10">' +
+                        '<div class="customer-panel mb-4">' +
+                            '<div class="admin-shell-kicker mb-2">Admin Workspace</div>' +
+                            '<h1 class="h3 customer-page-heading mb-2">' + UI.escapeHtml(title) + '</h1>' +
+                            '<p class="customer-page-subtitle mb-0">' + UI.escapeHtml(subtitle) + '</p>' +
+                        '</div>' +
+                        content +
+                    '</section>' +
+                '</div>' +
             '</div>';
 
         root.dataset.layoutReady = '1';

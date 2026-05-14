@@ -170,6 +170,14 @@
     var addRiderForm = document.getElementById('addRiderForm');
     var ridersPanel = document.getElementById('ridersPanel');
     var customersPanel = document.getElementById('customersPanel');
+
+    // Header Search Setup
+    var headerControls = UI.setupHeaderSearch({
+        placeholder: 'Search by name or email...',
+        searchId: 'userSearchInput'
+    });
+
+    var userSearchInput = headerControls ? headerControls.searchInput : null;
     var createRiderBtn = document.getElementById('createRiderBtn');
     var requestRiderOtpBtn = document.getElementById('requestRiderOtpBtn');
     var refreshRidersBtn = document.getElementById('refreshRidersBtn');

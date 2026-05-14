@@ -8,29 +8,26 @@
     }
 
     function setMessage(node, text, isError) {
-        if (!node) {
+        if (!text) {
+            if (node) {
+                node.className = 'form-message d-none';
+                node.textContent = '';
+                node.innerHTML = '';
+            }
             return;
         }
 
-        if (!text) {
+        // Show as toast instead of inline message
+        if (typeof global.showToast === 'function') {
+            global.showToast(isError ? 'error' : 'success', text);
+        }
+
+        // Clear the node so it doesn't show inline messages anymore
+        if (node) {
             node.className = 'form-message d-none';
             node.textContent = '';
             node.innerHTML = '';
-            return;
         }
-
-        var meta = messageMeta(isError);
-        node.className = 'form-message alert alert-' + meta.type + ' border-0 shadow-sm small mb-3';
-        node.setAttribute('role', 'alert');
-        node.setAttribute('aria-live', isError ? 'assertive' : 'polite');
-        node.innerHTML =
-            '<div class="d-flex align-items-start gap-2">' +
-                '<span class="fw-bold lh-1" aria-hidden="true">' + global.UI.escapeHtml(meta.icon) + '</span>' +
-                '<div class="flex-grow-1">' +
-                    '<div class="fw-semibold text-uppercase small mb-1">' + global.UI.escapeHtml(meta.title) + '</div>' +
-                    '<div>' + global.UI.escapeHtml(text) + '</div>' +
-                '</div>' +
-            '</div>';
     }
 
     function setLoading(button, isLoading, loadingText, defaultText) {

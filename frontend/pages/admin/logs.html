@@ -15,22 +15,16 @@
 
         <section class="card border-0 shadow-sm mb-4">
             <div class="card-body">
-                <div class="d-flex flex-column flex-lg-row gap-3 align-items-lg-center">
-                    <div class="flex-grow-1">
-                        <label for="logSearch" class="form-label fw-semibold">Search</label>
-                        <input id="logSearch" class="form-control" placeholder="Description or action" />
-                    </div>
-                    <div class="d-flex gap-2 align-self-stretch align-self-lg-end">
-                        <button id="refreshLogsBtn" type="button" class="btn btn-outline-primary">Refresh</button>
-                        <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#logsFilterModal">Filter</button>
-                    </div>
+                <div class="d-flex justify-content-between align-items-center">
+                    <div class="customer-page-kicker">Log Summary</div>
+                    <button id="refreshLogsBtn" type="button" class="btn btn-outline-primary btn-sm">Refresh Logs</button>
                 </div>
+                <div id="logsSummary" class="small text-secondary mt-2"></div>
             </div>
         </section>
 
         <section class="card border-0 shadow-sm">
             <div class="card-body">
-                <div id="logsSummary" class="small text-secondary mb-3"></div>
                 <div id="logsTable"></div>
                 <div id="logsPagination" class="d-none mt-4"></div>
             </div>

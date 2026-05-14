@@ -32,8 +32,47 @@ body.customer-shell-page {
 }
 
 .customer-header {
-    padding: 1.1rem 1.25rem;
+    padding: 0.8rem 1.25rem;
+    position: sticky;
+    top: 0;
+    z-index: 1020;
+    background: var(--aj-panel);
+    border-top: none;
+    border-left: none;
+    border-right: none;
+    border-bottom: 1px solid var(--aj-border);
+    border-radius: 0;
+    margin-bottom: 2rem;
 }
+
+.admin-shell-page .customer-header {
+    border-radius: 0;
+    box-shadow: 0 4px 12px rgba(15, 28, 63, 0.05);
+}
+
+.customer-shell-page .customer-header {
+    border-radius: 0;
+    box-shadow: 0 4px 12px rgba(10, 33, 20, 0.04);
+}
+
+.customer-header .container-fluid {
+    max-width: 1400px;
+    padding: 0;
+}
+
+.header-search-box {
+    max-width: 500px;
+    width: 100%;
+}
+
+.header-search-box .form-control {
+    border-radius: 0.75rem;
+    padding-left: 2.5rem;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='%236b7280' viewBox='0 0 16 16'%3E%3Cpath d='M11.742 10.344a6.5 6.5 0 1 0-1.397 1.398h-.001c.03.04.062.078.098.115l3.85 3.85a1 1 0 0 0 1.415-1.414l-3.85-3.85a1.007 1.007 0 0 0-.115-.1zM12 6.5a5.5 5.5 0 1 1-11 0 5.5 5.5 0 0 1 11 0z'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: 0.75rem center;
+}
+
 
 .customer-brand-mark {
     width: 2.9rem;

@@ -25,17 +25,8 @@
                         </div>
                         <div class="d-flex flex-column flex-sm-row align-items-sm-center gap-3">
                             <div id="productsSummary" class="products-summary-pill text-secondary">Loading products...</div>
+                            <button type="button" id="refreshProductsButton" class="btn btn-outline-primary d-none d-lg-inline-block">Refresh</button>
                             <button type="button" id="openCreateProductModal" class="btn btn-primary btn-lg">Add Product</button>
-                        </div>
-                    </div>
-                    <div class="d-flex flex-column flex-lg-row gap-3 align-items-lg-center mb-4">
-                        <div class="flex-grow-1">
-                            <label for="productSearchInput" class="form-label fw-semibold">Search</label>
-                            <input id="productSearchInput" class="form-control" placeholder="Search by name, size, or product ID" />
-                        </div>
-                        <div class="d-flex gap-2 align-self-stretch align-self-lg-end">
-                            <button type="button" id="refreshProductsButton" class="btn btn-outline-primary">Refresh</button>
-                            <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#productsFilterModal">Filter</button>
                         </div>
                     </div>
                     <div id="productsList"></div>

@@ -71,25 +71,26 @@
     }
 
     function setAlert(node, type, message) {
-        if (!node) {
+        if (!message) {
+            if (node) {
+                node.className = 'alert d-none';
+                node.textContent = '';
+                node.innerHTML = '';
+            }
             return;
         }
 
-        if (!message) {
+        // Show as toast instead of inline alert
+        if (typeof global.showToast === 'function') {
+            global.showToast(type, message);
+        }
+
+        // Clear the node so it doesn't show inline alerts anymore
+        if (node) {
             node.className = 'alert d-none';
             node.textContent = '';
             node.innerHTML = '';
-            return;
         }
-
-        var meta = alertMeta(type);
-        node.className = 'alert alert-' + meta.bootstrapType + ' border-0 shadow-sm';
-        node.setAttribute('role', 'alert');
-        node.setAttribute('aria-live', meta.bootstrapType === 'danger' ? 'assertive' : 'polite');
-        node.innerHTML = renderAlertMessage(message, {
-            title: meta.title,
-            icon: meta.icon
-        });
     }
 
     function setRequestState(node, phase, message, onRetry) {
@@ -364,6 +365,32 @@
             '</nav>';
     }
 
+    function setupHeaderSearch(options) {
+        var container = global.document.getElementById('headerSearchContainer');
+        if (!container) {
+            return null;
+        }
+
+        var placeholder = options.placeholder || 'Search...';
+        var searchId = options.searchId || 'headerSearchInput';
+        var filterTarget = options.filterTarget || '';
+        var filterId = options.filterId || 'headerFilterBtn';
+
+        var html = '<div class="input-group input-group-sm">' +
+            '<input type="text" id="' + UI.escapeHtml(searchId) + '" class="form-control" placeholder="' + UI.escapeHtml(placeholder) + '" aria-label="Search">' +
+            (filterTarget ? '<button class="btn btn-outline-secondary" type="button" id="' + UI.escapeHtml(filterId) + '" data-bs-toggle="modal" data-bs-target="' + UI.escapeHtml(filterTarget) + '">' +
+                '<svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor"><path d="M1.5 1.5A.5.5 0 0 1 2 1h12a.5.5 0 0 1 .5.5v2a.5.5 0 0 1-.128.334L10 8.692V13.5a.5.5 0 0 1-.342.474l-3 1A.5.5 0 0 1 6 14.5V8.692L1.628 3.834A.5.5 0 0 1 1.5 3.5v-2z"/></svg>' +
+                '<span class="ms-1 d-none d-md-inline">Filter</span>' +
+            '</button>' : '') +
+            '</div>';
+
+        container.innerHTML = html;
+        return {
+            searchInput: global.document.getElementById(searchId),
+            filterBtn: global.document.getElementById(filterId)
+        };
+    }
+
     global.UI = {
         payloadOf: payloadOf,
         money: money,
@@ -379,6 +406,7 @@
         setPageQuery: setPageQuery,
         createAsyncGuard: createAsyncGuard,
         paginate: paginate,
-        renderPagination: renderPagination
+        renderPagination: renderPagination,
+        setupHeaderSearch: setupHeaderSearch
     };
 })(window);

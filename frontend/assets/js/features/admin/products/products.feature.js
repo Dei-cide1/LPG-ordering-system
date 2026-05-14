@@ -219,9 +219,16 @@
     var pageMessage = document.getElementById('pageMessage');
     var productsList = document.getElementById('productsList');
     var productsSummary = document.getElementById('productsSummary');
-    var productSearchInput = document.getElementById('productSearchInput');
-    var refreshProductsButton = document.getElementById('refreshProductsButton');
-    var productStatusFilter = document.getElementById('productStatusFilter');
+
+    // Header Search Setup
+    var headerControls = UI.setupHeaderSearch({
+        placeholder: 'Search by name, size, or ID...',
+        searchId: 'productSearchInput',
+        filterTarget: '#productsFilterModal'
+    });
+
+    var productSearchInput = headerControls ? headerControls.searchInput : null;
+    var refreshProductsButton = document.getElementById('refreshProductsButton');    var productStatusFilter = document.getElementById('productStatusFilter');
     var productTypeFilter = document.getElementById('productTypeFilter');
     var productStockFilter = document.getElementById('productStockFilter');
     var resetProductsFilterButton = document.getElementById('resetProductsFilterButton');

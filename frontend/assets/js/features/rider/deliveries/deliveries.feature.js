@@ -264,6 +264,15 @@
     var panel = document.getElementById('deliveriesTabPanel');
     var pagination = document.getElementById('deliveriesPagination');
     var timeSlotFilterGroup = document.getElementById('deliveriesTimeSlotFilterGroup');
+
+    // Header Search Setup
+    var headerControls = UI.setupHeaderSearch({
+        placeholder: 'Search by Order ID...',
+        searchId: 'riderDeliverySearchInput',
+        filterTarget: '#deliveriesFilterModal'
+    });
+
+    var riderDeliverySearchInput = headerControls ? headerControls.searchInput : null;
     var refreshDeliveriesBtn = document.getElementById('refreshDeliveriesBtn');
     var modalElement = document.getElementById('deliveryHistoryModal');
     var modalBody = document.getElementById('deliveryHistoryBody');

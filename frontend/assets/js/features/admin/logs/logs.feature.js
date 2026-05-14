@@ -133,13 +133,21 @@
     var logsTable = document.getElementById('logsTable');
     var logsSummary = document.getElementById('logsSummary');
     var logsPagination = document.getElementById('logsPagination');
+
+    // Header Search Setup
+    var headerControls = UI.setupHeaderSearch({
+        placeholder: 'Search logs...',
+        searchId: 'logSearch',
+        filterTarget: '#logsFilterModal'
+    });
+
+    var logSearch = headerControls ? headerControls.searchInput : null;
     var loadLogsBtn = document.getElementById('loadLogsBtn');
     var refreshLogsBtn = document.getElementById('refreshLogsBtn');
     var resetLogsBtn = document.getElementById('resetLogsBtn');
     var logUserId = document.getElementById('logUserId');
     var logAction = document.getElementById('logAction');
     var logReferenceType = document.getElementById('logReferenceType');
-    var logSearch = document.getElementById('logSearch');
     var logStartDate = document.getElementById('logStartDate');
     var logEndDate = document.getElementById('logEndDate');
     var logPerPage = document.getElementById('logPerPage');

@@ -154,10 +154,18 @@
     var scheduleSummary = document.getElementById('scheduleSummary');
     var ordersList = document.getElementById('ordersList');
     var ordersPagination = document.getElementById('ordersPagination');
+
+    // Header Search Setup
+    var headerControls = UI.setupHeaderSearch({
+        placeholder: 'Search by Order ID or customer ID...',
+        searchId: 'searchFilter',
+        filterTarget: '#ordersFilterModal'
+    });
+
+    var searchFilter = headerControls ? headerControls.searchInput : null;
     var statusFilter = document.getElementById('statusFilter');
     var timeSlotFilterGroup = document.getElementById('timeSlotFilterGroup');
     var deliveryDateFilter = document.getElementById('deliveryDateFilter');
-    var searchFilter = document.getElementById('searchFilter');
     var refreshOrdersBtn = document.getElementById('refreshOrdersBtn');
     var guard = UI.createAsyncGuard();
     var pageRequestController = new AbortController();

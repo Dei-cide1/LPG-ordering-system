@@ -90,6 +90,14 @@
         var pageMessage = document.getElementById('pageMessage');
         var serviceAreaFormNode = document.getElementById('serviceAreaForm');
         var openCreateBtn = document.getElementById('openCreateServiceAreaBtn');
+
+        // Header Search Setup
+        var headerControls = UI.setupHeaderSearch({
+            placeholder: 'Search service areas...',
+            searchId: 'serviceAreaSearchInput'
+        });
+
+        var serviceAreaSearchInput = headerControls ? headerControls.searchInput : null;
         var refreshBtn = document.getElementById('refreshServiceAreasBtn');
         var resetServiceAreaBtn = document.getElementById('resetServiceAreaBtn');
         var saveServiceAreaBtn = document.getElementById('saveServiceAreaBtn');
@@ -128,7 +136,19 @@
         }
 
         function render() {
-            renderServiceAreas(state.serviceAreas, serviceAreasList);
+            var search = String(serviceAreaSearchInput && serviceAreaSearchInput.value || '').trim().toLowerCase();
+            var filteredAreas = state.serviceAreas.filter(function (area) {
+                var haystack = [
+                    String(area.barangay_name || ''),
+                    String(area.city || '')
+                ].join(' ').toLowerCase();
+                return !search || haystack.indexOf(search) !== -1;
+            });
+            renderServiceAreas(filteredAreas, serviceAreasList);
+        }
+
+        if (serviceAreaSearchInput) {
+            serviceAreaSearchInput.addEventListener('input', render);
         }
 
         function openCreateModal() {
