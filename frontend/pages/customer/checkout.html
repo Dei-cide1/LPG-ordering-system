@@ -8,20 +8,41 @@
     <link href="/assets/css/customer-shell.css" rel="stylesheet" />
 </head>
 <body data-page="customer-checkout" data-customer-active="checkout" data-customer-brand-subtitle="Customer ordering and LPG cylinder catalog" class="customer-shell-page">
-    <main id="customerLayoutRoot" class="container py-4 py-lg-5 customer-shell"></main>
-    <template id="customerSidebarTemplate">
-        <section class="customer-helper-card">
-            <div class="customer-page-kicker mb-2">Checkout Flow</div>
-            <h1 class="h4 customer-page-heading">Checkout</h1>
-            <p class="customer-page-subtitle">Review your selected items, confirm your delivery details, and place the order.</p>
-        </section>
-    </template>
-    <template id="customerPageContentTemplate">
+    <header class="customer-header sticky-top">
+        <div class="container-fluid">
+            <div class="d-flex align-items-center justify-content-between gap-3">
+                <div class="d-flex align-items-center gap-3">
+                    <div class="customer-brand-mark d-none d-md-inline-flex" aria-hidden="true">
+                        <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
+                            <path d="M9 3h6v4H9zM7 9h10v11H7z" fill="currentColor"/>
+                        </svg>
+                    </div>
+                    <div>
+                        <div class="fw-bold lh-1 mb-1">AJ Tradings</div>
+                        <div class="customer-brand-subtitle small">Secure Checkout</div>
+                    </div>
+                </div>
+                <a href="/pages/customer/cart.html" class="btn btn-outline-secondary btn-sm d-flex align-items-center gap-2">
+                    <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor">
+                        <path fill-rule="evenodd" d="M15 8a.5.5 0 0 0-.5-.5H2.707l3.147-3.146a.5.5 0 1 0-.708-.708l-4 4a.5.5 0 0 0 0 .708l4 4a.5.5 0 0 0 .708-.708L2.707 8.5H14.5A.5.5 0 0 0 15 8z"/>
+                    </svg>
+                    Return to Cart
+                </a>
+            </div>
+        </div>
+    </header>
+
+    <main class="container customer-shell pb-5">
+        <div class="text-center mb-4">
+            <h1 class="h3 fw-bold">Checkout</h1>
+            <p class="text-secondary">Review your selected items, confirm delivery details, and place order.</p>
+        </div>
+
         <div id="pageMessage" class="alert d-none" role="alert"></div>
 
-        <section class="customer-panel">
+        <section class="customer-panel mx-auto" style="max-width: 1000px;">
             <div class="row g-4">
-                <div class="col-12 col-xl-7">
+                <div class="col-12 col-md-7">
                     <div class="customer-soft-box mb-4">
                         <div class="d-flex justify-content-between align-items-start gap-3">
                             <div>
@@ -73,14 +94,13 @@
                         <div id="rewardCatalogList" class="d-grid gap-3"></div>
                     </div>
                 </div>
-                <div class="col-12 col-xl-5">
-                    <section class="customer-soft-box h-100">
+                <div class="col-12 col-md-5">
+                    <section class="customer-soft-box h-100 position-sticky" style="top: 6rem;">
                         <div class="d-flex justify-content-between align-items-start gap-3 mb-3">
                             <div>
                                 <div class="small customer-muted mb-1">Order Summary</div>
                                 <h2 class="h5 mb-0">Selected Items</h2>
                             </div>
-                            <a href="/pages/customer/cart.html" class="btn btn-outline-secondary btn-sm">Back to Cart</a>
                         </div>
                         <div id="checkoutSummary" class="mb-4"></div>
                         <div class="d-grid">
@@ -219,7 +239,7 @@
                 </div>
             </div>
         </div>
-    </template>
+    </main>
 
     <script src="/assets/js/core/config/config.js"></script>
     <script src="/assets/js/core/api/client.js"></script>
@@ -230,9 +250,30 @@
         <script src="/assets/js/core/ui/auth-modal.js"></script>
     <script src="/assets/js/features/shared/app/app.presentation.js"></script>
     <script src="/assets/js/features/customer/shared/customer-shell.ui.js"></script>
-    <script src="/assets/js/features/customer/shared/customer-layout.js"></script>
     <script src="/assets/js/main.js"></script>
     <script src="/assets/vendor/bootstrap/bootstrap.bundle.min.js"></script>
+    <script>
+        (function() {
+            var header = document.querySelector('.customer-header');
+            if (header) {
+                var isScrolled = false;
+                var handleScroll = function() {
+                    if (window.scrollY > 40 && !isScrolled) {
+                        isScrolled = true;
+                        header.classList.add('header-scrolled');
+                    } else if (window.scrollY <= 10 && isScrolled) {
+                        isScrolled = false;
+                        header.classList.remove('header-scrolled');
+                    }
+                };
+                window.addEventListener('scroll', handleScroll);
+                if (window.scrollY > 10) {
+                    isScrolled = true;
+                    header.classList.add('header-scrolled');
+                }
+            }
+        })();
+    </script>
     <script src="/assets/js/features/customer/checkout/checkout.feature.js"></script>
 </body>
 </html>

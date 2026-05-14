@@ -5,7 +5,6 @@
         var links = [
             { key: 'products', href: '/pages/customer/products.html', primary: 'Shop LPG' },
             { key: 'cart', href: '/pages/customer/cart.html', primary: 'My Cart' },
-            { key: 'checkout', href: '/pages/customer/checkout.html', primary: 'Checkout' },
             { key: 'orders', href: '/pages/customer/orders.html', primary: 'Order History' },
             { key: 'rewards', href: '/pages/customer/rewards.html', primary: 'My Rewards' },
             { key: 'addresses', href: '/pages/customer/addresses.html', primary: 'My Addresses' },
