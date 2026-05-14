@@ -103,7 +103,7 @@
                                 '<tr>' +
                                     '<td>' + global.UI.escapeHtml(row.id) + '</td>' +
                                     '<td>' + global.UI.escapeHtml(row.user_id) + '</td>' +
-                                    '<td><span class="badge text-bg-light border">' + global.UI.escapeHtml(row.action || 'Unknown') + '</span></td>' +
+                                    '<td><span class="admin-table-badge">' + global.UI.escapeHtml(row.action || 'Unknown') + '</span></td>' +
                                     '<td>' + global.UI.escapeHtml(row.description || '') + '</td>' +
                                     '<td>' + global.UI.escapeHtml(referenceText) + '</td>' +
                                     '<td>' + global.UI.escapeHtml(global.UI.dateTime(row.created_at)) + '</td>' +

@@ -84,7 +84,7 @@
 
         orders.forEach(function (order) {
             var card = document.createElement('article');
-            card.className = 'border rounded-3 p-3 mb-3';
+            card.className = 'admin-order-card border rounded-3 p-3 mb-3';
             card.setAttribute('data-order-id', order.id);
             card.innerHTML =
                 '<div class="d-flex flex-column flex-xl-row justify-content-between gap-3">' +
@@ -110,7 +110,7 @@
 
     function orderCardSkeleton() {
         return '' +
-            '<article class="border rounded-3 p-3 mb-3 skeleton-loader">' +
+            '<article class="admin-order-card border rounded-3 p-3 mb-3 skeleton-loader">' +
                 '<div class="d-flex flex-column flex-xl-row justify-content-between gap-3">' +
                     '<div>' +
                         '<div class="skeleton-line mb-2" style="width: 40%; height: 20px;"></div>' +
@@ -151,10 +151,10 @@
             }).length;
 
             container.innerHTML =
-                '<div class="col-12 col-md-3"><div class="border rounded-3 p-3 bg-light"><div class="small text-secondary">Active Overdue Backlog</div><div class="h5 mb-0 text-danger">' + activeOverdue + '</div></div></div>' +
-                '<div class="col-12 col-md-3"><div class="border rounded-3 p-3 bg-light"><div class="small text-secondary">Unassigned Overdue</div><div class="h5 mb-0 text-danger">' + unassignedOverdue + '</div></div></div>' +
-                '<div class="col-12 col-md-3"><div class="border rounded-3 p-3 bg-light"><div class="small text-secondary">Historical Overdue Delivered</div><div class="h5 mb-0">' + historicalOverdue + '</div></div></div>' +
-                '<div class="col-12 col-md-3"><div class="border rounded-3 p-3 bg-light"><div class="small text-secondary">Current Slot</div><div class="h5 mb-0">' + current + '</div></div></div>';
+                '<div class="col-12 col-md-3"><div class="admin-stat-card border rounded-3 p-3 bg-light h-100"><div class="small text-secondary">Active Overdue Backlog</div><div class="h5 mb-0 text-danger">' + activeOverdue + '</div></div></div>' +
+                '<div class="col-12 col-md-3"><div class="admin-stat-card border rounded-3 p-3 bg-light h-100"><div class="small text-secondary">Unassigned Overdue</div><div class="h5 mb-0 text-danger">' + unassignedOverdue + '</div></div></div>' +
+                '<div class="col-12 col-md-3"><div class="admin-stat-card border rounded-3 p-3 bg-light h-100"><div class="small text-secondary">Historical Overdue Delivered</div><div class="h5 mb-0">' + historicalOverdue + '</div></div></div>' +
+                '<div class="col-12 col-md-3"><div class="admin-stat-card border rounded-3 p-3 bg-light h-100"><div class="small text-secondary">Current Slot</div><div class="h5 mb-0">' + current + '</div></div></div>';
         },
         orderCardSkeleton: orderCardSkeleton
     };

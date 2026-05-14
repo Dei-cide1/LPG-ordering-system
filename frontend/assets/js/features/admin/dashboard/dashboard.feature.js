@@ -51,13 +51,13 @@
     'use strict';
 
     function kpiCard(title, value, tone) {
-        var classes = tone || 'text-bg-light';
+        var classes = tone || 'admin-kpi-pill--neutral';
         return '' +
             '<div class="col-12 col-md-6 col-xxl-3">' +
-                '<section class="card border-0 shadow-sm h-100">' +
+                '<section class="card border-0 shadow-sm h-100 admin-surface-card">' +
                     '<div class="card-body">' +
                         '<p class="text-secondary text-uppercase small fw-semibold mb-2">' + global.UI.escapeHtml(title) + '</p>' +
-                        '<div class="badge ' + classes + ' fs-6 px-3 py-2">' + global.UI.escapeHtml(value) + '</div>' +
+                        '<div class="admin-kpi-pill ' + classes + ' fs-6">' + global.UI.escapeHtml(value) + '</div>' +
                     '</div>' +
                 '</section>' +
             '</div>';
@@ -66,10 +66,10 @@
     function renderKpis(today) {
         return '' +
             '<div class="row g-3 mb-4">' +
-                kpiCard('Total Orders Today', String(today.total_orders || 0), 'text-bg-primary') +
-                kpiCard('Delivered Today', String(today.delivered || 0), 'text-bg-success') +
-                kpiCard('Pending (Unassigned)', String(today.pending || 0), 'text-bg-warning text-dark') +
-                kpiCard('Revenue Today', global.UI.money(today.revenue || 0), 'text-bg-dark') +
+                kpiCard('Total Orders Today', String(today.total_orders || 0), 'admin-kpi-pill--accent') +
+                kpiCard('Delivered Today', String(today.delivered || 0), 'admin-kpi-pill--success') +
+                kpiCard('Pending (Unassigned)', String(today.pending || 0), 'admin-kpi-pill--warning') +
+                kpiCard('Revenue Today', global.UI.money(today.revenue || 0), 'admin-kpi-pill--neutral') +
             '</div>';
     }
 
@@ -81,11 +81,11 @@
             '</div>';
 
         if (!orders.length) {
-            return '<section class="card border-0 shadow-sm h-100"><div class="card-body">' + header + '<p class="text-secondary mb-0">No recent orders found.</p></div></section>';
+            return '<section class="card border-0 shadow-sm h-100 admin-surface-card"><div class="card-body">' + header + '<p class="text-secondary mb-0">No recent orders found.</p></div></section>';
         }
 
         return '' +
-            '<section class="card border-0 shadow-sm h-100">' +
+            '<section class="card border-0 shadow-sm h-100 admin-surface-card">' +
                 '<div class="card-body">' +
                     header +
                     '<div class="table-responsive">' +
@@ -112,11 +112,11 @@
         var paginationState = global.UI.paginate(staff, currentPage || 1, pageSize || 5);
 
         if (!staff.length) {
-            return '<section class="card border-0 shadow-sm h-100"><div class="card-body"><h2 class="h5 mb-3">Staff Status</h2><p class="text-secondary mb-0">No rider records found.</p></div></section>';
+            return '<section class="card border-0 shadow-sm h-100 admin-surface-card"><div class="card-body"><h2 class="h5 mb-3">Staff Status</h2><p class="text-secondary mb-0">No rider records found.</p></div></section>';
         }
 
         return '' +
-            '<section class="card border-0 shadow-sm h-100">' +
+            '<section class="card border-0 shadow-sm h-100 admin-surface-card">' +
                 '<div class="card-body">' +
                     '<div class="d-flex justify-content-between align-items-center gap-3 mb-3">' +
                         '<h2 class="h5 mb-0">Staff Status</h2>' +
@@ -147,11 +147,11 @@
 
     function renderLowStock(products) {
         if (!products.length) {
-            return '<section class="card border-0 shadow-sm h-100"><div class="card-body"><h2 class="h5 mb-3">Low Stock Alert</h2><p class="text-secondary mb-0">No low stock alerts right now.</p></div></section>';
+            return '<section class="card border-0 shadow-sm h-100 admin-surface-card"><div class="card-body"><h2 class="h5 mb-3">Low Stock Alert</h2><p class="text-secondary mb-0">No low stock alerts right now.</p></div></section>';
         }
 
         return '' +
-            '<section class="card border-0 shadow-sm h-100">' +
+            '<section class="card border-0 shadow-sm h-100 admin-surface-card">' +
                 '<div class="card-body">' +
                     '<h2 class="h5 mb-3">Low Stock Alert</h2>' +
                     '<div class="table-responsive">' +
@@ -199,12 +199,12 @@
 
     function renderReportTable(title, rows) {
         if (!rows.length) {
-            return '<div class="card border-0 shadow-sm h-100"><div class="card-body"><h2 class="h5 mb-3">' + title + '</h2><p class="text-secondary mb-0">No records found.</p></div></div>';
+            return '<div class="card border-0 shadow-sm h-100 admin-surface-card"><div class="card-body"><h2 class="h5 mb-3">' + title + '</h2><p class="text-secondary mb-0">No records found.</p></div></div>';
         }
 
         var keys = Object.keys(rows[0]);
         return '' +
-            '<div class="card border-0 shadow-sm h-100"><div class="card-body">' +
+            '<div class="card border-0 shadow-sm h-100 admin-surface-card"><div class="card-body">' +
                 '<h2 class="h5 mb-3">' + title + '</h2>' +
                 '<div class="table-responsive">' +
                     '<table class="table table-sm align-middle">' +
@@ -227,23 +227,23 @@
         }
 
         container.innerHTML =
-            '<div class="col-12"><div class="card border-0 shadow-sm"><div class="card-body"><h2 class="h5 mb-3">Summary</h2><pre class="mb-0 small">' + global.UI.escapeHtml(JSON.stringify(reports.summary || {}, null, 2)) + '</pre></div></div></div>' +
+            '<div class="col-12"><div class="card border-0 shadow-sm admin-surface-card"><div class="card-body"><h2 class="h5 mb-3">Summary</h2><pre class="mb-0 small">' + global.UI.escapeHtml(JSON.stringify(reports.summary || {}, null, 2)) + '</pre></div></div></div>' +
             '<div class="col-12 col-xxl-6">' + renderReportTable('Orders Report', reports.orders || []) + '</div>' +
             '<div class="col-12 col-xxl-6">' + renderReportTable('Deliveries Report', reports.deliveries || []) + '</div>' +
             '<div class="col-12">' + renderReportTable('Sales Report', reports.sales || []) + '</div>' +
-            '<div class="col-12"><div class="card border-0 shadow-sm"><div class="card-body"><h2 class="h5 mb-3">Empty Tank Monitoring</h2><pre class="mb-0 small">' + global.UI.escapeHtml(JSON.stringify(reports.monitoring || {}, null, 2)) + '</pre></div></div></div>';
+            '<div class="col-12"><div class="card border-0 shadow-sm admin-surface-card"><div class="card-body"><h2 class="h5 mb-3">Empty Tank Monitoring</h2><pre class="mb-0 small">' + global.UI.escapeHtml(JSON.stringify(reports.monitoring || {}, null, 2)) + '</pre></div></div></div>';
     }
 
     function dashboardSkeleton() {
         var kpiSkel = '<div class="col-12 col-md-6 col-xxl-3">' +
-            '<section class="card border-0 shadow-sm h-100 skeleton-loader">' +
+            '<section class="card border-0 shadow-sm h-100 admin-surface-card skeleton-loader">' +
                 '<div class="card-body">' +
                     '<div class="skeleton-line mb-3" style="width: 60%; height: 14px;"></div>' +
                     '<div class="skeleton-line" style="width: 50%; height: 32px; border-radius: 12px;"></div>' +
                 '</div>' +
             '</section>' +
         '</div>';
-        var tableSkel = '<section class="card border-0 shadow-sm h-100 skeleton-loader">' +
+        var tableSkel = '<section class="card border-0 shadow-sm h-100 admin-surface-card skeleton-loader">' +
             '<div class="card-body">' +
                 '<div class="skeleton-line mb-3" style="width: 40%; height: 20px;"></div>' +
                 '<div class="skeleton-line mb-2" style="width: 100%; height: 14px;"></div>' +

@@ -50,14 +50,14 @@
     function renderServiceAreas(areas, listNode) {
         if (!areas.length) {
             listNode.innerHTML =
-                '<div class="border rounded-4 p-3 bg-light text-secondary">No service areas found.</div>';
+                '<div class="admin-service-area-card border rounded-4 p-3 bg-light text-secondary">No service areas found.</div>';
             return;
         }
 
         listNode.innerHTML = areas.map(function (area) {
             var isActive = String(area.status || '') === 'active';
             return '' +
-                '<article class="border rounded-4 p-3 bg-light" data-service-area-id="' + Number(area.id || 0) + '">' +
+                '<article class="admin-service-area-card border rounded-4 p-3 bg-light" data-service-area-id="' + Number(area.id || 0) + '">' +
                     '<div class="d-flex justify-content-between align-items-start gap-3">' +
                         '<div>' +
                             '<div class="fw-semibold">' + global.UI.escapeHtml(area.barangay_name || 'Service Area') + '</div>' +
@@ -173,7 +173,7 @@
                 global.UI.setAlert(pageMessage, '', '');
                 serviceAreasList.innerHTML =
                     ['', '', ''].map(function () {
-                        return '<article class="border rounded-4 p-3 bg-light skeleton-loader">' +
+                        return '<article class="admin-service-area-card border rounded-4 p-3 bg-light skeleton-loader">' +
                             '<div class="d-flex justify-content-between align-items-start gap-3">' +
                                 '<div class="w-100">' +
                                     '<div class="skeleton-line mb-1" style="width: 45%; height: 20px;"></div>' +
