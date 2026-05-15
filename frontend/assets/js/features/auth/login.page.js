@@ -36,6 +36,9 @@
         if (!email || !password) {
             setMessage('Please enter your email and password.', true);
             return;
+        }else if(!email.includes("@")) {
+            setMessage('Please enter a valid email address.', true);
+            return;
         }
 
         setLoading(true);

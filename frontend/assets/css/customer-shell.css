@@ -524,7 +524,7 @@ body.customer-shell-page {
     .customer-shell-page.ws .customer-brand-mark {
         display: none !important;
     }
-        .customer-header-bar {
+    .customer-header-bar {
     display: flex !important;
     align-items: center;
     flex-wrap: nowrap !important;

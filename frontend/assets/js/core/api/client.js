@@ -185,7 +185,12 @@
         var httpError;
 
         if (response.status === 401) {
+
+            if(data.message === 'This account is inactive.') {
+            httpError = buildError('inactive', response.status, data, httpErrors);
+            } else {
             httpError = buildError('Session expired. Please sign in again.', response.status, data, httpErrors);
+            }
         } else {
             var errorMessage =
                 (data && (data.message || data.error)) ||
