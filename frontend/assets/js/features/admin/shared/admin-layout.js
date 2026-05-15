@@ -57,6 +57,34 @@
         return '<a href="/pages/admin/profile.html" class="customer-icon-link" aria-label="Profile">' + icon + '</a>';
     }
 
+    function offcanvasId() {
+        return 'adminShellNav';
+    }
+
+    function offcanvasHtml(activeKey) {
+        return '' +
+            '<div class="offcanvas offcanvas-start customer-shell-offcanvas" tabindex="-1" id="' + offcanvasId() + '" aria-labelledby="' + offcanvasId() + 'Label">' +
+                '<div class="offcanvas-header">' +
+                    '<div class="customer-offcanvas-meta">' +
+                        '<div class="customer-nav-kicker mb-1">Admin Panel</div>' +
+                        '<h2 id="' + offcanvasId() + 'Label" class="offcanvas-title h5 mb-0">AJ Tradings</h2>' +
+                    '</div>' +
+                    '<button type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="Close"></button>' +
+                '</div>' +
+                '<div class="offcanvas-body">' +
+                    '<div class="customer-offcanvas-stack">' +
+                        '<nav class="customer-sidebar-card">' +
+                            '<div class="customer-nav-kicker mb-3">Admin Nav</div>' +
+                            '<div class="d-grid gap-2">' + renderNav(activeKey) + '</div>' +
+                        '</nav>' +
+                        '<div class="customer-helper-card d-grid">' +
+                            '<button type="button" class="btn btn-outline-dark w-100" data-logout-trigger>Logout</button>' +
+                        '</div>' +
+                    '</div>' +
+                '</div>' +
+            '</div>';
+    }
+
     function render() {
         var root = document.getElementById('adminLayoutRoot');
         if (!root || root.dataset.layoutReady === '1') {
@@ -72,51 +100,53 @@
         var roleLabel = user.role ? titleCase(global.AppUI.roleLabel(user.role)) : 'Admin';
 
         var headerHTML = '' +
-            '<header class="customer-header sticky-top mb-4">' +
+            '<header class="customer-header sticky-top">' +
                 '<div class="container-fluid">' +
-                    '<div class="d-flex align-items-center justify-content-between gap-3">' +
-                        '<div class="d-flex align-items-center gap-3">' +
-                            '<div class="customer-brand-mark d-none d-md-inline-flex" aria-hidden="true">' +
+                    '<div class="customer-header-bar">' +
+                        '<div class="customer-header-brand">' +
+                            '<button type="button" class="btn btn-outline-secondary customer-mobile-nav-toggle d-lg-none" data-bs-toggle="offcanvas" data-bs-target="#' + offcanvasId() + '" aria-controls="' + offcanvasId() + '" aria-label="Open navigation">' +
+                                '<span class="navbar-toggler-icon"></span>' +
+                            '</button>' +
+                            '<div class="customer-brand-mark d-none d-sm-inline-flex" aria-hidden="true">' +
                                 '<svg width="24" height="24" viewBox="0 0 24 24" fill="none">' +
                                     '<path d="M6 6h12v12H6z" fill="currentColor"/>' +
                                     '<path d="M9 9h6v6H9z" fill="#fff"/>' +
                                 '</svg>' +
                             '</div>' +
-                            '<div class="d-none d-sm-block">' +
+                            '<div class="customer-header-brandcopy">' +
                                 '<div class="fw-bold lh-1 mb-1">AJ Tradings</div>' +
                                 '<div class="customer-brand-subtitle small">Admin Panel</div>' +
                             '</div>' +
                         '</div>' +
-
-                        '<div id="headerSearchContainer" class="header-search-box mx-auto d-flex gap-2 align-items-center"></div>' +
-
-                        '<div class="d-flex align-items-center gap-2">' +
-                            '<div class="d-none d-lg-block text-end me-2">' +
-                                '<div class="customer-user-name small lh-1">' + UI.escapeHtml(displayName) + '</div>' +
-                                '<div class="customer-muted extra-small">' + UI.escapeHtml(roleLabel) + '</div>' +
+                        '<div id="headerSearchContainer" class="header-search-box d-flex gap-2 align-items-center"></div>' +
+                        '<div class="customer-header-actions">' +
+                            '<div class="customer-header-meta d-none d-xl-block me-1">' +
+                                '<div class="customer-user-name">' + UI.escapeHtml(displayName) + '</div>' +
+                                '<div class="customer-muted small">' + UI.escapeHtml(roleLabel) + '</div>' +
                             '</div>' +
                             renderProfileLink(activeKey) +
-                            '<button id="logoutBtn" type="button" class="btn btn-outline-dark btn-sm ms-1">Logout</button>' +
+                            '<button id="logoutBtn" type="button" class="btn btn-outline-dark btn-sm ms-1 d-none d-lg-inline-flex">Logout</button>' +
                         '</div>' +
                     '</div>' +
                 '</div>' +
-            '</header>';
+            '</header>' +
+            offcanvasHtml(activeKey);
 
         var contentHTML = '' +
-            '<div class="container-fluid">' +
-                '<div class="row g-4">' +
-                    '<aside class="col-12 col-lg-3 col-xl-2">' +
-                        '<div class="customer-sidebar-stack d-flex flex-column gap-4">' +
+            '<div class="customer-shell-main">' +
+                '<div class="row g-3 g-lg-4 customer-shell-grid">' +
+                    '<aside class="col-lg-3 col-xl-2 customer-shell-sidebar">' +
+                        '<div class="customer-sidebar-stack">' +
                             '<nav class="customer-sidebar-card">' +
                                 '<div class="customer-nav-kicker mb-3">Admin Nav</div>' +
                                 '<div class="d-grid gap-2">' + renderNav(activeKey) + '</div>' +
                             '</nav>' +
                         '</div>' +
                     '</aside>' +
-                    '<section class="col-12 col-lg-9 col-xl-10">' +
-                        '<div class="customer-panel mb-4">' +
+                    '<section class="col-12 col-lg-9 col-xl-10 customer-shell-content">' +
+                        '<div class="customer-panel mb-1 mb-lg-2">' +
                             '<div class="admin-shell-kicker mb-2">Admin Workspace</div>' +
-                            '<h1 class="h3 customer-page-heading mb-2">' + UI.escapeHtml(title) + '</h1>' +
+                            '<h1 class="customer-page-heading mb-2">' + UI.escapeHtml(title) + '</h1>' +
                             '<p class="customer-page-subtitle mb-0">' + UI.escapeHtml(subtitle) + '</p>' +
                         '</div>' +
                         content +
@@ -135,7 +165,7 @@
         if (header && !header.dataset.scrollBound) {
             header.dataset.scrollBound = '1';
             var isScrolled = false;
-            var handleScroll = function() {
+            var handleScroll = function () {
                 if (window.scrollY > 40 && !isScrolled) {
                     isScrolled = true;
                     header.classList.add('header-scrolled');

@@ -132,9 +132,53 @@
             padding: 3rem 1.5rem;
             text-align: center;
         }
+
+        @media (max-width: 575.98px) {
+            .quick-panel {
+                padding: 0.95rem;
+            }
+
+            .rewards-panel {
+                padding: 1rem;
+            }
+
+            .product-card-button {
+                display: grid;
+                grid-template-columns: 108px minmax(0, 1fr);
+                align-items: stretch;
+            }
+
+            .product-media {
+                height: 100%;
+                min-height: 132px;
+            }
+
+            .product-body {
+                padding: 0.9rem;
+            }
+
+            .product-body .h5 {
+                font-size: 1rem;
+                line-height: 1.3;
+            }
+
+            .product-size {
+                font-size: 0.82rem;
+            }
+
+            .product-price {
+                font-size: 1rem;
+            }
+        }
+
+        @media (min-width: 576px) and (max-width: 991.98px) {
+            .product-media {
+                height: 190px;
+            }
+        }
     </style>
 </head>
-<body data-page="customer-products" data-customer-active="products" data-customer-brand-subtitle="Customer ordering and LPG cylinder catalog" data-customer-show-cart-badge="1" class="customer-shell-page">
+<body data-page="customer-products" data-customer-active="products" data-customer-brand-subtitle="ALBERT T. MERCADO - PROP." data-customer-show-cart-badge="1" class="customer-shell-page ws">
     <main id="customerLayoutRoot" class="container py-4 py-lg-5 customer-shell"></main>
     <template id="customerSidebarTemplate">
         <section class="quick-panel">
@@ -184,7 +228,7 @@
             <p class="customer-muted mb-0">The API returned an empty products list.</p>
         </section>
 
-        <section id="productGrid" class="row g-4 d-none mb-5"></section>
+        <section id="productGrid" class="row g-3 g-lg-4 d-none mb-5"></section>
     </template>
 
     <div class="modal fade" id="customerProductsFilterModal" tabindex="-1" aria-hidden="true">

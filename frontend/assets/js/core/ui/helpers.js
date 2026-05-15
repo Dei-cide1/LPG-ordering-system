@@ -245,18 +245,33 @@
     }
 
     function bindLogout(buttonId) {
+        var elements = [];
         var button = document.getElementById(buttonId);
-        if (!button) {
-            return;
+
+        if (button) {
+            elements.push(button);
         }
 
-        button.addEventListener('click', async function () {
-            var confirmed = await confirmLogout();
-            if (!confirmed) {
+        Array.prototype.forEach.call(document.querySelectorAll('[data-logout-trigger]'), function (node) {
+            if (elements.indexOf(node) === -1) {
+                elements.push(node);
+            }
+        });
+
+        elements.forEach(function (node) {
+            if (!node || node.dataset.logoutBound === '1') {
                 return;
             }
 
-            global.Auth.logoutAndRedirect();
+            node.dataset.logoutBound = '1';
+            node.addEventListener('click', async function () {
+                var confirmed = await confirmLogout();
+                if (!confirmed) {
+                    return;
+                }
+
+                global.Auth.logoutAndRedirect();
+            });
         });
     }
 

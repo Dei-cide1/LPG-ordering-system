@@ -87,8 +87,8 @@
             card.className = 'admin-order-card border rounded-3 p-3 mb-3';
             card.setAttribute('data-order-id', order.id);
             card.innerHTML =
-                '<div class="d-flex flex-column flex-xl-row justify-content-between gap-3">' +
-                    '<div>' +
+                '<div class="admin-order-card__layout d-flex flex-column flex-xl-row justify-content-between gap-3">' +
+                    '<div class="admin-order-card__summary">' +
                         '<h2 class="h5 mb-1">Order #' + order.id + '</h2>' +
                         '<div class="text-secondary small mb-2">Customer #' + order.customer_id + ' | ' + global.UI.dateTime(order.created_at) + '</div>' +
                         '<div class="mb-2">' + global.AppUI.statusBadge(order.status) + '</div>' +
@@ -99,8 +99,8 @@
                         (Number(order.is_unassigned_overdue || 0) === 1 ? '<div class="small text-danger fw-semibold">Unassigned overdue order</div>' : '') +
                         '<div class="fw-semibold">Total: ' + global.UI.money(order.total_amount) + '</div>' +
                     '</div>' +
-                    '<div class="row g-2 align-items-end" style="min-width:320px">' +
-                        '<div class="col-12"><label class="form-label small">Assign rider</label><select data-role="staff" class="form-select form-select-sm">' + options + '</select></div>' +
+                    '<div class="admin-order-card__assign row g-2 align-items-end">' +
+                        '<div class="col-12"><label class="form-label small fw-semibold">Assign rider</label><select data-role="staff" class="form-select form-select-sm">' + options + '</select></div>' +
                         '<div class="col-12 d-grid"><button type="button" class="btn btn-primary btn-sm" data-action="assign" ' + (order.status === 'Pending' ? '' : 'disabled') + '>Assign Order</button></div>' +
                     '</div>' +
                 '</div>';
@@ -111,15 +111,15 @@
     function orderCardSkeleton() {
         return '' +
             '<article class="admin-order-card border rounded-3 p-3 mb-3 skeleton-loader">' +
-                '<div class="d-flex flex-column flex-xl-row justify-content-between gap-3">' +
-                    '<div>' +
+                '<div class="admin-order-card__layout d-flex flex-column flex-xl-row justify-content-between gap-3">' +
+                    '<div class="admin-order-card__summary">' +
                         '<div class="skeleton-line mb-2" style="width: 40%; height: 20px;"></div>' +
                         '<div class="skeleton-line mb-2" style="width: 55%; height: 14px;"></div>' +
                         '<div class="skeleton-line mb-2" style="width: 20%; height: 24px; border-radius: 12px;"></div>' +
                         '<div class="skeleton-line mb-1" style="width: 60%; height: 14px;"></div>' +
                         '<div class="skeleton-line" style="width: 30%; height: 16px;"></div>' +
                     '</div>' +
-                    '<div class="row g-2 align-items-end" style="min-width:320px;">' +
+                    '<div class="admin-order-card__assign row g-2 align-items-end">' +
                         '<div class="col-12"><div class="skeleton-line" style="width: 100%; height: 31px; border-radius: 4px;"></div></div>' +
                         '<div class="col-12"><div class="skeleton-line" style="width: 100%; height: 32px; border-radius: 4px;"></div></div>' +
                     '</div>' +

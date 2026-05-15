@@ -77,10 +77,12 @@
     }
 
     function applyNav(activeKey) {
-        var nav = document.getElementById('riderNav');
-        if (nav) {
-            nav.innerHTML = buildNav(activeKey);
-        }
+        ['riderNav', 'riderNavMobile'].forEach(function (id) {
+            var nav = document.getElementById(id);
+            if (nav) {
+                nav.innerHTML = buildNav(activeKey);
+            }
+        });
     }
 
     function syncShell(authUser, profile, availability) {

@@ -413,6 +413,24 @@ body.admin-shell-page {
     box-shadow: 0 16px 32px rgba(0, 0, 0, 0.24);
 }
 
+.admin-shell-page .admin-order-card__summary {
+    min-width: 0;
+    flex: 1 1 auto;
+}
+
+.admin-shell-page .admin-order-card__assign {
+    width: 100%;
+    margin-left: 0;
+    margin-right: 0;
+    flex: 0 0 clamp(16rem, 24vw, 20rem);
+    align-self: stretch;
+}
+
+.admin-shell-page .admin-order-card__assign .form-select,
+.admin-shell-page .admin-order-card__assign .btn {
+    width: 100%;
+}
+
 .admin-shell-page .admin-order-card .text-secondary,
 .admin-shell-page .admin-service-area-card .text-secondary,
 .admin-shell-page .admin-order-card .small,
@@ -467,4 +485,14 @@ body.admin-shell-page {
     font-weight: 700;
     letter-spacing: 0.04em;
     text-transform: uppercase;
+}
+
+@media (max-width: 767.98px) {
+    .admin-shell-page .admin-order-card {
+        padding: 1rem !important;
+    }
+
+    .admin-shell-page .admin-order-card__assign {
+        flex-basis: auto;
+    }
 }
