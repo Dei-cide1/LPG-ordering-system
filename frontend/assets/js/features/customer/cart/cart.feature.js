@@ -130,6 +130,7 @@
                         '<div class="col-6 d-grid"><button type="button" class="btn btn-outline-secondary btn-sm" data-action="update">Update</button></div>' +
                         '<div class="col-6 d-grid"><button type="button" class="btn btn-outline-danger btn-sm" data-action="remove">Remove</button></div>' +
                     '</div>' +
+                '</div>';
             container.appendChild(row);
         });
     }

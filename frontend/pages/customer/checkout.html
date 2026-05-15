@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8" />
@@ -108,7 +108,7 @@
         </section>
 
         <div class="modal fade" id="addressSelectionModal" tabindex="-1" aria-hidden="true">
-            <div class="modal-dialog modal-dialog-centered modal-lg">
+            <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable modal-lg">
                 <div class="modal-content border-0 shadow-lg">
                     <div class="modal-header">
                         <div>
@@ -121,12 +121,9 @@
                         <div id="addressModalMessage" class="alert d-none" role="alert"></div>
                         <div id="addressSelectionList" class="d-grid gap-3"></div>
                     </div>
-                    <div class="modal-footer justify-content-between">
-                        <div class="d-flex gap-2">
-                            <button id="clearSelectedAddressBtn" type="button" class="btn btn-outline-danger">Clear Selection</button>
-                            <button id="openAddAddressBtn" type="button" class="btn btn-outline-primary">Add New Delivery Address</button>
-                        </div>
-                        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Close</button>
+                    <div class="modal-footer flex-nowrap gap-2">
+                        <button id="openAddAddressBtn" type="button" class="btn btn-outline-primary btn-sm flex-fill">Add New Delivery Address</button>
+                        <button id="clearSelectedAddressBtn" type="button" class="btn btn-outline-danger btn-sm flex-fill">Clear Selection</button>
                     </div>
                 </div>
             </div>
@@ -180,9 +177,8 @@
                     <div class="modal-header">
                         <div>
                             <h2 id="addressEditModalTitle" class="modal-title fs-5 mb-1">Edit Saved Address</h2>
-                            <div id="addressEditModalSubtitle" class="small text-secondary">Update the saved address, then return to the address list.</div>
+                            <div id="addressEditModalSubtitle" class="small text-secondary">Manage or update this saved address.</div>
                         </div>
-                        <button type="button" class="btn-close" data-action="cancel-address-edit" aria-label="Close"></button>
                     </div>
                     <div class="modal-body">
                         <div id="addressEditMessage" class="alert d-none" role="alert"></div>
@@ -204,10 +200,15 @@
                             </div>
                         </form>
                     </div>
-                    <div class="modal-footer justify-content-between">
-                        <button type="button" class="btn btn-outline-secondary" data-action="back-to-address-list">Back</button>
+                    <div class="modal-footer flex-column gap-2 align-items-stretch">
+                        <button id="useThisAddressBtn" type="button" class="btn btn-aj w-100" data-action="use-this-address">Use This Address</button>
                         <div class="d-flex gap-2">
-                            <button type="button" class="btn btn-outline-secondary" data-action="cancel-address-edit">Cancel</button>
+                            <button id="setDefaultAddressBtn" type="button" class="btn btn-outline-primary flex-fill" data-action="set-default-address">Set Default</button>
+                            <button id="deleteAddressBtn" type="button" class="btn btn-outline-danger flex-fill" data-action="delete-address">Delete</button>
+                        </div>
+                        <hr class="my-1" />
+                        <div class="d-flex gap-2 justify-content-between">
+                            <button type="button" class="btn btn-outline-secondary" data-action="back-to-address-list">Back</button>
                             <button id="saveAddressEditBtn" type="submit" form="addressEditForm" class="btn btn-aj">Save Changes</button>
                         </div>
                     </div>

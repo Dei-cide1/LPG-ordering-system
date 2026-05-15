@@ -400,22 +400,17 @@
             var isSelected = Number(address.id) === Number(selectedAddressId || 0);
             return '' +
                 '<article class="border rounded-4 p-3' + (isSelected ? ' border-success bg-light' : '') + '" data-address-id="' + Number(address.id) + '">' +
-                    '<div class="d-flex flex-column flex-lg-row justify-content-between gap-3">' +
+                    '<div class="d-flex justify-content-between align-items-center gap-3">' +
                         '<div>' +
-                            '<div class="d-flex align-items-center gap-2 mb-2">' +
+                            '<div class="d-flex align-items-center gap-2 mb-1">' +
                                 '<h3 class="h6 mb-0">' + global.UI.escapeHtml(address.label || 'Saved Address') + '</h3>' +
                                 (Number(address.is_default) === 1 ? '<span class="badge text-bg-success">Default</span>' : '') +
                                 (isSelected ? '<span class="badge text-bg-dark">Selected</span>' : '') +
                             '</div>' +
-                            '<div class="text-secondary">' + global.UI.escapeHtml(address.house_street || '') + '</div>' +
+                            '<div class="text-secondary small">' + global.UI.escapeHtml(address.house_street || '') + '</div>' +
                             '<div class="small text-secondary">' + global.UI.escapeHtml(address.city || '') + '</div>' +
                         '</div>' +
-                        '<div class="d-flex flex-wrap gap-2 align-items-start">' +
-                            '<button type="button" class="btn btn-aj btn-sm" data-action="select">Use This Address</button>' +
-                            '<button type="button" class="btn btn-outline-secondary btn-sm" data-action="edit">Edit</button>' +
-                            '<button type="button" class="btn btn-outline-primary btn-sm" data-action="default"' + (Number(address.is_default) === 1 ? ' disabled' : '') + '>Set Default</button>' +
-                            '<button type="button" class="btn btn-outline-danger btn-sm" data-action="delete">Delete</button>' +
-                        '</div>' +
+                        '<button type="button" class="btn btn-outline-secondary btn-sm flex-shrink-0" data-action="edit">Edit</button>' +
                     '</div>' +
                 '</article>';
         }).join('');
@@ -441,6 +436,9 @@
         var addressEditMessage = document.getElementById('addressEditMessage');
         var addressEditForm = document.getElementById('addressEditForm');
         var saveAddressEditBtn = document.getElementById('saveAddressEditBtn');
+        var useThisAddressBtn = document.getElementById('useThisAddressBtn');
+        var setDefaultAddressBtn = document.getElementById('setDefaultAddressBtn');
+        var deleteAddressBtn = document.getElementById('deleteAddressBtn');
         var itemEditModal = document.getElementById('checkoutItemEditModal');
         var itemEditTitle = document.getElementById('checkoutItemEditTitle');
         var itemEditMessage = document.getElementById('checkoutItemEditMessage');
@@ -480,6 +478,7 @@
             didExplicitlyClearAddress: false,
             reopenAddressSelectionOnEditClose: false,
             addressEditMode: 'edit',
+            currentEditAddressId: null,
             completedOrderId: null,
             successModalVisible: false
         };
@@ -725,13 +724,41 @@
 
         function openAddressEditModal(mode, address) {
             state.addressEditMode = mode;
+            state.currentEditAddressId = address ? Number(address.id || 0) : null;
             state.reopenAddressSelectionOnEditClose = true;
             addressEditModalTitle.textContent = mode === 'add' ? 'Add New Delivery Address' : 'Edit Saved Address';
             addressEditModalSubtitle.textContent = mode === 'add'
                 ? 'Create a new saved address, then return to the address list.'
-                : 'Update the saved address, then return to the address list.';
+                : 'Manage or update this saved address.';
             fillAddressForm(editFields, mode === 'edit' ? address : null);
             setAddressEditMessage('', '');
+
+            // Show/hide action buttons based on mode
+            var isEdit = mode === 'edit';
+            var actionBtnsContainer = global.document.querySelector('#addressEditModal .modal-footer > div:first-of-type');
+            if (useThisAddressBtn) {
+                useThisAddressBtn.classList.toggle('d-none', !isEdit);
+                if (isEdit && address) {
+                    var alreadySelected = Number(state.selectedAddressId) === Number(address.id || 0);
+                    useThisAddressBtn.disabled = alreadySelected;
+                    useThisAddressBtn.textContent = alreadySelected ? 'Currently Selected' : 'Use This Address';
+                }
+            }
+            if (setDefaultAddressBtn) {
+                setDefaultAddressBtn.classList.toggle('d-none', !isEdit);
+                if (isEdit && address) {
+                    setDefaultAddressBtn.disabled = Number(address.is_default) === 1;
+                }
+            }
+            if (deleteAddressBtn) {
+                deleteAddressBtn.classList.toggle('d-none', !isEdit);
+            }
+            // Also hide the <hr> separator when in add mode
+            var hrSep = global.document.querySelector('#addressEditModal .modal-footer hr');
+            if (hrSep) {
+                hrSep.classList.toggle('d-none', !isEdit);
+            }
+
             global.CoreModal.hide(addressSelectionModal);
             global.setTimeout(function () {
                 global.CoreModal.show(addressEditModal);
@@ -984,48 +1011,8 @@
                 return;
             }
 
-            if (action === 'select') {
-                state.selectedAddressId = addressId;
-                state.didExplicitlyClearAddress = false;
-                renderCheckout();
-                global.CoreModal.hide(addressSelectionModal);
-                return;
-            }
-
             if (action === 'edit') {
                 openAddressEditModal('edit', address);
-                return;
-            }
-
-            if (action === 'delete' && !global.confirm('Delete this saved address?')) {
-                return;
-            }
-
-            try {
-                global.UI.setButtonLoading(button, true, 'Working...');
-                setAddressModalMessage('', '');
-
-                if (action === 'default') {
-                    await setDefaultAddress(addressId, requestOptions());
-                    await refreshAddresses();
-                    setAddressModalMessage('success', 'Default address updated successfully.');
-                    return;
-                }
-
-                await deleteAddress(addressId, requestOptions());
-                if (Number(state.selectedAddressId) === addressId) {
-                    state.selectedAddressId = null;
-                }
-                await refreshAddresses();
-                setAddressModalMessage('success', 'Address deleted successfully.');
-            } catch (error) {
-                if (global.API.isAbortError(error)) {
-                    return;
-                }
-
-                setAddressModalMessage('danger', global.AppUI.getErrorMessage(error));
-            } finally {
-                global.UI.setButtonLoading(button, false);
             }
         });
 
@@ -1033,15 +1020,69 @@
             syncCity(editFields.area, editFields.city);
         });
 
-        addressEditModal.addEventListener('click', function (event) {
+        addressEditModal.addEventListener('click', async function (event) {
             var actionButton = event.target.closest('[data-action]');
             if (!actionButton) {
                 return;
             }
 
             var action = actionButton.getAttribute('data-action');
+
             if (action === 'back-to-address-list' || action === 'cancel-address-edit') {
                 closeAddressEditModal();
+                return;
+            }
+
+            var addressId = state.currentEditAddressId;
+            if (!addressId || addressId <= 0) {
+                return;
+            }
+
+            if (action === 'use-this-address') {
+                state.selectedAddressId = addressId;
+                state.didExplicitlyClearAddress = false;
+                renderCheckout();
+                closeAddressEditModal();
+                return;
+            }
+
+            if (action === 'delete-address' && !global.confirm('Delete this saved address?')) {
+                return;
+            }
+
+            try {
+                global.UI.setButtonLoading(actionButton, true, 'Working...');
+                setAddressEditMessage('', '');
+
+                if (action === 'set-default-address') {
+                    await setDefaultAddress(addressId, requestOptions());
+                    await refreshAddresses();
+                    // Re-sync the disabled state on the button
+                    if (setDefaultAddressBtn) {
+                        setDefaultAddressBtn.disabled = true;
+                    }
+                    setAddressEditMessage('success', 'Default address updated successfully.');
+                    return;
+                }
+
+                if (action === 'delete-address') {
+                    if (Number(state.selectedAddressId) === addressId) {
+                        state.selectedAddressId = null;
+                    }
+                    await deleteAddress(addressId, requestOptions());
+                    state.currentEditAddressId = null;
+                    await refreshAddresses();
+                    closeAddressEditModal();
+                    return;
+                }
+            } catch (error) {
+                if (global.API.isAbortError(error)) {
+                    return;
+                }
+
+                setAddressEditMessage('danger', global.AppUI.getErrorMessage(error));
+            } finally {
+                global.UI.setButtonLoading(actionButton, false);
             }
         });
 
