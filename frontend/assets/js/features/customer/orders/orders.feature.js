@@ -269,6 +269,8 @@
     var reorderAddress = document.getElementById('reorderAddress');
     var reorderDeliveryDate = document.getElementById('reorderDeliveryDate');
     var reorderTimeSlot = document.getElementById('reorderTimeSlot');
+    var orderDetailModalElement = document.getElementById('orderDetailModal');
+    var orderDetailModal = orderDetailModalElement ? new bootstrap.Modal(orderDetailModalElement) : null;
     var guard = UI.createAsyncGuard();
     var pageRequestController = new AbortController();
     var pollingHandle = null;
@@ -510,6 +512,9 @@
         try {
             if (action === 'details') {
                 await loadOrderDetail(orderId, requestOptions());
+                if (orderDetailModal) {
+                    orderDetailModal.show();
+                }
                 return;
             }
 
@@ -556,6 +561,14 @@
 
             ordersPageState.currentPage = Number(button.getAttribute('data-page-target') || 1);
             renderOrders();
+        });
+    }
+
+    if (orderDetailModalElement) {
+        orderDetailModalElement.addEventListener('hidden.bs.modal', function () {
+            ordersPageState.selectedOrderId = null;
+            ordersPageState.detailSignature = '';
+            CustomerOrdersUI.renderOrderDetail(orderDetailPanel, null);
         });
     }
 

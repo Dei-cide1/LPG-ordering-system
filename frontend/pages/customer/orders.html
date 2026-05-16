@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8" />
@@ -46,19 +46,34 @@
         </section>
 
         <div class="row g-4">
-            <div class="col-12 col-xl-5">
+            <div class="col-12">
                 <section class="customer-panel h-100">
                     <div id="ordersList"></div>
                     <div id="ordersPagination" class="d-none pt-2"></div>
                 </section>
             </div>
-            <div class="col-12 col-xl-7">
-                <section class="customer-panel h-100">
-                    <div id="orderDetailPanel"></div>
-                </section>
-            </div>
         </div>
     </template>
+
+    <div class="modal fade" id="orderDetailModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-lg modal-dialog-centered">
+            <div class="modal-content border-0">
+                <div class="modal-header border-0 pb-0">
+                    <div>
+                        <div class="customer-page-kicker mb-1">Order Details</div>
+                        <h2 class="modal-title h4 mb-0">Review Order</h2>
+                    </div>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body pt-3">
+                    <div id="orderDetailPanel"></div>
+                </div>
+                <div class="modal-footer border-0">
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Close</button>
+                </div>
+            </div>
+        </div>
+    </div>
 
     <script src="/assets/js/core/config/config.js"></script>
     <script src="/assets/js/core/api/client.js"></script>
