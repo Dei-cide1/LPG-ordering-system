@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8" />
@@ -57,6 +57,8 @@
             text-align: left;
             background: transparent;
             color: inherit;
+            display: flex;
+            flex-direction: column;
         }
 
         .product-media,
@@ -66,14 +68,18 @@
             align-items: center;
             justify-content: center;
             overflow: hidden;
+            position: relative;
         }
 
         .product-media {
             height: 220px;
+            flex-shrink: 0;
+            flex-grow: 0;
         }
 
         .modal-product-media {
             min-height: 280px;
+            max-height: 400px;
             border-radius: 1rem;
         }
 
@@ -82,6 +88,15 @@
             width: 100%;
             height: 100%;
             object-fit: cover;
+            display: block;
+        }
+
+        .product-body {
+            flex: 1 1 auto;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            padding: 1.15rem;
         }
 
         .product-fallback {
@@ -89,10 +104,6 @@
             font-weight: 700;
             font-size: 1.2rem;
             letter-spacing: 0.08em;
-        }
-
-        .product-body {
-            padding: 1.15rem;
         }
 
         .product-size {
@@ -149,8 +160,14 @@
             }
 
             .product-media {
-                height: 100%;
+                height: auto;
                 min-height: 132px;
+            }
+
+            .product-media img {
+                position: absolute;
+                top: 0;
+                left: 0;
             }
 
             .product-body {

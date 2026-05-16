@@ -148,11 +148,6 @@
             '</div>' +
             '</aside>' +
             '<section class="col-12 col-lg-9 col-xl-10 customer-shell-content">' +
-            '<div class="customer-panel mb-1 mb-lg-2">' +
-            '<div class="admin-shell-kicker mb-2">Admin Workspace</div>' +
-            '<h1 class="customer-page-heading mb-2">' + UI.escapeHtml(title) + '</h1>' +
-            '<p class="customer-page-subtitle mb-0">' + UI.escapeHtml(subtitle) + '</p>' +
-            '</div>' +
             content +
             '</section>' +
             '</div>' +

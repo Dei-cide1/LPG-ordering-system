@@ -350,7 +350,6 @@
         editProductForm.elements.price_without_return.value = product.price_without_return || 0;
         editProductForm.elements.status.value = product.status || 'available';
         editProductForm.elements.is_reward.checked = Number(product.is_reward || 0) === 1;
-        editProductForm.elements.image.value = product.image || '';
         editProductForm.elements.image_file.value = '';
         AdminProductsUI.renderEditPreview(editProductImagePreview, product);
     }
@@ -497,21 +496,32 @@
 
         var formData = new FormData(productForm);
         var submitButton = productForm.querySelector('button[type="submit"]');
+        var imageFile = productForm.elements.image_file.files[0] || null;
         UI.setButtonLoading(submitButton, true, 'Creating...');
         setMessage('', '');
 
         try {
-            await AdminProductsApi.createProduct({
+            var result = await AdminProductsApi.createProduct({
                 name: formData.get('name'),
                 description: formData.get('description'),
                 size: formData.get('size'),
                 price_with_return: Number(formData.get('price_with_return') || 0),
                 price_without_return: Number(formData.get('price_without_return') || 0),
                 stock_quantity: Number(formData.get('stock_quantity') || 0),
-                image: formData.get('image'),
+                image: '',
                 status: formData.get('status'),
                 is_reward: formData.get('is_reward') === 'on'
             }, requestOptions());
+
+            if (imageFile && result && result.product && result.product.id) {
+                try {
+                    await AdminProductsApi.uploadImage(result.product.id, imageFile, requestOptions());
+                } catch (uploadError) {
+                    if (!API.isAbortError(uploadError)) {
+                        setMessage('warning', 'Product created but image upload failed. You can upload it from the Edit modal.');
+                    }
+                }
+            }
 
             productForm.reset();
             productForm.elements.stock_quantity.value = 0;
@@ -558,15 +568,16 @@
         setMessage('', '');
 
         try {
+            var existingProduct = getProductById(productId);
             await AdminProductsApi.updateProduct(productId, {
                 name: editProductForm.elements.name.value,
                 description: editProductForm.elements.description.value,
                 size: editProductForm.elements.size.value,
                 price_with_return: Number(editProductForm.elements.price_with_return.value || 0),
                 price_without_return: Number(editProductForm.elements.price_without_return.value || 0),
-                stock_quantity: Number(getProductById(productId).stock_quantity || 0),
+                stock_quantity: Number(existingProduct ? existingProduct.stock_quantity : 0),
                 status: editProductForm.elements.status.value,
-                image: editProductForm.elements.image.value,
+                image: existingProduct ? existingProduct.image || '' : '',
                 is_reward: editProductForm.elements.is_reward.checked
             }, requestOptions());
             if (editProductModal) {

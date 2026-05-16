@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8" />
@@ -120,8 +120,9 @@
                             <input id="productPriceWithoutReturn" name="price_without_return" type="number" min="0" step="0.01" class="form-control" placeholder="0.00" required />
                         </div>
                         <div class="col-12">
-                            <label class="form-label" for="productImage">Image URL</label>
-                            <input id="productImage" name="image" class="form-control" placeholder="https://..." />
+                            <label class="form-label" for="productImageFile">Product Image</label>
+                            <input id="productImageFile" name="image_file" type="file" class="form-control" accept=".jpg,.jpeg,.png,image/jpeg,image/png">
+                            <div class="form-text">JPG or PNG, max 2MB. Image can be uploaded after the product is created.</div>
                         </div>
                         <div class="col-12">
                             <label class="form-label" for="productStatus">Status</label>
@@ -203,10 +204,6 @@
                                 <div class="col-sm-6">
                                     <label class="form-label" for="editProductPriceWithoutReturn">Price Without Return</label>
                                     <input id="editProductPriceWithoutReturn" name="price_without_return" type="number" min="0" step="0.01" class="form-control" required />
-                                </div>
-                                <div class="col-12">
-                                    <label class="form-label" for="editProductImageUrl">Image URL</label>
-                                    <input id="editProductImageUrl" name="image" class="form-control" placeholder="https://..." />
                                 </div>
                             </div>
                         </div>
