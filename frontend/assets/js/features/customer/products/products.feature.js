@@ -278,17 +278,13 @@
         modalNodes.size.textContent = product.size || 'Standard size';
         modalNodes.price.innerHTML =
             '<div class="product-price-stack">' +
-            '<div class="product-price-row">' +
-            '<span><span class="d-block small text-secondary">Price</span><span class="fw-semibold">Starting price</span></span>' +
-            '<strong>' + global.UI.money(getDisplayPrice(product)) + '</strong>' +
+            '<div class="product-price-row product-price-row--highlight">' +
+            '<div><span class="d-block small text-secondary fw-semibold" style="font-size:0.72rem;letter-spacing:0.03em;">EXCHANGE</span><span class="fw-semibold small">With empty tank</span></div>' +
+            '<strong class="fs-5">' + global.UI.money(getExchangePrice(product)) + '</strong>' +
             '</div>' +
             '<div class="product-price-row">' +
-            '<span><span class="d-block small text-secondary">Exchange</span><span class="fw-semibold">With empty tank</span></span>' +
-            '<strong>' + global.UI.money(getExchangePrice(product)) + '</strong>' +
-            '</div>' +
-            '<div class="product-price-row">' +
-            '<span><span class="d-block small text-secondary">Purchase</span><span class="fw-semibold">Without empty tank</span></span>' +
-            '<strong>' + global.UI.money(getPurchasePrice(product)) + '</strong>' +
+            '<div><span class="d-block small text-secondary fw-semibold" style="font-size:0.72rem;letter-spacing:0.03em;">PURCHASE</span><span class="fw-semibold small">Without empty tank</span></div>' +
+            '<strong class="fs-5">' + global.UI.money(getPurchasePrice(product)) + '</strong>' +
             '</div>' +
             '</div>';
 
