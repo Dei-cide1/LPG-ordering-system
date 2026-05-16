@@ -156,29 +156,29 @@
 
             container.innerHTML =
                 '<div class="d-grid gap-3">' +
-                    '<div class="border rounded-4 p-3 bg-white">' +
-                        '<div class="small text-secondary mb-2">Buy Now Item</div>' +
-                        '<div class="fw-semibold mb-1">' + global.UI.escapeHtml(buyNowProduct && buyNowProduct.name || ('Product #' + buyNowState.productId)) + '</div>' +
-                        '<div class="small text-secondary mb-1">' + global.UI.escapeHtml(buyNowProduct && buyNowProduct.size || 'Standard size') + '</div>' +
-                        '<div class="small text-secondary mb-1">Quantity: ' + buyNowState.quantity + '</div>' +
-                        '<div class="small text-secondary">Purchase type: ' + global.UI.escapeHtml(typeLabel) + '</div>' +
-                        '<button type="button" class="btn btn-outline-secondary btn-sm mt-3" data-action="edit-checkout-item" data-source="buy-now" data-product-id="' + buyNowState.productId + '">Edit Item</button>' +
-                    '</div>' +
-                    renderRewardSummarySection(rewardItems) +
-                    '<div class="border-top pt-3">' +
-                        '<div class="d-flex justify-content-between small text-secondary mb-2">' +
-                            '<span>Subtotal</span>' +
-                            '<span>' + global.UI.money(buyNowSubtotal) + '</span>' +
-                        '</div>' +
-                        '<div class="d-flex justify-content-between small text-secondary mb-2">' +
-                            '<span>Delivery fee</span>' +
-                            '<span>' + global.UI.money(buyNowDeliveryFee) + '</span>' +
-                        '</div>' +
-                        '<div class="d-flex justify-content-between align-items-center">' +
-                            '<div class="small text-secondary">Total Amount</div>' +
-                            '<div class="fs-5 fw-bold">' + global.UI.money(buyNowTotal) + '</div>' +
-                        '</div>' +
-                    '</div>' +
+                '<div class="border rounded-4 p-3 bg-white">' +
+                '<div class="small text-secondary mb-2">Buy Now Item</div>' +
+                '<div class="fw-semibold mb-1">' + global.UI.escapeHtml(buyNowProduct && buyNowProduct.name || ('Product #' + buyNowState.productId)) + '</div>' +
+                '<div class="small text-secondary mb-1">' + global.UI.escapeHtml(buyNowProduct && buyNowProduct.size || 'Standard size') + '</div>' +
+                '<div class="small text-secondary mb-1">Quantity: ' + buyNowState.quantity + '</div>' +
+                '<div class="small text-secondary">Purchase type: ' + global.UI.escapeHtml(typeLabel) + '</div>' +
+                '<button type="button" class="btn btn-outline-secondary btn-sm mt-3" data-action="edit-checkout-item" data-source="buy-now" data-product-id="' + buyNowState.productId + '">Edit Item</button>' +
+                '</div>' +
+                renderRewardSummarySection(rewardItems) +
+                '<div class="border-top pt-3">' +
+                '<div class="d-flex justify-content-between small text-secondary mb-2">' +
+                '<span>Subtotal</span>' +
+                '<span>' + global.UI.money(buyNowSubtotal) + '</span>' +
+                '</div>' +
+                '<div class="d-flex justify-content-between small text-secondary mb-2">' +
+                '<span>Delivery fee</span>' +
+                '<span>' + global.UI.money(buyNowDeliveryFee) + '</span>' +
+                '</div>' +
+                '<div class="d-flex justify-content-between align-items-center">' +
+                '<div class="small text-secondary">Total Amount</div>' +
+                '<div class="fs-5 fw-bold">' + global.UI.money(buyNowTotal) + '</div>' +
+                '</div>' +
+                '</div>' +
                 '</div>';
             return;
         }
@@ -190,9 +190,9 @@
         if (!paidItems.length) {
             container.innerHTML =
                 '<div class="border rounded-4 p-4 bg-white text-center">' +
-                    '<h2 class="h5 mb-2">No items selected</h2>' +
-                    '<p class="text-secondary mb-3">Go back to cart and choose which items you want to check out.</p>' +
-                    '<a href="/pages/customer/cart.html" class="btn btn-outline-secondary btn-sm">Back to Cart</a>' +
+                '<h2 class="h5 mb-2">No items selected</h2>' +
+                '<p class="text-secondary mb-3">Go back to cart and choose which items you want to check out.</p>' +
+                '<a href="/pages/customer/cart.html" class="btn btn-outline-secondary btn-sm">Back to Cart</a>' +
                 '</div>';
             return;
         }
@@ -205,42 +205,42 @@
 
         container.innerHTML =
             '<div class="d-grid gap-3">' +
-                paidItems.map(function (item) {
-                    return '' +
-                        '<div class="border rounded-4 p-3 bg-white" data-checkout-cart-item-id="' + Number(item.id || 0) + '">' +
-                            '<div class="d-flex justify-content-between gap-3">' +
-                                '<div>' +
-                                    '<div class="fw-semibold">' + global.UI.escapeHtml(item.product_name) + '</div>' +
-                                    '<div class="small text-secondary">' + global.UI.escapeHtml(item.size || 'Standard') + '</div>' +
-                                    '<div class="small text-secondary mt-2">Quantity: ' + Number(item.quantity || 0) + '</div>' +
-                                    '<div class="small text-secondary">Purchase type: ' + global.UI.escapeHtml(item.purchase_type === 'EXCHANGE' ? 'Exchange' : 'Purchase') + '</div>' +
-                                    '<button type="button" class="btn btn-outline-secondary btn-sm mt-3" data-action="edit-checkout-item" data-source="cart" data-cart-item-id="' + Number(item.id || 0) + '">Edit Item</button>' +
-                                '</div>' +
-                                '<div class="text-end">' +
-                                    '<div class="small text-secondary">Subtotal</div>' +
-                                    '<div class="fw-semibold">' + global.UI.money(item.subtotal) + '</div>' +
-                                '</div>' +
-                            '</div>' +
-                        '</div>';
-                }).join('') +
-                renderRewardSummarySection(rewardItems) +
-                '<div class="border-top pt-3">' +
-                    '<div class="d-flex justify-content-between small text-secondary mb-2">' +
-                        '<span>Subtotal</span>' +
-                        '<span>' + global.UI.money(total) + '</span>' +
+            paidItems.map(function (item) {
+                return '' +
+                    '<div class="border rounded-4 p-3 bg-white" data-checkout-cart-item-id="' + Number(item.id || 0) + '">' +
+                    '<div class="d-flex justify-content-between gap-3">' +
+                    '<div>' +
+                    '<div class="fw-semibold">' + global.UI.escapeHtml(item.product_name) + '</div>' +
+                    '<div class="small text-secondary">' + global.UI.escapeHtml(item.size || 'Standard') + '</div>' +
+                    '<div class="small text-secondary mt-2">Quantity: ' + Number(item.quantity || 0) + '</div>' +
+                    '<div class="small text-secondary">Purchase type: ' + global.UI.escapeHtml(item.purchase_type === 'EXCHANGE' ? 'Exchange' : 'Purchase') + '</div>' +
+                    '<button type="button" class="btn btn-outline-secondary btn-sm mt-3" data-action="edit-checkout-item" data-source="cart" data-cart-item-id="' + Number(item.id || 0) + '">Edit Item</button>' +
                     '</div>' +
-                    '<div class="d-flex justify-content-between small text-secondary mb-2">' +
-                        '<span>Delivery fee</span>' +
-                        '<span>' + global.UI.money(deliveryFee) + '</span>' +
+                    '<div class="text-end">' +
+                    '<div class="small text-secondary">Subtotal</div>' +
+                    '<div class="fw-semibold">' + global.UI.money(item.subtotal) + '</div>' +
                     '</div>' +
-                    '<div class="d-flex justify-content-between align-items-center">' +
-                        '<div>' +
-                            '<div class="small text-secondary">Total Amount</div>' +
-                            '<div class="small text-secondary">Reward items are attached at PHP 0.00 only when you opt in.</div>' +
-                        '</div>' +
-                        '<div class="fs-5 fw-bold">' + global.UI.money(grandTotal) + '</div>' +
                     '</div>' +
-                '</div>' +
+                    '</div>';
+            }).join('') +
+            renderRewardSummarySection(rewardItems) +
+            '<div class="border-top pt-3">' +
+            '<div class="d-flex justify-content-between small text-secondary mb-2">' +
+            '<span>Subtotal</span>' +
+            '<span>' + global.UI.money(total) + '</span>' +
+            '</div>' +
+            '<div class="d-flex justify-content-between small text-secondary mb-2">' +
+            '<span>Delivery fee</span>' +
+            '<span>' + global.UI.money(deliveryFee) + '</span>' +
+            '</div>' +
+            '<div class="d-flex justify-content-between align-items-center">' +
+            '<div>' +
+            '<div class="small text-secondary">Total Amount</div>' +
+            '<div class="small text-secondary">Reward items are attached at PHP 0.00 only when you opt in.</div>' +
+            '</div>' +
+            '<div class="fs-5 fw-bold">' + global.UI.money(grandTotal) + '</div>' +
+            '</div>' +
+            '</div>' +
             '</div>';
     }
 
@@ -251,20 +251,20 @@
 
         return '' +
             '<div class="border rounded-4 p-3 bg-white">' +
-                '<div class="small text-secondary mb-2">Reward Items</div>' +
-                rewardItems.map(function (item) {
-                    return '' +
-                        '<div class="d-flex justify-content-between gap-3 mb-2">' +
-                            '<div>' +
-                                '<div class="fw-semibold">' + global.UI.escapeHtml(item.name) + '</div>' +
-                                '<div class="small text-secondary">' + global.UI.escapeHtml(item.size) + '</div>' +
-                            '</div>' +
-                            '<div class="text-end">' +
-                                '<div class="small text-secondary">Qty ' + Number(item.quantity) + '</div>' +
-                                '<div class="fw-semibold">PHP 0.00</div>' +
-                            '</div>' +
-                        '</div>';
-                }).join('') +
+            '<div class="small text-secondary mb-2">Reward Items</div>' +
+            rewardItems.map(function (item) {
+                return '' +
+                    '<div class="d-flex justify-content-between gap-3 mb-2">' +
+                    '<div>' +
+                    '<div class="fw-semibold">' + global.UI.escapeHtml(item.name) + '</div>' +
+                    '<div class="small text-secondary">' + global.UI.escapeHtml(item.size) + '</div>' +
+                    '</div>' +
+                    '<div class="text-end">' +
+                    '<div class="small text-secondary">Qty ' + Number(item.quantity) + '</div>' +
+                    '<div class="fw-semibold">PHP 0.00</div>' +
+                    '</div>' +
+                    '</div>';
+            }).join('') +
             '</div>';
     }
 
@@ -276,20 +276,20 @@
         if (!address) {
             container.innerHTML =
                 '<div>' +
-                    '<div class="fw-semibold">No delivery address selected</div>' +
-                    '<div class="small text-secondary">Choose a saved address before placing checkout.</div>' +
+                '<div class="fw-semibold">No delivery address selected</div>' +
+                '<div class="small text-secondary">Choose a saved address before placing checkout.</div>' +
                 '</div>';
             return;
         }
 
         container.innerHTML =
             '<div>' +
-                '<div class="fw-semibold d-flex align-items-center gap-2">' +
-                    '<span>' + global.UI.escapeHtml(address.label || 'Saved Address') + '</span>' +
-                    (Number(address.is_default) === 1 ? '<span class="badge text-bg-success">Default</span>' : '') +
-                '</div>' +
-                '<div class="text-secondary mt-1">' + global.UI.escapeHtml(address.house_street || '') + '</div>' +
-                '<div class="small text-secondary">' + global.UI.escapeHtml(address.city || '') + '</div>' +
+            '<div class="fw-semibold d-flex align-items-center gap-2">' +
+            '<span>' + global.UI.escapeHtml(address.label || 'Saved Address') + '</span>' +
+            (Number(address.is_default) === 1 ? '<span class="badge text-bg-success">Default</span>' : '') +
+            '</div>' +
+            '<div class="text-secondary mt-1">' + global.UI.escapeHtml(address.house_street || '') + '</div>' +
+            '<div class="small text-secondary">' + global.UI.escapeHtml(address.city || '') + '</div>' +
             '</div>';
     }
 
@@ -324,7 +324,7 @@
         if (!products.length) {
             container.innerHTML =
                 '<div class="border rounded-4 p-3 bg-white">' +
-                    '<div class="small text-secondary">No reward items are configured right now.</div>' +
+                '<div class="small text-secondary">No reward items are configured right now.</div>' +
                 '</div>';
             return;
         }
@@ -336,7 +336,7 @@
         if (!visibleProducts.length) {
             container.innerHTML =
                 '<div class="border rounded-4 p-3 bg-white">' +
-                    '<div class="small text-secondary">You do not have reward items available right now.</div>' +
+                '<div class="small text-secondary">You do not have reward items available right now.</div>' +
                 '</div>';
             return;
         }
@@ -345,18 +345,18 @@
             var availableQuantity = Number(product.available_quantity || 0);
             return '' +
                 '<div class="border rounded-4 p-3 bg-white">' +
-                    '<div class="d-flex justify-content-between align-items-start gap-3">' +
-                        '<div>' +
-                            '<div class="fw-semibold">' + global.UI.escapeHtml(product.name || 'Reward item') + '</div>' +
-                            '<div class="small text-secondary">' + global.UI.escapeHtml(product.size || 'Reward item') + '</div>' +
-                            '<div class="small text-secondary mt-2">Checkout attaches this at PHP 0.00 only when you opt in.</div>' +
-                        '</div>' +
-                        '<div class="text-end">' +
-                            '<div class="small text-secondary">Available</div>' +
-                            '<div class="fw-semibold">' + availableQuantity + '</div>' +
-                        '</div>' +
-                    '</div>' +
-                    (enabled ? '<div class="small text-success mt-2">Will be attached to this order.</div>' : '') +
+                '<div class="d-flex justify-content-between align-items-start gap-3">' +
+                '<div>' +
+                '<div class="fw-semibold">' + global.UI.escapeHtml(product.name || 'Reward item') + '</div>' +
+                '<div class="small text-secondary">' + global.UI.escapeHtml(product.size || 'Reward item') + '</div>' +
+                '<div class="small text-secondary mt-2">Checkout attaches this at PHP 0.00 only when you opt in.</div>' +
+                '</div>' +
+                '<div class="text-end">' +
+                '<div class="small text-secondary">Available</div>' +
+                '<div class="fw-semibold">' + availableQuantity + '</div>' +
+                '</div>' +
+                '</div>' +
+                (enabled ? '<div class="small text-success mt-2">Will be attached to this order.</div>' : '') +
                 '</div>';
         }).join('');
     }
@@ -390,8 +390,8 @@
         if (!addresses.length) {
             container.innerHTML =
                 '<div class="border rounded-4 bg-light p-4 text-center">' +
-                    '<h2 class="h5 mb-2">No saved addresses</h2>' +
-                    '<p class="text-secondary mb-0">Add a delivery address to continue with checkout.</p>' +
+                '<h2 class="h5 mb-2">No saved addresses</h2>' +
+                '<p class="text-secondary mb-0">Add a delivery address to continue with checkout.</p>' +
                 '</div>';
             return;
         }
@@ -400,18 +400,18 @@
             var isSelected = Number(address.id) === Number(selectedAddressId || 0);
             return '' +
                 '<article class="border rounded-4 p-3' + (isSelected ? ' border-success bg-light' : '') + '" data-address-id="' + Number(address.id) + '">' +
-                    '<div class="d-flex justify-content-between align-items-center gap-3">' +
-                        '<div>' +
-                            '<div class="d-flex align-items-center gap-2 mb-1">' +
-                                '<h3 class="h6 mb-0">' + global.UI.escapeHtml(address.label || 'Saved Address') + '</h3>' +
-                                (Number(address.is_default) === 1 ? '<span class="badge text-bg-success">Default</span>' : '') +
-                                (isSelected ? '<span class="badge text-bg-dark">Selected</span>' : '') +
-                            '</div>' +
-                            '<div class="text-secondary small">' + global.UI.escapeHtml(address.house_street || '') + '</div>' +
-                            '<div class="small text-secondary">' + global.UI.escapeHtml(address.city || '') + '</div>' +
-                        '</div>' +
-                        '<button type="button" class="btn btn-outline-secondary btn-sm flex-shrink-0" data-action="edit">Edit</button>' +
-                    '</div>' +
+                '<div class="d-flex justify-content-between align-items-center gap-3">' +
+                '<div>' +
+                '<div class="d-flex align-items-center gap-2 mb-1">' +
+                '<h3 class="h6 mb-0">' + global.UI.escapeHtml(address.label || 'Saved Address') + '</h3>' +
+                (Number(address.is_default) === 1 ? '<span class="badge text-bg-success">Default</span>' : '') +
+                (isSelected ? '<span class="badge text-bg-dark">Selected</span>' : '') +
+                '</div>' +
+                '<div class="text-secondary small">' + global.UI.escapeHtml(address.house_street || '') + '</div>' +
+                '<div class="small text-secondary">' + global.UI.escapeHtml(address.city || '') + '</div>' +
+                '</div>' +
+                '<button type="button" class="btn btn-outline-secondary btn-sm flex-shrink-0" data-action="edit">Edit</button>' +
+                '</div>' +
                 '</article>';
         }).join('');
     }
@@ -777,26 +777,26 @@
             if (summary) {
                 summary.innerHTML =
                     '<div class="d-grid gap-3 skeleton-loader">' +
-                        '<div class="border rounded-4 p-3 bg-white">' +
-                            '<div class="skeleton-line mb-2" style="width: 35%; height: 14px;"></div>' +
-                            '<div class="skeleton-line mb-1" style="width: 55%; height: 20px;"></div>' +
-                            '<div class="skeleton-line mb-1" style="width: 45%; height: 14px;"></div>' +
-                            '<div class="skeleton-line" style="width: 50%; height: 14px;"></div>' +
-                        '</div>' +
-                        '<div class="border-top pt-3">' +
-                            '<div class="d-flex justify-content-between mb-2">' +
-                                '<div class="skeleton-line" style="width: 60px; height: 14px;"></div>' +
-                                '<div class="skeleton-line" style="width: 80px; height: 14px;"></div>' +
-                            '</div>' +
-                            '<div class="d-flex justify-content-between mb-2">' +
-                                '<div class="skeleton-line" style="width: 80px; height: 14px;"></div>' +
-                                '<div class="skeleton-line" style="width: 60px; height: 14px;"></div>' +
-                            '</div>' +
-                            '<div class="d-flex justify-content-between align-items-center">' +
-                                '<div class="skeleton-line" style="width: 80px; height: 14px;"></div>' +
-                                '<div class="skeleton-line" style="width: 100px; height: 28px;"></div>' +
-                            '</div>' +
-                        '</div>' +
+                    '<div class="border rounded-4 p-3 bg-white">' +
+                    '<div class="skeleton-line mb-2" style="width: 35%; height: 14px;"></div>' +
+                    '<div class="skeleton-line mb-1" style="width: 55%; height: 20px;"></div>' +
+                    '<div class="skeleton-line mb-1" style="width: 45%; height: 14px;"></div>' +
+                    '<div class="skeleton-line" style="width: 50%; height: 14px;"></div>' +
+                    '</div>' +
+                    '<div class="border-top pt-3">' +
+                    '<div class="d-flex justify-content-between mb-2">' +
+                    '<div class="skeleton-line" style="width: 60px; height: 14px;"></div>' +
+                    '<div class="skeleton-line" style="width: 80px; height: 14px;"></div>' +
+                    '</div>' +
+                    '<div class="d-flex justify-content-between mb-2">' +
+                    '<div class="skeleton-line" style="width: 80px; height: 14px;"></div>' +
+                    '<div class="skeleton-line" style="width: 60px; height: 14px;"></div>' +
+                    '</div>' +
+                    '<div class="d-flex justify-content-between align-items-center">' +
+                    '<div class="skeleton-line" style="width: 80px; height: 14px;"></div>' +
+                    '<div class="skeleton-line" style="width: 100px; height: 28px;"></div>' +
+                    '</div>' +
+                    '</div>' +
                     '</div>';
             }
 

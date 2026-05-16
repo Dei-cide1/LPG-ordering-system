@@ -50,6 +50,13 @@
 
         if (toggleBtn) {
             toggleBtn.textContent = offline ? 'Go Online' : 'Go Offline';
+            if (offline) {
+                toggleBtn.classList.remove('btn-outline-danger');
+                toggleBtn.classList.add('btn-aj');
+            } else {
+                toggleBtn.classList.remove('btn-aj');
+                toggleBtn.classList.add('btn-outline-danger');
+            }
         }
     }
 
@@ -664,7 +671,6 @@
             var requestedAvailability = RiderShared.isOffline(dashboardState.availability) ? 'Available' : 'Unavailable';
             dashboardState.availability = await RiderDashboardApi.updateAvailability(requestedAvailability, requestOptions());
             RiderShared.syncShell(user, dashboardState.profile, dashboardState.availability);
-            applyOfflineState();
             dashboardState.datasetSignature = buildDatasetSignature(dashboardState.availability, dashboardState.deliveries);
             setMessage('success', 'Availability updated successfully.');
         } catch (error) {
@@ -675,6 +681,7 @@
         } finally {
             dashboardState.actionInFlight = false;
             UI.setButtonLoading(toggleBtn, false);
+            applyOfflineState();
         }
     });
 

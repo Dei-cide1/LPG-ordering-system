@@ -58,7 +58,7 @@
     function buildNav(activeKey) {
         var links = [
             { key: 'home', href: riderDashboardPath(), primary: 'Dashboard' },
-            { key: 'deliveries', href: riderDeliveriesPath(), primary: 'Active Deliveries' },
+            { key: 'deliveries', href: riderDeliveriesPath(), primary: 'Deliveries' },
             { key: 'profile', href: riderProfilePath(), primary: 'Account Settings' }
         ];
 
@@ -67,12 +67,12 @@
             if (link.key === activeKey) {
                 return '<span class="' + classes + '" aria-current="page">' +
                     '<span>' + UI.escapeHtml(link.primary) + '</span>' +
-                '</span>';
+                    '</span>';
             }
 
             return '<a href="' + link.href + '" class="' + classes + '">' +
                 '<span>' + UI.escapeHtml(link.primary) + '</span>' +
-            '</a>';
+                '</a>';
         }).join('');
     }
 
