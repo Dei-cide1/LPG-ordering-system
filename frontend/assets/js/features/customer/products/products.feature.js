@@ -86,24 +86,24 @@
         col.className = 'col-12 col-md-6 col-xl-4';
         col.innerHTML =
             '<article class="product-card h-100 skeleton-loader">' +
-                '<div class="product-card-button h-100 d-block text-start" style="cursor: default; pointer-events: none;">' +
-                    '<div class="product-media skeleton-line rounded-0" style="background-color: transparent;"></div>' +
-                    '<div class="product-body">' +
-                        '<div class="d-flex justify-content-between align-items-start gap-3 mb-2">' +
-                            '<div class="w-100">' +
-                                '<div class="skeleton-line mb-2" style="width: 70%; height: 24px;"></div>' +
-                                '<div class="skeleton-line" style="width: 50%; height: 16px;"></div>' +
-                            '</div>' +
-                            '<div class="skeleton-line flex-shrink-0" style="width: 40px; height: 24px; border-radius: 12px;"></div>' +
-                        '</div>' +
-                        '<div class="skeleton-line mt-3" style="width: 40%; height: 24px;"></div>' +
-                    '</div>' +
-                '</div>' +
+            '<div class="product-card-button h-100 d-block text-start" style="cursor: default; pointer-events: none;">' +
+            '<div class="product-media skeleton-line rounded-0" style="background-color: transparent;"></div>' +
+            '<div class="product-body">' +
+            '<div class="d-flex justify-content-between align-items-start gap-3 mb-2">' +
+            '<div class="w-100">' +
+            '<div class="skeleton-line mb-2" style="width: 70%; height: 24px;"></div>' +
+            '<div class="skeleton-line" style="width: 50%; height: 16px;"></div>' +
+            '</div>' +
+            '<div class="skeleton-line flex-shrink-0" style="width: 40px; height: 24px; border-radius: 12px;"></div>' +
+            '</div>' +
+            '<div class="skeleton-line mt-3" style="width: 40%; height: 24px;"></div>' +
+            '</div>' +
+            '</div>' +
             '</article>';
         return col;
     }
 
-    function setLoading(loadingNode, refreshButton, productGrid, emptyState, isLoading) {
+    function setLoading(loadingNode, refreshButton, productGrid, outOfStockHeader, outOfStockGrid, emptyState, isLoading) {
         if (loadingNode) {
             loadingNode.classList.add('d-none');
         }
@@ -113,6 +113,9 @@
         }
 
         if (isLoading) {
+            if (outOfStockHeader) outOfStockHeader.classList.add('d-none');
+            if (outOfStockGrid) outOfStockGrid.classList.add('d-none');
+
             if (productGrid) {
                 productGrid.innerHTML = '';
                 productGrid.classList.remove('d-none');
@@ -182,50 +185,86 @@
 
     function createProductCard(product) {
         var col = document.createElement('div');
+        var isOutOfStock = Number(product.stock_quantity || 0) <= 0;
         var imageMarkup = product.image
             ? '<img src="' + product.image + '" alt="' + global.UI.escapeHtml(product.name) + '">'
             : '<span class="product-fallback">LPG</span>';
+        var stockBadge = isOutOfStock
+            ? '<span class="badge text-bg-danger">Out of Stock</span>'
+            : '<span class="badge text-bg-light border">' + Number(product.stock_quantity) + '</span>';
 
         col.className = 'col-12 col-md-6 col-xl-4';
         col.innerHTML =
-            '<article class="product-card h-100" data-product-id="' + product.id + '">' +
-                '<button type="button" class="product-card-button h-100" data-action="open-modal">' +
-                    '<div class="product-media">' + imageMarkup + '</div>' +
-                    '<div class="product-body">' +
-                        '<div class="d-flex justify-content-between align-items-start gap-3 mb-2">' +
-                            '<div>' +
-                                '<h2 class="h5 mb-1">' + global.UI.escapeHtml(product.name) + '</h2>' +
-                                '<div class="product-size">' + global.UI.escapeHtml(product.size || 'Standard size') + '</div>' +
-                            '</div>' +
-                            '<span class="badge text-bg-light border">' + Number(product.stock_quantity || 0) + '</span>' +
-                        '</div>' +
-                        '<div class="product-price">' + global.UI.money(getDisplayPrice(product)) + '</div>' +
-                    '</div>' +
-                '</button>' +
+            '<article class="product-card h-100' + (isOutOfStock ? ' product-card--out-of-stock' : '') + '" data-product-id="' + product.id + '">' +
+            '<button type="button" class="product-card-button h-100" data-action="open-modal">' +
+            '<div class="product-media">' + imageMarkup +
+            (isOutOfStock ? '<div class="product-oos-overlay"><span class="badge text-bg-danger fs-6">Out of Stock</span></div>' : '') +
+            '</div>' +
+            '<div class="product-body">' +
+            '<div class="d-flex justify-content-between align-items-start gap-3 mb-2">' +
+            '<div>' +
+            '<h2 class="h5 mb-1">' + global.UI.escapeHtml(product.name) + '</h2>' +
+            '<div class="product-size">' + global.UI.escapeHtml(product.size || 'Standard size') + '</div>' +
+            '</div>' +
+            stockBadge +
+            '</div>' +
+            '<div class="product-price">' + global.UI.money(getDisplayPrice(product)) + '</div>' +
+            '</div>' +
+            '</button>' +
             '</article>';
 
         return col;
     }
 
-    function renderProducts(productGrid, emptyState, products) {
-        if (!productGrid || !emptyState) {
+    function renderProducts(productGrid, outOfStockHeader, outOfStockGrid, emptyState, products) {
+        if (!productGrid || !outOfStockGrid || !emptyState) {
             return;
         }
 
         productGrid.innerHTML = '';
+        outOfStockGrid.innerHTML = '';
 
         if (!products.length) {
             productGrid.classList.add('d-none');
+            if (outOfStockHeader) outOfStockHeader.classList.add('d-none');
+            outOfStockGrid.classList.add('d-none');
             emptyState.classList.remove('d-none');
             return;
         }
 
         emptyState.classList.add('d-none');
-        productGrid.classList.remove('d-none');
-
+        
+        var inStock = [];
+        var outOfStock = [];
+        
         products.forEach(function (product) {
-            productGrid.appendChild(createProductCard(product));
+            var isOutOfStock = Number(product.stock_quantity || 0) <= 0;
+            if (isOutOfStock) {
+                outOfStock.push(product);
+            } else {
+                inStock.push(product);
+            }
         });
+
+        if (inStock.length > 0) {
+            productGrid.classList.remove('d-none');
+            inStock.forEach(function (product) {
+                productGrid.appendChild(createProductCard(product));
+            });
+        } else {
+            productGrid.classList.add('d-none');
+        }
+
+        if (outOfStock.length > 0) {
+            if (outOfStockHeader) outOfStockHeader.classList.remove('d-none');
+            outOfStockGrid.classList.remove('d-none');
+            outOfStock.forEach(function (product) {
+                outOfStockGrid.appendChild(createProductCard(product));
+            });
+        } else {
+            if (outOfStockHeader) outOfStockHeader.classList.add('d-none');
+            outOfStockGrid.classList.add('d-none');
+        }
     }
 
     function renderProductModal(modalNodes, product) {
@@ -233,30 +272,49 @@
             return;
         }
 
+        var isOutOfStock = Number(product.stock_quantity || 0) <= 0;
+
         modalNodes.title.textContent = product.name || 'Product';
         modalNodes.size.textContent = product.size || 'Standard size';
         modalNodes.price.innerHTML =
             '<div class="product-price-stack">' +
-                '<div class="product-price-row">' +
-                    '<span><span class="d-block small text-secondary">Price</span><span class="fw-semibold">Starting price</span></span>' +
-                    '<strong>' + global.UI.money(getDisplayPrice(product)) + '</strong>' +
-                '</div>' +
-                '<div class="product-price-row">' +
-                    '<span><span class="d-block small text-secondary">Exchange</span><span class="fw-semibold">With empty tank</span></span>' +
-                    '<strong>' + global.UI.money(getExchangePrice(product)) + '</strong>' +
-                '</div>' +
-                '<div class="product-price-row">' +
-                    '<span><span class="d-block small text-secondary">Purchase</span><span class="fw-semibold">Without empty tank</span></span>' +
-                    '<strong>' + global.UI.money(getPurchasePrice(product)) + '</strong>' +
-                '</div>' +
+            '<div class="product-price-row">' +
+            '<span><span class="d-block small text-secondary">Price</span><span class="fw-semibold">Starting price</span></span>' +
+            '<strong>' + global.UI.money(getDisplayPrice(product)) + '</strong>' +
+            '</div>' +
+            '<div class="product-price-row">' +
+            '<span><span class="d-block small text-secondary">Exchange</span><span class="fw-semibold">With empty tank</span></span>' +
+            '<strong>' + global.UI.money(getExchangePrice(product)) + '</strong>' +
+            '</div>' +
+            '<div class="product-price-row">' +
+            '<span><span class="d-block small text-secondary">Purchase</span><span class="fw-semibold">Without empty tank</span></span>' +
+            '<strong>' + global.UI.money(getPurchasePrice(product)) + '</strong>' +
+            '</div>' +
             '</div>';
-        modalNodes.stock.textContent = Number(product.stock_quantity || 0) + ' in stock';
+
+        if (isOutOfStock) {
+            modalNodes.stock.textContent = 'Out of Stock';
+            modalNodes.stock.className = 'badge text-bg-danger';
+        } else {
+            modalNodes.stock.textContent = Number(product.stock_quantity) + ' in stock';
+            modalNodes.stock.className = 'badge text-bg-light border';
+        }
+
         modalNodes.description.textContent = product.description || 'No product description available.';
         modalNodes.quantity.value = '1';
+        modalNodes.quantity.disabled = isOutOfStock;
         modalNodes.returnEmpty.checked = false;
+        modalNodes.returnEmpty.disabled = isOutOfStock;
         modalNodes.media.innerHTML = product.image
             ? '<img src="' + product.image + '" alt="' + global.UI.escapeHtml(product.name) + '">'
             : '<span class="product-fallback">LPG</span>';
+
+        if (modalNodes.addToCartBtn) {
+            modalNodes.addToCartBtn.disabled = isOutOfStock;
+        }
+        if (modalNodes.buyNowBtn) {
+            modalNodes.buyNowBtn.disabled = isOutOfStock;
+        }
     }
 
     function purchaseTypeFromReturnEmpty(returnEmpty) {
@@ -300,9 +358,11 @@
     var loadingState = document.getElementById('loadingState');
     var emptyState = document.getElementById('emptyState');
     var productGrid = document.getElementById('productGrid');
+    var outOfStockHeader = document.getElementById('outOfStockHeader');
+    var outOfStockGrid = document.getElementById('outOfStockGrid');
     var refreshBtn = document.getElementById('refreshBtn');
     var customerRefreshProductsBtn = document.getElementById('customerRefreshProductsBtn');
-    
+
     // Header Search Setup
     var headerControls = UI.setupHeaderSearch({
         placeholder: 'Search for products...',
@@ -346,10 +406,12 @@
             stock: ''
         }
     };
+    var PRODUCTS_POLL_INTERVAL_MS = 15000;
     var productMap = {};
     var activeProductId = null;
+    var pollingHandle = null;
 
-    if (!productGrid || !productModal) {
+    if (!productGrid || !outOfStockGrid || !productModal) {
         return;
     }
 
@@ -360,7 +422,31 @@
         return { signal: pageRequestController.signal };
     }
 
+    function startPolling() {
+        if (pollingHandle !== null) {
+            return;
+        }
+
+        pollingHandle = globalThis.setInterval(function () {
+            if (document.hidden) {
+                return;
+            }
+
+            loadProducts(true);
+        }, PRODUCTS_POLL_INTERVAL_MS);
+    }
+
+    function stopPolling() {
+        if (pollingHandle === null) {
+            return;
+        }
+
+        globalThis.clearInterval(pollingHandle);
+        pollingHandle = null;
+    }
+
     function cleanupPage() {
+        stopPolling();
         guard.startRun();
         pageRequestController.abort();
     }
@@ -406,7 +492,7 @@
 
     function renderVisibleProducts() {
         var visibleProducts = CustomerProductsUI.filterProducts(state.products, state.filters);
-        CustomerProductsUI.renderProducts(productGrid, emptyState, visibleProducts);
+        CustomerProductsUI.renderProducts(productGrid, outOfStockHeader, outOfStockGrid, emptyState, visibleProducts);
     }
 
     function modalNodes() {
@@ -418,7 +504,9 @@
             stock: modalStock,
             description: modalDescription,
             quantity: modalQuantity,
-            returnEmpty: modalReturnEmpty
+            returnEmpty: modalReturnEmpty,
+            addToCartBtn: modalAddToCartBtn,
+            buyNowBtn: modalBuyNowBtn
         };
     }
 
@@ -439,12 +527,15 @@
         });
     }
 
-    async function loadProducts() {
+    async function loadProducts(isSilent) {
         var runId = guard.startRun();
-        state.status = 'loading';
-        state.error = null;
-        CustomerProductsUI.setLoading(loadingState, refreshBtn, productGrid, emptyState, true);
-        UI.setAlert(pageMessage, '', '');
+        
+        if (!isSilent) {
+            state.status = 'loading';
+            state.error = null;
+            CustomerProductsUI.setLoading(loadingState, refreshBtn, productGrid, outOfStockHeader, outOfStockGrid, emptyState, true);
+            UI.setAlert(pageMessage, '', '');
+        }
 
         try {
             var results = await Promise.all([
@@ -471,12 +562,17 @@
             state.products = products.slice();
             rebuildProductMap(products);
             syncSizeFilterOptions(state.products);
-            syncFilterControls();
+            if (!isSilent) {
+                syncFilterControls();
+            }
             renderVisibleProducts();
             CustomerProductsUI.renderCartSummary(cartCount, cartCountBadge, cartTotal, results[1]);
             CustomerProductsUI.renderRewards(rewardsNodes(), results[2]);
             state.status = 'success';
-            UI.setRequestState(pageMessage, 'success');
+            
+            if (!isSilent) {
+                UI.setRequestState(pageMessage, 'success');
+            }
         } catch (error) {
             if (!guard.isRunActive(runId)) {
                 return;
@@ -486,14 +582,18 @@
                 return;
             }
 
-            state.status = 'error';
-            state.error = error;
-            state.products = [];
-            rebuildProductMap([]);
-            CustomerProductsUI.renderProducts(productGrid, emptyState, []);
-            UI.setRequestState(pageMessage, 'error', AppUI.getErrorMessage(error), loadProducts);
+            if (!isSilent) {
+                state.status = 'error';
+                state.error = error;
+                state.products = [];
+                rebuildProductMap([]);
+                CustomerProductsUI.renderProducts(productGrid, outOfStockHeader, outOfStockGrid, emptyState, []);
+                UI.setRequestState(pageMessage, 'error', AppUI.getErrorMessage(error), function() { loadProducts(false); });
+            }
         } finally {
-            CustomerProductsUI.setLoading(loadingState, refreshBtn, productGrid, emptyState, false);
+            if (!isSilent) {
+                CustomerProductsUI.setLoading(loadingState, refreshBtn, productGrid, outOfStockHeader, outOfStockGrid, emptyState, false);
+            }
         }
     }
 
@@ -611,7 +711,10 @@
         });
     }
 
-    loadProducts();
+    loadProducts(false).then(function() {
+        startPolling();
+    });
+    
     globalThis.addEventListener('beforeunload', cleanupPage);
     globalThis.addEventListener('pagehide', cleanupPage);
 })();

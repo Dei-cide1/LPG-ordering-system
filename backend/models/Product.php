@@ -93,9 +93,8 @@ class Product
             "SELECT id, name, description, size, price_with_return, price_without_return, stock_quantity, image, is_reward, status, created_at
              FROM products
              WHERE status = 'available'
-               AND stock_quantity > 0
                AND is_reward = 0
-             ORDER BY id DESC";
+             ORDER BY CASE WHEN stock_quantity > 0 THEN 1 ELSE 0 END DESC, id DESC";
         $params = [];
 
         if ($limit !== null) {
@@ -118,9 +117,8 @@ class Product
             "SELECT id, name, description, size, price_with_return, price_without_return, stock_quantity, image, is_reward, status, created_at
              FROM products
              WHERE status = 'available'
-               AND stock_quantity > 0
                AND is_reward = 1
-             ORDER BY id DESC";
+             ORDER BY CASE WHEN stock_quantity > 0 THEN 1 ELSE 0 END DESC, id DESC";
         $params = [];
 
         if ($limit !== null) {
@@ -142,7 +140,7 @@ class Product
         $sql =
             'SELECT id, name, description, size, price_with_return, price_without_return, stock_quantity, image, is_reward, status, created_at
              FROM products
-             ORDER BY id DESC';
+             ORDER BY CASE WHEN stock_quantity > 0 THEN 1 ELSE 0 END DESC, id DESC';
         $params = [];
 
         if ($limit !== null) {

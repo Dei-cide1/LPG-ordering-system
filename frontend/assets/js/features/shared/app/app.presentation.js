@@ -52,8 +52,8 @@
         }
 
         var techKeywords = [
-            'SQLSTATE', 'PDOException', 'Syntax error', 'Fatal error', 
-            'Call to undefined', 'Uncaught Error', 'Stack trace:', 
+            'SQLSTATE', 'PDOException', 'Syntax error', 'Fatal error',
+            'Call to undefined', 'Uncaught Error', 'Stack trace:',
             'database connection', 'SQL syntax', 'TypeError:', 'Exception:',
             'Internal Server Error'
         ];

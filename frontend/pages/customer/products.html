@@ -144,6 +144,26 @@
             text-align: center;
         }
 
+        .product-card--out-of-stock {
+            opacity: 0.7;
+        }
+
+        .product-card--out-of-stock:hover,
+        .product-card--out-of-stock:focus-within {
+            transform: none;
+            box-shadow: 0 14px 36px rgba(10, 33, 20, 0.06);
+        }
+
+        .product-oos-overlay {
+            position: absolute;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.35);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 1;
+        }
+
         @media (max-width: 575.98px) {
             .quick-panel {
                 padding: 0.95rem;
@@ -246,6 +266,12 @@
         </section>
 
         <section id="productGrid" class="row g-3 g-lg-4 d-none mb-5"></section>
+        
+        <div id="outOfStockHeader" class="d-none mb-3 mt-4 pt-3 border-top">
+            <h2 class="h5 mb-1">Out of Stock</h2>
+            <p class="customer-muted small mb-0">These items are currently unavailable for purchase.</p>
+        </div>
+        <section id="outOfStockGrid" class="row g-3 g-lg-4 d-none mb-5"></section>
     </template>
 
     <div class="modal fade" id="customerProductsFilterModal" tabindex="-1" aria-hidden="true">

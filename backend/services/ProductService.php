@@ -114,7 +114,6 @@ class ProductService
         if (
             !$product ||
             (string) $product['status'] !== 'available' ||
-            (int) ($product['stock_quantity'] ?? 0) <= 0 ||
             Product::isRewardRecord($product)
         ) {
             throw new RuntimeException('Product not found.');
