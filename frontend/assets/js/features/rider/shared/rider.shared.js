@@ -15,6 +15,10 @@
         return '/pages/staff/deliveries.html';
     }
 
+    function riderQueuePath() {
+        return '/pages/staff/queue.html';
+    }
+
     function availabilityLabel(value) {
         return value === 'Available' ? 'Online' : 'Offline';
     }
@@ -58,7 +62,8 @@
     function buildNav(activeKey) {
         var links = [
             { key: 'home', href: riderDashboardPath(), primary: 'Dashboard' },
-            { key: 'deliveries', href: riderDeliveriesPath(), primary: 'Deliveries' },
+            { key: 'queue', href: riderQueuePath(), primary: 'Delivery Queue' },
+            { key: 'deliveries', href: riderDeliveriesPath(), primary: 'History' },
             { key: 'profile', href: riderProfilePath(), primary: 'Account Settings' }
         ];
 
@@ -117,6 +122,7 @@
     global.RiderShared = {
         riderProfilePath: riderProfilePath,
         riderDashboardPath: riderDashboardPath,
+        riderQueuePath: riderQueuePath,
         riderDeliveriesPath: riderDeliveriesPath,
         availabilityLabel: availabilityLabel,
         getStoredAvailability: getStoredAvailability,

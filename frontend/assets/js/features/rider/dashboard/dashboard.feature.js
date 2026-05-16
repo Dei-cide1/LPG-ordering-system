@@ -2,24 +2,26 @@
 (function (global) {
     'use strict';
 
-    function listDeliveries(options) {
-        return global.API.get('staff/deliveries', options).then(function (response) {
-            return global.UI.payloadOf(response).deliveries || [];
-        });
+    async function getAvailability(options) {
+        var opts = options || {};
+        var response = await global.API.get('/staff/availability', { signal: opts.signal });
+        var payload = global.UI.payloadOf ? global.UI.payloadOf(response) : (response.data || {});
+        return payload.availability;
     }
 
-    function getAvailability(options) {
-        return global.API.get('staff/availability', options).then(function (response) {
-            return global.UI.payloadOf(response).availability || null;
-        });
+    async function listDeliveries(options) {
+        var opts = options || {};
+        var response = await global.API.get('/staff/deliveries', { signal: opts.signal });
+        var payload = global.UI.payloadOf ? global.UI.payloadOf(response) : (response.data || {});
+        return payload.deliveries || [];
     }
 
-    function updateAvailability(availability, options) {
-        return global.API.patch('staff/availability', {
-            availability: availability
-        }, options).then(function (response) {
-            return global.UI.payloadOf(response).availability || availability;
-        });
+    async function updateAvailability(status, options) {
+        var opts = options || {};
+        var payloadData = { availability: status };
+        var response = await global.API.patch('staff/availability', payloadData, { signal: opts.signal });
+        var payload = global.UI.payloadOf ? global.UI.payloadOf(response) : (response.data || {});
+        return payload.availability;
     }
 
     global.RiderDashboardApi = {
@@ -65,126 +67,75 @@
         }
     }
 
-    function renderPanels(deliveries, availability, elements, timeSlot) {
-        var filteredDeliveries = (Array.isArray(deliveries) ? deliveries : []).filter(function (delivery) {
-            return !timeSlot || String(delivery.time_slot || '') === timeSlot;
+    function renderMetrics(deliveries, elements) {
+        var assignedCount = 0;
+        var activeCount = 0;
+        var completedCount = 0;
+        var failedCount = 0;
+
+        (Array.isArray(deliveries) ? deliveries : []).forEach(function (delivery) {
+            var status = String(delivery.order_status || '').toUpperCase();
+            if (status === 'ASSIGNED') {
+                assignedCount++;
+            } else if (status === 'OUT FOR DELIVERY') {
+                activeCount++;
+            } else if (status === 'DELIVERED') {
+                completedCount++;
+            } else if (status === 'FAILED') {
+                failedCount++;
+            }
         });
-        var grouped = global.RiderDeliveryUI.groupDeliveries(filteredDeliveries);
-        var offline = global.RiderShared.isOffline(availability);
-        var activeDeliveryPanel = elements.activeDeliveryPanel;
-        var assignedQueuePanel = elements.assignedQueuePanel;
 
-        if (grouped.activeDeliveries.length) {
-            activeDeliveryPanel.innerHTML = grouped.activeDeliveries.map(function (delivery) {
-                return global.RiderDeliveryUI.deliveryCard(delivery, {
-                    action: 'complete',
-                    actionLabel: 'Mark as Delivered',
-                    canComplete: true,
-                    disabled: offline
-                });
-            }).join('');
-        } else {
-            global.UI.renderEmpty(activeDeliveryPanel, 'No active deliveries', 'Your current Out for Delivery assignments will appear here.');
+        if (elements.metricAssigned) elements.metricAssigned.textContent = assignedCount;
+        if (elements.metricActive) elements.metricActive.textContent = activeCount;
+        if (elements.metricCompleted) elements.metricCompleted.textContent = completedCount;
+        if (elements.metricFailed) elements.metricFailed.textContent = failedCount;
+
+        if (elements.recentActivityList) {
+            var recent = (Array.isArray(deliveries) ? deliveries : []).slice().sort(function(a, b) {
+                var timeA = new Date(a.delivered_at || a.failed_at || a.started_at || a.assigned_at || 0).getTime();
+                var timeB = new Date(b.delivered_at || b.failed_at || b.started_at || b.assigned_at || 0).getTime();
+                return timeB - timeA;
+            }).slice(0, 5);
+
+            if (recent.length > 0) {
+                elements.recentActivityList.innerHTML = recent.map(function(item) {
+                    var status = String(item.order_status || '').toUpperCase();
+                    var badgeClass = 'text-bg-secondary';
+                    if (status === 'ASSIGNED') badgeClass = 'text-bg-primary';
+                    if (status === 'OUT FOR DELIVERY') badgeClass = 'text-bg-warning';
+                    if (status === 'DELIVERED') badgeClass = 'text-bg-success';
+                    if (status === 'FAILED') badgeClass = 'text-bg-danger';
+
+                    return '<div class="d-flex justify-content-between align-items-center border-bottom pb-3 mb-3">' +
+                        '<div>' +
+                            '<div class="fw-bold text-dark mb-1">Order #' + item.order_id + '</div>' +
+                            '<div class="small">' + global.UI.escapeHtml(item.shipping_address || 'No address') + '</div>' +
+                        '</div>' +
+                        '<span class="badge ' + badgeClass + '">' + global.UI.escapeHtml(item.order_status) + '</span>' +
+                    '</div>';
+                }).join('');
+            } else {
+                elements.recentActivityList.innerHTML = '<div class="text-muted small py-2">No recent activity found.</div>';
+            }
         }
-
-        if (!grouped.assigned.length) {
-            global.UI.renderEmpty(assignedQueuePanel, 'No assigned queue', 'Assigned deliveries will appear here when dispatch is available.');
-            return;
-        }
-
-        assignedQueuePanel.innerHTML = grouped.assigned.map(function (delivery) {
-            return global.RiderDeliveryUI.deliveryCard(delivery, {
-                action: 'start',
-                actionLabel: 'Start Delivery',
-                canStart: true,
-                disabled: offline
-            });
-        }).join('');
     }
 
     function renderLoading(elements) {
-        var skeletons = global.RiderDeliveryUI.deliveryCardSkeleton() +
-            global.RiderDeliveryUI.deliveryCardSkeleton();
+        if (elements.metricAssigned) elements.metricAssigned.textContent = '-';
+        if (elements.metricActive) elements.metricActive.textContent = '-';
+        if (elements.metricCompleted) elements.metricCompleted.textContent = '-';
+        if (elements.metricFailed) elements.metricFailed.textContent = '-';
 
-        if (elements.activeDeliveryPanel) {
-            elements.activeDeliveryPanel.className = '';
-            elements.activeDeliveryPanel.innerHTML = skeletons;
-        }
-
-        if (elements.assignedQueuePanel) {
-            elements.assignedQueuePanel.className = '';
-            elements.assignedQueuePanel.innerHTML = skeletons;
-        }
-    }
-
-    function renderModal(delivery, mode, availability, elements) {
-        var offline = global.RiderShared.isOffline(availability);
-        var disableStart = mode === 'start' && offline;
-        var disableComplete = mode === 'complete' && offline;
-
-        elements.modalTitle.textContent = 'Order #' + delivery.order_id;
-        elements.modalKicker.textContent = mode === 'complete' ? 'Out for Delivery' : 'Assigned Delivery';
-        elements.modalBody.innerHTML = global.RiderDeliveryUI.deliveryModalBody(delivery);
-
-        var requiresReturn = Number(delivery.requires_return || 0) === 1;
-        var returnIsPending = requiresReturn && String(delivery.return_status || 'PENDING') === 'PENDING';
-
-        if (mode === 'complete') {
-            elements.modalActionBtn.classList.remove('d-none');
-            elements.modalActionBtn.dataset.action = 'complete';
-            elements.modalActionBtn.textContent = 'Mark as Delivered';
-            elements.modalActionBtn.disabled = disableComplete;
-            elements.modalFailBtn.classList.remove('d-none');
-            elements.modalFailBtn.disabled = disableComplete;
-            elements.modalReturnWrap.classList.toggle('d-none', !returnIsPending);
-            elements.modalFailureWrap.classList.remove('d-none');
-        } else if (mode === 'start') {
-            elements.modalActionBtn.classList.remove('d-none');
-            elements.modalActionBtn.dataset.action = 'start';
-            elements.modalActionBtn.textContent = 'Start Delivery';
-            elements.modalActionBtn.disabled = disableStart;
-            elements.modalFailBtn.classList.add('d-none');
-            elements.modalFailBtn.disabled = false;
-            elements.modalReturnWrap.classList.add('d-none');
-            elements.modalFailureWrap.classList.add('d-none');
-        } else {
-            elements.modalActionBtn.classList.add('d-none');
-            elements.modalActionBtn.dataset.action = '';
-            elements.modalActionBtn.disabled = false;
-            elements.modalFailBtn.classList.add('d-none');
-            elements.modalFailBtn.disabled = false;
-            elements.modalReturnWrap.classList.add('d-none');
-            elements.modalFailureWrap.classList.add('d-none');
-        }
-
-        if (elements.modalReturnedQty) {
-            var draftReturnedQty = typeof delivery.draft_returned_qty !== 'undefined'
-                ? delivery.draft_returned_qty
-                : delivery.returned_qty;
-            elements.modalReturnedQty.value = String(draftReturnedQty || 0);
-            elements.modalReturnedQty.max = String(delivery.expected_return || 0);
-        }
-
-        if (elements.modalReturnHelp) {
-            elements.modalReturnHelp.textContent = requiresReturn
-                ? 'Expected return: ' + Number(delivery.expected_return || 0) + ' empty cylinder(s).'
-                : 'This order does not require an empty-cylinder return.';
-        }
-
-        if (elements.modalFailureReason) {
-            elements.modalFailureReason.value = 'CUSTOMER_NOT_AVAILABLE';
-        }
-
-        if (elements.modalFailureNotes) {
-            elements.modalFailureNotes.value = '';
+        if (elements.recentActivityList) {
+            elements.recentActivityList.innerHTML = '<div class="spinner-border spinner-border-sm text-primary my-2" role="status"></div><span class="ms-2 small text-muted">Loading activity...</span>';
         }
     }
 
     global.RiderDashboardUI = {
         applyAvailabilityState: applyAvailabilityState,
-        renderPanels: renderPanels,
-        renderLoading: renderLoading,
-        renderModal: renderModal
+        renderMetrics: renderMetrics,
+        renderLoading: renderLoading
     };
 })(window);
 
@@ -199,27 +150,13 @@
     }
     var DASHBOARD_POLL_INTERVAL_MS = 15000;
     var pageMessage = document.getElementById('pageMessage');
-    var activeDeliveryPanel = document.getElementById('activeDeliveryPanel');
-    var assignedQueuePanel = document.getElementById('assignedQueuePanel');
-    var timeSlotFilterGroup = document.getElementById('riderTimeSlotFilterGroup');
-    var refreshDashboardBtn = document.getElementById('refreshDashboardBtn');
-    var operationsWrap = document.getElementById('operationsWrap');
     var offlineNotice = document.getElementById('offlineNotice');
     var toggleBtn = document.getElementById('toggleAvailabilityBtn');
-    var modalElement = document.getElementById('deliveryModal');
-    var modalBody = document.getElementById('deliveryModalBody');
-    var modalTitle = document.getElementById('deliveryModalTitle');
-    var modalKicker = document.getElementById('deliveryModalKicker');
-    var modalActionBtn = document.getElementById('deliveryModalActionBtn');
-    var modalReturnWrap = document.getElementById('deliveryModalReturnWrap');
-    var modalReturnedQty = document.getElementById('deliveryModalReturnedQty');
-    var modalReturnBtn = document.getElementById('deliveryModalReturnBtn');
-    var modalReturnHelp = document.getElementById('deliveryModalReturnHelp');
-    var modalFailureWrap = document.getElementById('deliveryModalFailureWrap');
-    var modalFailureReason = document.getElementById('deliveryModalFailureReason');
-    var modalFailureNotes = document.getElementById('deliveryModalFailureNotes');
-    var modalFailBtn = document.getElementById('deliveryModalFailBtn');
-    var deliveryModal = modalElement ? new bootstrap.Modal(modalElement) : null;
+
+    var dashboardMetricsWrap = document.getElementById('dashboardMetricsWrap');
+    var dashboardActionsWrap = document.getElementById('dashboardActionsWrap');
+    var dashboardActivityWrap = document.getElementById('dashboardActivityWrap');
+
     var guard = UI.createAsyncGuard();
     var pageRequestController = new AbortController();
     var pollingHandle = null;
@@ -229,33 +166,20 @@
         profile: null,
         availability: null,
         deliveries: [],
-        timeSlot: '',
-        selectedDelivery: null,
         requestInFlight: false,
-        actionInFlight: false,
-        modalOpen: false,
         datasetSignature: ''
     };
     var elements = {
-        activeDeliveryPanel: activeDeliveryPanel,
-        assignedQueuePanel: assignedQueuePanel,
-        operationsWrap: operationsWrap,
         offlineNotice: offlineNotice,
         toggleBtn: toggleBtn,
-        modalBody: modalBody,
-        modalTitle: modalTitle,
-        modalKicker: modalKicker,
-        modalActionBtn: modalActionBtn,
-        modalReturnWrap: modalReturnWrap,
-        modalReturnedQty: modalReturnedQty,
-        modalReturnHelp: modalReturnHelp,
-        modalFailureWrap: modalFailureWrap,
-        modalFailureReason: modalFailureReason,
-        modalFailureNotes: modalFailureNotes,
-        modalFailBtn: modalFailBtn
+        metricAssigned: document.getElementById('metricAssigned'),
+        metricActive: document.getElementById('metricActive'),
+        metricCompleted: document.getElementById('metricCompleted'),
+        metricFailed: document.getElementById('metricFailed'),
+        recentActivityList: document.getElementById('recentActivityList')
     };
 
-    if (!activeDeliveryPanel || !assignedQueuePanel || !toggleBtn) {
+    if (!dashboardMetricsWrap || !toggleBtn) {
         return;
     }
 
@@ -273,7 +197,7 @@
     var availabilityWrap = toggleBtn.parentElement;
     var statusWrap = document.getElementById('riderAvailabilityBadge');
     statusWrap = statusWrap ? statusWrap.parentElement : null;
-    var gatedNodes = [operationsWrap, offlineNotice, availabilityWrap, statusWrap];
+    var gatedNodes = [dashboardMetricsWrap, dashboardActionsWrap, dashboardActivityWrap, offlineNotice, availabilityWrap, statusWrap];
 
     function hideNodes(nodes) {
         (Array.isArray(nodes) ? nodes : []).filter(Boolean).forEach(function (node) {
@@ -295,21 +219,8 @@
         RiderDashboardUI.applyAvailabilityState(dashboardState.availability, elements);
     }
 
-    function renderPanels() {
-        RiderDashboardUI.renderPanels(dashboardState.deliveries, dashboardState.availability, elements, dashboardState.timeSlot);
-        syncTimeSlotFilterButtons();
-    }
-
-    function syncTimeSlotFilterButtons() {
-        if (!timeSlotFilterGroup) {
-            return;
-        }
-
-        Array.prototype.forEach.call(timeSlotFilterGroup.querySelectorAll('[data-time-slot]'), function (button) {
-            var isActive = button.getAttribute('data-time-slot') === dashboardState.timeSlot;
-            button.classList.toggle('active', isActive);
-            button.setAttribute('aria-pressed', isActive ? 'true' : 'false');
-        });
+    function renderMetrics() {
+        RiderDashboardUI.renderMetrics(dashboardState.deliveries, elements);
     }
 
     function buildDatasetSignature(availability, deliveries) {
@@ -323,56 +234,10 @@
                     delivery.started_at,
                     delivery.delivered_at,
                     delivery.failed_at,
-                    delivery.failure_reason,
-                    delivery.assigned_at,
-                    delivery.expected_return,
-                    delivery.returned_qty,
-                    delivery.return_status
+                    delivery.assigned_at
                 ];
             })
         });
-    }
-
-    function openDeliveryModal(delivery, mode) {
-        dashboardState.selectedDelivery = delivery;
-        RiderDashboardUI.renderModal(
-            delivery,
-            mode,
-            dashboardState.availability,
-            elements
-        );
-        deliveryModal.show();
-    }
-
-    function applyDeliveryActionLocally(action, delivery) {
-        if (!delivery) {
-            return;
-        }
-
-        var now = new Date().toISOString().slice(0, 19).replace('T', ' ');
-        dashboardState.deliveries = dashboardState.deliveries.map(function (item) {
-            if (Number(item.order_id) !== Number(delivery.order_id)) {
-                return item;
-            }
-
-            var nextItem = Object.assign({}, item);
-
-            if (action === 'start') {
-                nextItem.order_status = 'Out for Delivery';
-                nextItem.started_at = now;
-            } else if (action === 'complete') {
-                nextItem.order_status = 'Delivered';
-                nextItem.delivered_at = now;
-            } else if (action === 'fail') {
-                nextItem.order_status = 'Failed';
-                nextItem.failed_at = now;
-            }
-
-            return nextItem;
-        });
-
-        dashboardState.datasetSignature = buildDatasetSignature(dashboardState.availability, dashboardState.deliveries);
-        renderPanels();
     }
 
     async function refreshDashboardState(isInitialLoad) {
@@ -380,7 +245,7 @@
         var request;
         var results;
 
-        if (dashboardState.requestInFlight || dashboardState.actionInFlight || dashboardState.modalOpen) {
+        if (dashboardState.requestInFlight) {
             return false;
         }
 
@@ -394,11 +259,12 @@
             dashboardState.profile = Object.assign({}, user || {});
             dashboardState.availability = null;
 
-            // Don't hide operationsWrap as it contains the skeleton panels
             [offlineNotice, availabilityWrap, statusWrap].forEach(function (node) {
                 if (node) node.classList.add('d-none');
             });
-            if (operationsWrap) operationsWrap.classList.remove('d-none');
+            if (dashboardMetricsWrap) dashboardMetricsWrap.classList.remove('d-none');
+            if (dashboardActionsWrap) dashboardActionsWrap.classList.remove('d-none');
+            if (dashboardActivityWrap) dashboardActivityWrap.classList.remove('d-none');
 
             RiderDashboardUI.renderLoading(elements);
             UI.setAlert(pageMessage, '', '');
@@ -430,7 +296,7 @@
                 dashboardState.deliveries = nextDeliveries;
                 dashboardState.datasetSignature = nextSignature;
                 applyOfflineState();
-                renderPanels();
+                renderMetrics();
             }
 
             if (isInitialLoad) {
@@ -495,181 +361,9 @@
         });
     }
 
-    async function runAction(action, delivery) {
-        if (!delivery) {
-            return;
-        }
-
-        if (action === 'start') {
-            await RiderDeliveryWorkflow.startDelivery(delivery.order_id, requestOptions());
-            setMessage('success', 'Delivery started successfully.');
-            return;
-        }
-
-        if (action === 'complete') {
-            await RiderDeliveryWorkflow.completeDelivery(
-                delivery.order_id,
-                getReturnedQtyForCompletion(delivery),
-                requestOptions()
-            );
-            setMessage('success', 'Delivery completed successfully.');
-        }
-    }
-
-    function saveCylinderReturnDraft() {
-        if (!dashboardState.selectedDelivery || !modalReturnedQty || !modalReturnBtn) {
-            return;
-        }
-
-        try {
-            var draftState = RiderDeliveryWorkflow.applyReturnedQtyDraft(
-                dashboardState.deliveries,
-                dashboardState.selectedDelivery,
-                modalReturnedQty.value
-            );
-
-            dashboardState.deliveries = draftState.deliveries;
-            dashboardState.selectedDelivery = draftState.selectedDelivery;
-            setMessage('success', 'Returned quantity saved. It will be submitted when you mark the delivery delivered.');
-            RiderDashboardUI.renderModal(
-                dashboardState.selectedDelivery,
-                'complete',
-                dashboardState.availability,
-                elements
-            );
-            renderPanels();
-        } catch (error) {
-            setMessage('danger', error.message || 'Unable to save returned quantity.');
-        }
-    }
-
-    function getReturnedQtyForCompletion(delivery) {
-        return RiderDeliveryWorkflow.getReturnedQtyForCompletion(
-            delivery,
-            modalReturnedQty ? modalReturnedQty.value : delivery.draft_returned_qty
-        );
-    }
-
-    function getFailurePayload() {
-        return RiderDeliveryWorkflow.buildFailurePayload(
-            modalFailureReason ? modalFailureReason.value : '',
-            modalFailureNotes ? modalFailureNotes.value : ''
-        );
-    }
-
-    async function failSelectedDelivery() {
-        if (!dashboardState.selectedDelivery || !modalFailBtn || modalFailBtn.disabled) {
-            return;
-        }
-
-        setMessage('', '');
-        dashboardState.actionInFlight = true;
-        UI.setButtonLoading(modalFailBtn, true, 'Failing...');
-
-        try {
-            var payload = getFailurePayload();
-            await RiderDeliveryWorkflow.failDelivery(
-                dashboardState.selectedDelivery.order_id,
-                payload.failureReason,
-                payload.failureNotes,
-                requestOptions()
-            );
-            applyDeliveryActionLocally('fail', dashboardState.selectedDelivery);
-            setMessage('success', 'Delivery marked failed successfully.');
-            dashboardState.modalOpen = false;
-            dashboardState.selectedDelivery = null;
-            deliveryModal.hide();
-            await refreshDashboardState(false);
-        } catch (error) {
-            if (API.isAbortError(error)) {
-                return;
-            }
-            setMessage('danger', AppUI.getErrorMessage(error));
-        } finally {
-            dashboardState.actionInFlight = false;
-            UI.setButtonLoading(modalFailBtn, false);
-        }
-    }
-
-    document.body.addEventListener('click', function (event) {
-        var button = event.target.closest('button[data-action]');
-        if (!button) {
-            return;
-        }
-
-        var card = button.closest('[data-order-id]');
-        var orderId = Number(card && card.getAttribute('data-order-id'));
-        var delivery = dashboardState.deliveries.find(function (item) {
-            return Number(item.order_id) === orderId;
-        });
-
-        if (!delivery) {
-            return;
-        }
-
-        if (button.getAttribute('data-action') === 'view') {
-            openDeliveryModal(delivery, delivery.order_status === 'Out for Delivery' ? 'complete' : 'start');
-            return;
-        }
-
-        openDeliveryModal(delivery, button.getAttribute('data-action'));
-    });
-
-    if (timeSlotFilterGroup) {
-        timeSlotFilterGroup.addEventListener('click', function (event) {
-            var button = event.target.closest('[data-time-slot]');
-            if (!button) {
-                return;
-            }
-
-            dashboardState.timeSlot = button.getAttribute('data-time-slot') || '';
-            renderPanels();
-        });
-    }
-
-    if (refreshDashboardBtn) {
-        refreshDashboardBtn.addEventListener('click', async function () {
-            UI.setButtonLoading(refreshDashboardBtn, true, 'Refreshing...');
-            try {
-                await refreshDashboardState(false);
-            } finally {
-                UI.setButtonLoading(refreshDashboardBtn, false);
-            }
-        });
-    }
-
-    modalActionBtn.addEventListener('click', async function () {
-        var action = modalActionBtn.dataset.action || '';
-        if (!action || !dashboardState.selectedDelivery || modalActionBtn.disabled) {
-            return;
-        }
-
-        setMessage('', '');
-        dashboardState.actionInFlight = true;
-        UI.setButtonLoading(modalActionBtn, true, action === 'complete' ? 'Completing...' : 'Starting...');
-
-        try {
-            await runAction(action, dashboardState.selectedDelivery);
-            applyDeliveryActionLocally(action, dashboardState.selectedDelivery);
-            dashboardState.modalOpen = false;
-            dashboardState.selectedDelivery = null;
-            dashboardState.actionInFlight = false;
-            deliveryModal.hide();
-            await refreshDashboardState(false);
-        } catch (error) {
-            if (API.isAbortError(error)) {
-                return;
-            }
-            setMessage('danger', AppUI.getErrorMessage(error));
-        } finally {
-            dashboardState.actionInFlight = false;
-            UI.setButtonLoading(modalActionBtn, false);
-        }
-    });
-
     toggleBtn.addEventListener('click', async function () {
         setMessage('', '');
-        dashboardState.actionInFlight = true;
+        dashboardState.requestInFlight = true;
         UI.setButtonLoading(toggleBtn, true, 'Updating...');
 
         try {
@@ -684,29 +378,11 @@
             }
             setMessage('danger', AppUI.getErrorMessage(error));
         } finally {
-            dashboardState.actionInFlight = false;
+            dashboardState.requestInFlight = false;
             UI.setButtonLoading(toggleBtn, false);
             applyOfflineState();
         }
     });
-
-    if (modalReturnBtn) {
-        modalReturnBtn.addEventListener('click', saveCylinderReturnDraft);
-    }
-
-    if (modalFailBtn) {
-        modalFailBtn.addEventListener('click', failSelectedDelivery);
-    }
-
-    if (modalElement) {
-        modalElement.addEventListener('shown.bs.modal', function () {
-            dashboardState.modalOpen = true;
-        });
-        modalElement.addEventListener('hidden.bs.modal', function () {
-            dashboardState.modalOpen = false;
-            dashboardState.selectedDelivery = null;
-        });
-    }
 
     bootDashboard();
     globalThis.addEventListener('beforeunload', cleanupPage);

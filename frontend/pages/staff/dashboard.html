@@ -101,82 +101,70 @@
             </div>
         </div>
 
-        <div id="operationsWrap">
-            <section class="rider-card mb-4">
-                <div class="d-flex justify-content-between align-items-start align-items-md-center mb-3">
-                    <div>
-                        <div class="customer-page-kicker mb-1">Live Deliveries</div>
-                        <h2 class="h4 mb-0">Active Deliveries</h2>
-                    </div>
-                    <button id="refreshDashboardBtn" type="button" class="btn btn-outline-primary btn-sm mt-1 mt-md-0">Refresh</button>
-                </div>
-                <div class="d-flex overflow-x-auto pb-2 mb-3" style="-webkit-overflow-scrolling: touch; scrollbar-width: none;">
-                    <div id="riderTimeSlotFilterGroup" class="btn-group flex-shrink-0" role="group" aria-label="Rider time slot filter">
-                        <button type="button" class="btn btn-outline-secondary active" data-time-slot="">All</button>
-                        <button type="button" class="btn btn-outline-secondary" data-time-slot="MORNING">Morning</button>
-                        <button type="button" class="btn btn-outline-secondary" data-time-slot="AFTERNOON">Afternoon</button>
-                        <button type="button" class="btn btn-outline-secondary" data-time-slot="EVENING">Evening</button>
+        <div id="dashboardMetricsWrap" class="mb-4">
+            <h2 class="h5 text-dark mb-3">Today's Overview</h2>
+            <div class="row g-3">
+                <div class="col-6 col-md-3">
+                    <div class="rider-card text-center p-3 border-0 shadow-sm">
+                        <div class="text-secondary small fw-bold text-uppercase mb-2">Assigned</div>
+                        <div id="metricAssigned" class="display-6 fw-bold text-primary">0</div>
                     </div>
                 </div>
-                <div id="activeDeliveryPanel"></div>
-            </section>
-
-            <section class="rider-card">
-                <div class="d-flex flex-column flex-lg-row justify-content-between gap-2 align-items-lg-center mb-3">
-                    <div>
-                        <div class="customer-page-kicker mb-1">Next Up</div>
-                        <h2 class="h4 mb-0">Assigned Queue</h2>
-                    </div>
-                    <div class="small customer-muted">Assigned orders can be started independently while you remain available.</div>
-                </div>
-                <div id="assignedQueuePanel"></div>
-            </section>
-        </div>
-    </template>
-
-
-    <div class="modal fade" id="deliveryModal" tabindex="-1" aria-hidden="true">
-        <div class="modal-dialog modal-lg modal-dialog-centered">
-            <div class="modal-content border-0">
-                <div class="modal-header">
-                    <div>
-                        <div class="customer-page-kicker mb-1" id="deliveryModalKicker">Delivery Detail</div>
-                        <h2 class="modal-title h4 mb-0" id="deliveryModalTitle">Order</h2>
-                    </div>
-                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
-                </div>
-                <div class="modal-body">
-                    <div id="deliveryModalBody"></div>
-                    <div id="deliveryModalReturnWrap" class="border rounded-3 p-3 mt-3 d-none">
-                        <label class="form-label fw-semibold" for="deliveryModalReturnedQty">Returned empty cylinders</label>
-                        <div class="input-group">
-                            <input class="form-control" type="number" min="0" step="1" id="deliveryModalReturnedQty">
-                            <button type="button" id="deliveryModalReturnBtn" class="btn btn-outline-primary">Save Quantity</button>
-                        </div>
-                        <div class="form-text" id="deliveryModalReturnHelp">Save the returned quantity before marking the delivery complete.</div>
-                    </div>
-                    <div id="deliveryModalFailureWrap" class="border rounded-3 p-3 mt-3 d-none">
-                        <label class="form-label fw-semibold" for="deliveryModalFailureReason">Failure reason</label>
-                        <select class="form-select mb-2" id="deliveryModalFailureReason">
-                            <option value="CUSTOMER_NOT_AVAILABLE">Customer not available</option>
-                            <option value="CUSTOMER_REFUSED">Customer refused delivery</option>
-                            <option value="NO_EMPTY_TANK_FOR_EXCHANGE">No empty tank for exchange</option>
-                            <option value="WRONG_ADDRESS">Wrong address</option>
-                            <option value="OTHER">Other</option>
-                        </select>
-                        <label class="form-label fw-semibold" for="deliveryModalFailureNotes">Notes</label>
-                        <textarea class="form-control" id="deliveryModalFailureNotes" rows="2" placeholder="Required if reason is Other"></textarea>
-                        <div class="form-text">Use failed only when the gas was not handed over.</div>
+                <div class="col-6 col-md-3">
+                    <div class="rider-card text-center p-3 border-0 shadow-sm">
+                        <div class="text-secondary small fw-bold text-uppercase mb-2">Active</div>
+                        <div id="metricActive" class="display-6 fw-bold text-warning">0</div>
                     </div>
                 </div>
-                <div class="modal-footer">
-                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Close</button>
-                    <button type="button" id="deliveryModalFailBtn" class="btn btn-outline-danger d-none">Mark Failed</button>
-                    <button type="button" id="deliveryModalActionBtn" class="btn btn-aj d-none">Confirm</button>
+                <div class="col-6 col-md-3">
+                    <div class="rider-card text-center p-3 border-0 shadow-sm">
+                        <div class="text-secondary small fw-bold text-uppercase mb-2">Completed</div>
+                        <div id="metricCompleted" class="display-6 fw-bold text-success">0</div>
+                    </div>
+                </div>
+                <div class="col-6 col-md-3">
+                    <div class="rider-card text-center p-3 border-0 shadow-sm">
+                        <div class="text-secondary small fw-bold text-uppercase mb-2">Failed</div>
+                        <div id="metricFailed" class="display-6 fw-bold text-danger">0</div>
+                    </div>
                 </div>
             </div>
         </div>
-    </div>
+
+        <div id="dashboardActionsWrap" class="mb-4">
+            <h2 class="h5 text-dark mb-3">Quick Actions</h2>
+            <div class="row g-3">
+                <div class="col-12 col-md-6">
+                    <a href="/pages/staff/queue.html?tab=assigned" class="btn btn-outline-primary w-100 py-3 rounded-3 d-flex flex-column align-items-center gap-2 border-2">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" fill="currentColor" class="bi bi-list-task" viewBox="0 0 16 16">
+                            <path fill-rule="evenodd" d="M2 2.5a.5.5 0 0 0-.5.5v1a.5.5 0 0 0 .5.5h1a.5.5 0 0 0 .5-.5V3a.5.5 0 0 0-.5-.5H2zM3 3H2v1h1V3z"/>
+                            <path d="M5 3.5a.5.5 0 0 1 .5-.5h9a.5.5 0 0 1 0 1h-9a.5.5 0 0 1-.5-.5zM5.5 7a.5.5 0 0 0 0 1h9a.5.5 0 0 0 0-1h-9zm0 4a.5.5 0 0 0 0 1h9a.5.5 0 0 0 0-1h-9z"/>
+                            <path fill-rule="evenodd" d="M1.5 7a.5.5 0 0 1 .5-.5h1a.5.5 0 0 1 .5.5v1a.5.5 0 0 1-.5.5H2a.5.5 0 0 1-.5-.5V7zM2 7h1v1H2V7zm0 3.5a.5.5 0 0 0-.5.5v1a.5.5 0 0 0 .5.5h1a.5.5 0 0 0 .5-.5v-1a.5.5 0 0 0-.5-.5H2zm1 .5H2v1h1v-1z"/>
+                        </svg>
+                        <span class="fw-bold">View Assigned Queue</span>
+                    </a>
+                </div>
+                <div class="col-12 col-md-6">
+                    <a href="/pages/staff/queue.html?tab=active" class="btn btn-outline-warning w-100 py-3 rounded-3 d-flex flex-column align-items-center gap-2 border-2">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" fill="currentColor" class="bi bi-truck" viewBox="0 0 16 16">
+                            <path d="M0 3.5A1.5 1.5 0 0 1 1.5 2h9A1.5 1.5 0 0 1 12 3.5V5h1.02a1.5 1.5 0 0 1 1.17.563l1.481 1.85a1.5 1.5 0 0 1 .329.938V10.5a1.5 1.5 0 0 1-1.5 1.5H14a2 2 0 1 1-4 0H5a2 2 0 1 1-3.998-.085A1.5 1.5 0 0 1 0 10.5v-7zm1.294 7.456A1.999 1.999 0 0 1 4.732 11h5.536a2.01 2.01 0 0 1 .732-.732V3.5a.5.5 0 0 0-.5-.5h-9a.5.5 0 0 0-.5.5v7a.5.5 0 0 0 .294.456zM12 10a2 2 0 0 1 1.732 1h.768a.5.5 0 0 0 .5-.5V8.35a.5.5 0 0 0-.11-.312l-1.48-1.85A.5.5 0 0 0 13.02 6H12v4zm-9 1a1 1 0 1 0 0 2 1 1 0 0 0 0-2zm9 0a1 1 0 1 0 0 2 1 1 0 0 0 0-2z"/>
+                        </svg>
+                        <span class="fw-bold">View Active Deliveries</span>
+                    </a>
+                </div>
+            </div>
+        </div>
+
+        <div id="dashboardActivityWrap" class="mb-4 rider-card border-0 shadow-sm">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h2 class="h5 text-dark mb-0">Recent Activity</h2>
+                <a href="/pages/staff/deliveries.html" class="btn btn-link btn-sm text-decoration-none">View All</a>
+            </div>
+            <div id="recentActivityList" class="d-flex flex-column gap-2 text-secondary">
+                <!-- Populated by JS -->
+            </div>
+        </div>
+    </template>
 
     <script src="/assets/js/core/config/config.js"></script>
     <script src="/assets/js/core/api/client.js"></script>
