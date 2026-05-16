@@ -44,11 +44,31 @@
             return 'Request failed.';
         }
 
+        var msg = error.message;
+        if (!msg && typeof error === 'string') {
+            msg = error;
+        } else if (!msg) {
+            msg = 'Request failed.';
+        }
+
+        var techKeywords = [
+            'SQLSTATE', 'PDOException', 'Syntax error', 'Fatal error', 
+            'Call to undefined', 'Uncaught Error', 'Stack trace:', 
+            'database connection', 'SQL syntax', 'TypeError:', 'Exception:',
+            'Internal Server Error'
+        ];
+
+        for (var i = 0; i < techKeywords.length; i++) {
+            if (msg.indexOf(techKeywords[i]) !== -1) {
+                return 'An unexpected system error occurred. Please try again later.';
+            }
+        }
+
         if (error.errors && Array.isArray(error.errors.missing) && error.errors.missing.length) {
             return presentationText((error.message || 'Validation failed.') + ' Missing: ' + error.errors.missing.join(', '));
         }
 
-        return presentationText(error.message || 'Request failed.');
+        return presentationText(msg);
     }
 
     function appFooter(role) {
