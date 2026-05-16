@@ -30,26 +30,7 @@
         return template ? template.innerHTML : '';
     }
 
-    function supportCardHtml() {
-        return '' +
-            '<section class="customer-sidebar-card">' +
-                '<div class="customer-nav-kicker mb-3">Need Help?</div>' +
-                '<div class="d-grid gap-3">' +
-                    '<div>' +
-                        '<div class="small text-secondary">Email</div>' +
-                        '<div id="customerSupportEmail" class="fw-semibold"><div class="skeleton-line mt-1" style="width: 80%; height: 20px;"></div></div>' +
-                    '</div>' +
-                    '<div>' +
-                        '<div class="small text-secondary">Phone</div>' +
-                        '<div id="customerSupportPhone" class="fw-semibold"><div class="skeleton-line mt-1" style="width: 60%; height: 20px;"></div></div>' +
-                    '</div>' +
-                    '<div>' +
-                        '<div class="small text-secondary">Operating Hours</div>' +
-                        '<div id="customerSupportHours" class="fw-semibold"><div class="skeleton-line mt-1" style="width: 90%; height: 20px;"></div></div>' +
-                    '</div>' +
-                '</div>' +
-            '</section>';
-    }
+
 
     function offcanvasId() {
         return 'customerShellNav';
@@ -71,7 +52,6 @@
                             '<div class="customer-nav-kicker mb-3">Customer Nav</div>' +
                             '<div class="d-grid gap-2">' + buildNav(activeKey) + '</div>' +
                         '</nav>' +
-                        supportCardHtml() +
                         '<div class="customer-helper-card d-grid">' +
                             '<button type="button" class="btn btn-outline-dark w-100" data-logout-trigger>Logout</button>' +
                         '</div>' +
@@ -82,10 +62,14 @@
     }
 
     function render() {
+        document.body.classList.add('d-flex', 'flex-column', 'min-vh-100');
+
         var root = document.getElementById('customerLayoutRoot');
         if (!root || root.dataset.layoutReady === '1') {
             return;
         }
+        
+        root.classList.add('d-flex', 'flex-column', 'flex-grow-1');
 
         var activeKey = document.body.dataset.customerActive || '';
         var brandSubtitle = document.body.dataset.customerBrandSubtitle || 'ALBERT T. MERCADO - PROP.';
@@ -137,7 +121,7 @@
             offcanvasHtml(activeKey, sidebarExtra);
 
         var contentHTML = '' +
-            '<div class="customer-shell-main">' +
+            '<div class="customer-shell-main flex-grow-1">' +
                 '<div class="row g-3 g-lg-4 customer-shell-grid">' +
                     '<aside class="col-lg-3 col-xl-2 customer-shell-sidebar">' +
                         '<div class="customer-sidebar-stack">' +
@@ -145,7 +129,6 @@
                                 '<div class="customer-nav-kicker mb-3">Customer Nav</div>' +
                                 '<div class="d-grid gap-2">' + buildNav(activeKey) + '</div>' +
                             '</nav>' +
-                            supportCardHtml() +
                             sidebarExtra +
                         '</div>' +
                     '</aside>' +
@@ -157,6 +140,10 @@
             root.insertAdjacentHTML('beforebegin', headerHTML);
         }
         root.innerHTML = contentHTML;
+        
+        if (!document.querySelector('.app-footer')) {
+            document.body.insertAdjacentHTML('beforeend', global.AppUI && typeof global.AppUI.appFooter === 'function' ? global.AppUI.appFooter('customer') : '');
+        }
 
         root.dataset.layoutReady = '1';
 

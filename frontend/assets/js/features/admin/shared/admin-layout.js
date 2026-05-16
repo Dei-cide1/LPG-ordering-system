@@ -86,10 +86,14 @@
     }
 
     function render() {
+        document.body.classList.add('d-flex', 'flex-column', 'min-vh-100');
+
         var root = document.getElementById('adminLayoutRoot');
         if (!root || root.dataset.layoutReady === '1') {
             return;
         }
+        
+        root.classList.add('d-flex', 'flex-column', 'flex-grow-1');
 
         var activeKey = document.body.dataset.adminActive || '';
         var title = document.body.dataset.adminTitle || 'Admin';
@@ -133,7 +137,7 @@
             offcanvasHtml(activeKey);
 
         var contentHTML = '' +
-            '<div class="customer-shell-main">' +
+            '<div class="customer-shell-main flex-grow-1">' +
                 '<div class="row g-3 g-lg-4 customer-shell-grid">' +
                     '<aside class="col-lg-3 col-xl-2 customer-shell-sidebar">' +
                         '<div class="customer-sidebar-stack">' +
@@ -158,6 +162,10 @@
             root.insertAdjacentHTML('beforebegin', headerHTML);
         }
         root.innerHTML = contentHTML;
+
+        if (!document.querySelector('.app-footer')) {
+            document.body.insertAdjacentHTML('beforeend', global.AppUI && typeof global.AppUI.appFooter === 'function' ? global.AppUI.appFooter('admin') : '');
+        }
 
         root.dataset.layoutReady = '1';
 
