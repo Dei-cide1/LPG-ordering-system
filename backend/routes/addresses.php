@@ -36,9 +36,11 @@ switch ($method) {
         }
 
         $payload = get_json_input();
-        validate_required_fields($payload, ['label', 'house_street', 'barangay_id']);
+        validate_required_fields($payload, ['label', 'house_street', 'barangay_id', 'recipient_name', 'contact_number']);
 
         $payload['label'] = sanitize_string($payload['label']);
+        $payload['recipient_name'] = sanitize_string($payload['recipient_name']);
+        $payload['contact_number'] = sanitize_string($payload['contact_number']);
         $payload['house_street'] = sanitize_string($payload['house_street']);
         $payload['barangay_id'] = sanitize_int_input($payload['barangay_id']);
         $payload['is_default'] = sanitize_bool_input($payload['is_default'] ?? false);
@@ -68,9 +70,11 @@ switch ($method) {
         }
 
         $payload = get_json_input();
-        validate_required_fields($payload, ['label', 'house_street', 'barangay_id']);
+        validate_required_fields($payload, ['label', 'house_street', 'barangay_id', 'recipient_name', 'contact_number']);
 
         $payload['label'] = sanitize_string($payload['label']);
+        $payload['recipient_name'] = sanitize_string($payload['recipient_name']);
+        $payload['contact_number'] = sanitize_string($payload['contact_number']);
         $payload['house_street'] = sanitize_string($payload['house_street']);
         $payload['barangay_id'] = sanitize_int_input($payload['barangay_id']);
         $payload['is_default'] = sanitize_bool_input($payload['is_default'] ?? false);

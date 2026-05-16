@@ -46,9 +46,14 @@ switch ($action) {
         switch ($method) {
             case 'GET':
                 try {
-                    if ($subAction === null || $subAction === '' || $subAction === 'history') {
+                    if ($subAction === null || $subAction === '') {
                         $ledger = $rewardService->getRewardLedger($customerId);
                         success_response(['ledger' => $ledger], 'Reward ledger retrieved successfully.');
+                    }
+
+                    if ($subAction === 'history') {
+                        $history = $rewardService->getRewardHistory($customerId);
+                        success_response(['history' => $history], 'Reward history retrieved successfully.');
                     }
 
                     if ($subAction === 'progress') {

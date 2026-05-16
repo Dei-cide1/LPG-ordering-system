@@ -12,7 +12,9 @@
     }
 
     function customerName(delivery) {
-        return delivery.customer_name || 'Customer information not available';
+        var name = delivery.customer_name || delivery.delivery_name || 'Customer information not available';
+        var phone = delivery.customer_phone || delivery.delivery_phone || '';
+        return name + (phone ? ' (' + phone + ')' : '');
     }
 
     function addressText(delivery) {

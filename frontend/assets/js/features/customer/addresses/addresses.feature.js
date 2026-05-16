@@ -53,29 +53,49 @@
 (function (global) {
     'use strict';
 
-    function renderServiceAreaOptions(select, areas) {
-        if (!select) {
+    function renderCityOptions(citySelect, areas) {
+        if (!citySelect) {
             return;
         }
-
-        select.innerHTML = '<option value="">Select a service area</option>';
+        var cities = [];
         (Array.isArray(areas) ? areas : []).forEach(function (area) {
+            if (cities.indexOf(area.city) === -1) {
+                cities.push(area.city);
+            }
+        });
+        cities.sort();
+
+        citySelect.innerHTML = '<option value="">Select city</option>';
+        cities.forEach(function (city) {
             var option = document.createElement('option');
-            option.value = area.id;
-            option.textContent = area.barangay_name + ', ' + area.city;
-            option.dataset.city = area.city;
-            option.dataset.barangayName = area.barangay_name;
-            select.appendChild(option);
+            option.value = city;
+            option.textContent = city;
+            citySelect.appendChild(option);
         });
     }
 
-    function syncCityFromArea(areaSelect, cityInput) {
-        if (!areaSelect || !cityInput) {
+    function renderBarangayOptions(barangaySelect, city, areas) {
+        if (!barangaySelect) {
             return;
         }
 
-        var selectedOption = areaSelect.options[areaSelect.selectedIndex];
-        cityInput.value = selectedOption && selectedOption.dataset ? (selectedOption.dataset.city || '') : '';
+        barangaySelect.innerHTML = '<option value="">Select barangay</option>';
+        if (!city) {
+            barangaySelect.disabled = true;
+            return;
+        }
+
+        barangaySelect.disabled = false;
+        var filtered = (Array.isArray(areas) ? areas : []).filter(function (area) {
+            return area.city === city;
+        });
+
+        filtered.forEach(function (area) {
+            var option = document.createElement('option');
+            option.value = area.id;
+            option.textContent = area.barangay_name;
+            barangaySelect.appendChild(option);
+        });
     }
 
     function resetForm(form, hiddenId, areaSelect, cityInput) {
@@ -88,7 +108,8 @@
         }
 
         if (areaSelect) {
-            areaSelect.value = '';
+            areaSelect.innerHTML = '<option value="">Select barangay</option>';
+            areaSelect.disabled = true;
         }
 
         if (cityInput) {
@@ -96,20 +117,20 @@
         }
     }
 
-    function fillForm(address, formFields) {
+    function fillForm(address, formFields, areas) {
         if (!address || !formFields) {
             return;
         }
 
         formFields.id.value = address.id;
         formFields.label.value = address.label || '';
+        formFields.name.value = address.recipient_name || '';
+        formFields.contact.value = address.contact_number || '';
         formFields.street.value = address.house_street || '';
-        formFields.area.value = String(address.barangay_id || '');
-        syncCityFromArea(formFields.area, formFields.city);
 
-        if (!formFields.city.value) {
-            formFields.city.value = address.city || '';
-        }
+        formFields.city.value = address.city || '';
+        renderBarangayOptions(formFields.area, address.city, areas);
+        formFields.area.value = String(address.barangay_id || '');
 
         formFields.isDefault.checked = Number(address.is_default) === 1;
     }
@@ -145,17 +166,18 @@
             card.setAttribute('data-address-id', address.id);
             card.innerHTML =
                 '<div class="d-flex flex-column flex-lg-row justify-content-between gap-3">' +
-                    '<div>' +
-                        '<div class="d-flex align-items-center gap-2 mb-2"><h2 class="h5 mb-0">' + global.UI.escapeHtml(address.label) + '</h2>' + (Number(address.is_default) === 1 ? '<span class="badge text-bg-success">Default</span>' : '') + '</div>' +
-                        '<div class="text-secondary mb-1">' + global.UI.escapeHtml(address.house_street) + '</div>' +
-                        '<div class="text-secondary mb-1">' + global.UI.escapeHtml(areaLabel) + '</div>' +
-                        '<div class="small text-secondary">Stored city: ' + global.UI.escapeHtml(address.city) + '</div>' +
-                    '</div>' +
-                    '<div class="d-flex flex-wrap gap-2 align-items-start">' +
-                        '<button type="button" class="btn btn-outline-secondary btn-sm" data-action="edit">Edit</button>' +
-                        '<button type="button" class="btn btn-outline-primary btn-sm" data-action="default"' + (Number(address.is_default) === 1 ? ' disabled' : '') + '>Set Default</button>' +
-                        '<button type="button" class="btn btn-outline-danger btn-sm" data-action="delete">Delete</button>' +
-                    '</div>' +
+                '<div>' +
+                '<div class="d-flex align-items-center gap-2 mb-2"><h2 class="h5 mb-0">' + global.UI.escapeHtml(address.label) + '</h2>' + (Number(address.is_default) === 1 ? '<span class="badge text-bg-success">Default</span>' : '') + '</div>' +
+                '<div class="text-secondary small mb-1">' + global.UI.escapeHtml(address.recipient_name || '') + ' &bull; ' + global.UI.escapeHtml(address.contact_number || '') + '</div>' +
+                '<div class="text-secondary mb-1">' + global.UI.escapeHtml(address.house_street) + '</div>' +
+                '<div class="text-secondary mb-1">' + global.UI.escapeHtml(areaLabel) + '</div>' +
+                '<div class="small text-secondary">Stored city: ' + global.UI.escapeHtml(address.city) + '</div>' +
+                '</div>' +
+                '<div class="d-flex flex-wrap gap-2 align-items-start">' +
+                '<button type="button" class="btn btn-outline-secondary btn-sm" data-action="edit">Edit</button>' +
+                '<button type="button" class="btn btn-outline-primary btn-sm" data-action="default"' + (Number(address.is_default) === 1 ? ' disabled' : '') + '>Set Default</button>' +
+                '<button type="button" class="btn btn-outline-danger btn-sm" data-action="delete">Delete</button>' +
+                '</div>' +
                 '</div>';
             card.__address = address;
             container.appendChild(card);
@@ -165,28 +187,29 @@
     function addressCardSkeleton() {
         return '' +
             '<article class="border rounded-3 p-3 mb-3 skeleton-loader">' +
-                '<div class="d-flex flex-column flex-lg-row justify-content-between gap-3">' +
-                    '<div>' +
-                        '<div class="d-flex align-items-center gap-2 mb-2">' +
-                            '<div class="skeleton-line" style="width: 120px; height: 20px;"></div>' +
-                            '<div class="skeleton-line" style="width: 60px; height: 22px; border-radius: 10px;"></div>' +
-                        '</div>' +
-                        '<div class="skeleton-line mb-1" style="width: 60%; height: 16px;"></div>' +
-                        '<div class="skeleton-line mb-1" style="width: 70%; height: 16px;"></div>' +
-                        '<div class="skeleton-line" style="width: 50%; height: 14px;"></div>' +
-                    '</div>' +
-                    '<div class="d-flex flex-wrap gap-2 align-items-start">' +
-                        '<div class="skeleton-line" style="width: 60px; height: 31px; border-radius: 4px;"></div>' +
-                        '<div class="skeleton-line" style="width: 90px; height: 31px; border-radius: 4px;"></div>' +
-                        '<div class="skeleton-line" style="width: 70px; height: 31px; border-radius: 4px;"></div>' +
-                    '</div>' +
-                '</div>' +
+            '<div class="d-flex flex-column flex-lg-row justify-content-between gap-3">' +
+            '<div>' +
+            '<div class="d-flex align-items-center gap-2 mb-2">' +
+            '<div class="skeleton-line" style="width: 120px; height: 20px;"></div>' +
+            '<div class="skeleton-line" style="width: 60px; height: 22px; border-radius: 10px;"></div>' +
+            '</div>' +
+            '<div class="skeleton-line mb-1" style="width: 50%; height: 14px;"></div>' +
+            '<div class="skeleton-line mb-1" style="width: 60%; height: 16px;"></div>' +
+            '<div class="skeleton-line mb-1" style="width: 70%; height: 16px;"></div>' +
+            '<div class="skeleton-line" style="width: 50%; height: 14px;"></div>' +
+            '</div>' +
+            '<div class="d-flex flex-wrap gap-2 align-items-start">' +
+            '<div class="skeleton-line" style="width: 60px; height: 31px; border-radius: 4px;"></div>' +
+            '<div class="skeleton-line" style="width: 90px; height: 31px; border-radius: 4px;"></div>' +
+            '<div class="skeleton-line" style="width: 70px; height: 31px; border-radius: 4px;"></div>' +
+            '</div>' +
+            '</div>' +
             '</article>';
     }
 
     global.CustomerAddressesUI = {
-        renderServiceAreaOptions: renderServiceAreaOptions,
-        syncCityFromArea: syncCityFromArea,
+        renderCityOptions: renderCityOptions,
+        renderBarangayOptions: renderBarangayOptions,
         resetForm: resetForm,
         fillForm: fillForm,
         renderAddresses: renderAddresses,
@@ -207,7 +230,10 @@
     var addressesList = document.getElementById('addressesList');
     var addressForm = document.getElementById('addressForm');
     var saveAddressBtn = document.getElementById('saveAddressBtn');
-    var resetAddressBtn = document.getElementById('resetAddressBtn');
+    var openAddAddressModalBtn = document.getElementById('openAddAddressModalBtn');
+    var addressEditModalEl = document.getElementById('addressEditModal');
+    var addressEditModalTitle = document.getElementById('addressEditModalTitle');
+    var addressEditModal = addressEditModalEl ? new bootstrap.Modal(addressEditModalEl) : null;
     var areaSelect = document.getElementById('addressBarangayId');
     var cityInput = document.getElementById('addressCity');
     var addressesPagination = document.getElementById('addressesPagination');
@@ -215,6 +241,8 @@
     var formFields = {
         id: addressIdInput,
         label: document.getElementById('addressLabel'),
+        name: document.getElementById('addressName'),
+        contact: document.getElementById('addressContact'),
         street: document.getElementById('addressStreet'),
         area: areaSelect,
         city: cityInput,
@@ -253,13 +281,11 @@
         UI.setAlert(pageMessage, type, text);
     }
 
-    function scrollFormIntoView() {
-        window.scrollTo({ top: 0, behavior: 'smooth' });
-    }
-
     function buildPayload() {
         return {
             label: formFields.label.value,
+            recipient_name: formFields.name.value,
+            contact_number: formFields.contact.value,
             house_street: formFields.street.value,
             barangay_id: Number(formFields.area.value || 0),
             city: formFields.city.value,
@@ -315,8 +341,7 @@
         state.serviceAreas = results[0];
         state.addresses = results[1];
 
-        CustomerAddressesUI.renderServiceAreaOptions(areaSelect, state.serviceAreas);
-        CustomerAddressesUI.syncCityFromArea(areaSelect, cityInput);
+        CustomerAddressesUI.renderCityOptions(cityInput, state.serviceAreas);
         renderAddresses();
         state.status = 'success';
         UI.setRequestState(pageMessage, 'success');
@@ -339,6 +364,9 @@
 
             CustomerAddressesUI.resetForm(addressForm, addressIdInput, areaSelect, cityInput);
             await loadAddresses();
+            if (addressEditModal) {
+                addressEditModal.hide();
+            }
         } catch (error) {
             if (API.isAbortError(error)) {
                 return;
@@ -349,13 +377,21 @@
         }
     });
 
-    resetAddressBtn.addEventListener('click', function () {
-        CustomerAddressesUI.resetForm(addressForm, addressIdInput, areaSelect, cityInput);
-        setMessage('', '');
-    });
+    if (openAddAddressModalBtn) {
+        openAddAddressModalBtn.addEventListener('click', function () {
+            CustomerAddressesUI.resetForm(addressForm, addressIdInput, areaSelect, cityInput);
+            if (addressEditModalTitle) {
+                addressEditModalTitle.textContent = 'Add New Address';
+            }
+            if (addressEditModal) {
+                addressEditModal.show();
+            }
+            setMessage('', '');
+        });
+    }
 
-    areaSelect.addEventListener('change', function () {
-        CustomerAddressesUI.syncCityFromArea(areaSelect, cityInput);
+    cityInput.addEventListener('change', function () {
+        CustomerAddressesUI.renderBarangayOptions(areaSelect, cityInput.value, state.serviceAreas);
     });
 
     addressesList.addEventListener('click', async function (event) {
@@ -373,8 +409,13 @@
 
         setMessage('', '');
         if (action === 'edit') {
-            CustomerAddressesUI.fillForm(address, formFields);
-            scrollFormIntoView();
+            CustomerAddressesUI.fillForm(address, formFields, state.serviceAreas);
+            if (addressEditModalTitle) {
+                addressEditModalTitle.textContent = 'Edit Saved Address';
+            }
+            if (addressEditModal) {
+                addressEditModal.show();
+            }
             return;
         }
 

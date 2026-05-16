@@ -288,23 +288,55 @@
             '<span>' + global.UI.escapeHtml(address.label || 'Saved Address') + '</span>' +
             (Number(address.is_default) === 1 ? '<span class="badge text-bg-success">Default</span>' : '') +
             '</div>' +
+            '<div class="text-secondary mt-1">' + global.UI.escapeHtml(address.recipient_name || '') + ' &bull; ' + global.UI.escapeHtml(address.contact_number || '') + '</div>' +
             '<div class="text-secondary mt-1">' + global.UI.escapeHtml(address.house_street || '') + '</div>' +
             '<div class="small text-secondary">' + global.UI.escapeHtml(address.city || '') + '</div>' +
             '</div>';
     }
 
-    function renderServiceAreaOptions(select, areas) {
-        if (!select) {
+    function renderCityOptions(citySelect, areas) {
+        if (!citySelect) {
             return;
         }
 
-        select.innerHTML = '<option value="">Select service area</option>';
+        var cities = [];
         (Array.isArray(areas) ? areas : []).forEach(function (area) {
+            if (cities.indexOf(area.city) === -1) {
+                cities.push(area.city);
+            }
+        });
+        cities.sort();
+
+        citySelect.innerHTML = '<option value="">Select city</option>';
+        cities.forEach(function (city) {
+            var option = global.document.createElement('option');
+            option.value = city;
+            option.textContent = city;
+            citySelect.appendChild(option);
+        });
+    }
+
+    function renderBarangayOptions(barangaySelect, city, areas) {
+        if (!barangaySelect) {
+            return;
+        }
+
+        barangaySelect.innerHTML = '<option value="">Select barangay</option>';
+        if (!city) {
+            barangaySelect.disabled = true;
+            return;
+        }
+
+        barangaySelect.disabled = false;
+        var filtered = (Array.isArray(areas) ? areas : []).filter(function (area) {
+            return area.city === city;
+        });
+
+        filtered.forEach(function (area) {
             var option = global.document.createElement('option');
             option.value = area.id;
-            option.textContent = area.barangay_name + ', ' + area.city;
-            option.dataset.city = area.city;
-            select.appendChild(option);
+            option.textContent = area.barangay_name;
+            barangaySelect.appendChild(option);
         });
     }
 
@@ -361,24 +393,17 @@
         }).join('');
     }
 
-    function syncCity(areaSelect, cityInput) {
-        if (!areaSelect || !cityInput) {
-            return;
-        }
-
-        var selectedOption = areaSelect.options[areaSelect.selectedIndex];
-        cityInput.value = selectedOption && selectedOption.dataset ? (selectedOption.dataset.city || '') : '';
-    }
-
-    function fillAddressForm(formFields, address) {
+    function fillAddressForm(formFields, address, areas) {
         formFields.id.value = address ? String(address.id || '') : '';
         formFields.label.value = address ? (address.label || '') : '';
+        formFields.name.value = address ? (address.recipient_name || '') : '';
+        formFields.phone.value = address ? (address.contact_number || '') : '';
         formFields.street.value = address ? (address.house_street || '') : '';
+
+        formFields.city.value = address ? (address.city || '') : '';
+        renderBarangayOptions(formFields.area, formFields.city.value, areas);
         formFields.area.value = address ? String(address.barangay_id || '') : '';
-        syncCity(formFields.area, formFields.city);
-        if (!formFields.city.value) {
-            formFields.city.value = address ? (address.city || '') : '';
-        }
+
         formFields.isDefault.checked = !!(address && Number(address.is_default) === 1);
     }
 
@@ -407,7 +432,8 @@
                 (Number(address.is_default) === 1 ? '<span class="badge text-bg-success">Default</span>' : '') +
                 (isSelected ? '<span class="badge text-bg-dark">Selected</span>' : '') +
                 '</div>' +
-                '<div class="text-secondary small">' + global.UI.escapeHtml(address.house_street || '') + '</div>' +
+                '<div class="text-secondary small mt-1">' + global.UI.escapeHtml(address.recipient_name || '') + ' &bull; ' + global.UI.escapeHtml(address.contact_number || '') + '</div>' +
+                '<div class="text-secondary small mt-1">' + global.UI.escapeHtml(address.house_street || '') + '</div>' +
                 '<div class="small text-secondary">' + global.UI.escapeHtml(address.city || '') + '</div>' +
                 '</div>' +
                 '<button type="button" class="btn btn-outline-secondary btn-sm flex-shrink-0" data-action="edit">Edit</button>' +
@@ -486,6 +512,8 @@
         var editFields = {
             id: document.getElementById('addressEditId'),
             label: document.getElementById('addressEditLabel'),
+            name: document.getElementById('addressEditName'),
+            phone: document.getElementById('addressEditPhone'),
             street: document.getElementById('addressEditStreet'),
             area: document.getElementById('addressEditBarangayId'),
             city: document.getElementById('addressEditCity'),
@@ -731,7 +759,7 @@
             addressEditModalSubtitle.textContent = mode === 'add'
                 ? 'Create a new saved address, then return to the address list.'
                 : 'Manage or update this saved address.';
-            fillAddressForm(editFields, mode === 'edit' ? address : null);
+            fillAddressForm(editFields, mode === 'edit' ? address : null, state.serviceAreas);
             setAddressEditMessage('', '');
 
             // Show/hide action buttons based on mode
@@ -829,8 +857,7 @@
                     }) || null
                     : null;
                 state.cart = filterSelectedCartItems(results[5]);
-                renderServiceAreaOptions(editFields.area, state.serviceAreas);
-                syncCity(editFields.area, editFields.city);
+                renderCityOptions(editFields.city, state.serviceAreas);
                 renderCheckout();
                 state.status = 'success';
                 global.UI.setRequestState(pageMessage, 'success');
@@ -1017,8 +1044,8 @@
             }
         });
 
-        editFields.area.addEventListener('change', function () {
-            syncCity(editFields.area, editFields.city);
+        editFields.city.addEventListener('change', function () {
+            renderBarangayOptions(editFields.area, editFields.city.value, state.serviceAreas);
         });
 
         addressEditModal.addEventListener('click', async function (event) {
@@ -1120,6 +1147,8 @@
             try {
                 var payload = {
                     label: editFields.label.value,
+                    recipient_name: editFields.name.value,
+                    contact_number: editFields.phone.value,
                     house_street: editFields.street.value,
                     barangay_id: Number(editFields.area.value || 0),
                     is_default: editFields.isDefault.checked

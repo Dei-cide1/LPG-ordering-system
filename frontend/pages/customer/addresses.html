@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8" />
@@ -19,39 +19,58 @@
     <template id="customerPageContentTemplate">
         <div id="pageMessage" class="alert d-none" role="alert"></div>
 
-        <div class="row g-4">
-            <div class="col-12 col-xl-4">
-                <section class="customer-panel">
-                    <h2 class="h5 mb-3">Add / Edit Address</h2>
-                    <div class="small customer-muted mb-3">Choose from active service areas provided by the backend.</div>
-                    <form id="addressForm" class="row g-3">
-                        <input id="addressId" type="hidden" />
-                        <div class="col-12"><input id="addressLabel" name="label" class="form-control" placeholder="Label" required /></div>
-                        <div class="col-12"><input id="addressStreet" name="house_street" class="form-control" placeholder="House / Street" required /></div>
-                        <div class="col-6">
-                            <select id="addressBarangayId" name="barangay_id" class="form-select" required>
-                                <option value="">Select service area</option>
-                            </select>
-                        </div>
-                        <div class="col-6"><input id="addressCity" name="city" class="form-control" placeholder="City" readonly required /></div>
-                        <div class="col-12">
-                            <div class="form-check">
-                                <input id="addressDefault" name="is_default" type="checkbox" class="form-check-input" />
-                                <label for="addressDefault" class="form-check-label">Set as default</label>
-                            </div>
-                        </div>
-                        <div class="col-12 d-grid gap-2">
-                            <button id="saveAddressBtn" type="submit" class="btn btn-aj">Save Address</button>
-                            <button id="resetAddressBtn" type="button" class="btn btn-outline-secondary">Reset Form</button>
-                        </div>
-                    </form>
-                </section>
+        <section class="customer-panel mb-4">
+            <div class="d-flex flex-column flex-md-row justify-content-between align-items-start align-items-md-center gap-3 mb-4">
+                <div>
+                    <h2 class="h5 mb-0">Your Addresses</h2>
+                </div>
+                <button id="openAddAddressModalBtn" type="button" class="btn btn-aj">Add New Address</button>
             </div>
-            <div class="col-12 col-xl-8">
-                <section class="customer-panel">
-                    <div id="addressesList"></div>
-                    <div id="addressesPagination" class="d-none pt-2"></div>
-                </section>
+            <div id="addressesList"></div>
+            <div id="addressesPagination" class="d-none pt-2"></div>
+        </section>
+
+        <!-- Address Modal -->
+        <div class="modal fade" id="addressEditModal" tabindex="-1" aria-hidden="true">
+            <div class="modal-dialog modal-dialog-centered">
+                <div class="modal-content border-0 shadow-lg">
+                    <div class="modal-header">
+                        <div>
+                            <h2 id="addressEditModalTitle" class="modal-title fs-5 mb-1">Add New Address</h2>
+                            <div class="small text-secondary">Choose from active service areas provided by the backend.</div>
+                        </div>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                    </div>
+                    <div class="modal-body">
+                        <form id="addressForm" class="row g-3">
+                            <input id="addressId" type="hidden" />
+                            <div class="col-12"><input id="addressLabel" name="label" class="form-control" placeholder="Label (e.g., Home, Office)" required /></div>
+                            <div class="col-12"><input id="addressName" name="recipient_name" class="form-control" placeholder="Recipient Name" required /></div>
+                            <div class="col-12"><input id="addressContact" name="contact_number" class="form-control" placeholder="Contact Number (e.g., 09123456789)" required /></div>
+                            <div class="col-12"><input id="addressStreet" name="house_street" class="form-control" placeholder="House / Street" required /></div>
+                            <div class="col-6">
+                                <select id="addressCity" name="city" class="form-select" required>
+                                    <option value="">Select city</option>
+                                </select>
+                            </div>
+                            <div class="col-6">
+                                <select id="addressBarangayId" name="barangay_id" class="form-select" required disabled>
+                                    <option value="">Select barangay</option>
+                                </select>
+                            </div>
+                            <div class="col-12">
+                                <div class="form-check">
+                                    <input id="addressDefault" name="is_default" type="checkbox" class="form-check-input" />
+                                    <label for="addressDefault" class="form-check-label">Set as default</label>
+                                </div>
+                            </div>
+                        </form>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+                        <button id="saveAddressBtn" type="submit" form="addressForm" class="btn btn-aj">Save Address</button>
+                    </div>
+                </div>
             </div>
         </div>
     </template>

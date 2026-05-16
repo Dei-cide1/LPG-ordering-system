@@ -127,6 +127,14 @@
             '<div class="text-end"><div class="small text-secondary">Total</div><div class="fw-semibold">' + global.UI.money(order.total_amount) + '</div></div>' +
             '</div>' +
             '<div class="mb-3">' + orderTimeline(order) + '</div>' +
+            '<div class="card bg-light border-0 mb-3">' +
+            '<div class="card-body">' +
+            '<h3 class="h6 mb-2">Delivery Details</h3>' +
+            '<div class="fw-semibold">' + global.UI.escapeHtml(order.delivery_name || '') + '</div>' +
+            '<div class="text-secondary small mb-1">' + global.UI.escapeHtml(order.delivery_phone || '') + '</div>' +
+            '<div class="text-secondary small">' + global.UI.escapeHtml(order.delivery_address_line || '') + ', ' + global.UI.escapeHtml(order.delivery_barangay || '') + ', ' + global.UI.escapeHtml(order.delivery_city || '') + '</div>' +
+            '</div>' +
+            '</div>' +
             '<div class="row g-3 mb-3">' +
             '<div class="col-12 col-md-6"><div class="border rounded-3 p-3 h-100"><div class="small text-secondary">Created</div><div class="fw-semibold">' + global.UI.dateTime(order.created_at) + '</div></div></div>' +
             '<div class="col-12 col-md-6"><div class="border rounded-3 p-3 h-100"><div class="small text-secondary">Updated</div><div class="fw-semibold">' + global.UI.dateTime(order.updated_at) + '</div></div></div>' +
@@ -226,6 +234,7 @@
             '</div>' +
             '</div>' +
             '<div class="skeleton-line mb-4" style="width: 100%; height: 24px; border-radius: 12px;"></div>' +
+            '<div class="card border-0 bg-light mb-3"><div class="card-body"><div class="skeleton-line mb-2" style="width: 30%; height: 20px;"></div><div class="skeleton-line mb-1" style="width: 50%; height: 16px;"></div><div class="skeleton-line mb-1" style="width: 40%; height: 14px;"></div><div class="skeleton-line" style="width: 80%; height: 14px;"></div></div></div>' +
             '<div class="row g-3 mb-3">' +
             '<div class="col-12 col-md-6"><div class="border rounded-3 p-3 h-100"><div class="skeleton-line mb-2" style="width: 40%; height: 14px;"></div><div class="skeleton-line" style="width: 80%; height: 20px;"></div></div></div>' +
             '<div class="col-12 col-md-6"><div class="border rounded-3 p-3 h-100"><div class="skeleton-line mb-2" style="width: 40%; height: 14px;"></div><div class="skeleton-line" style="width: 80%; height: 20px;"></div></div></div>' +

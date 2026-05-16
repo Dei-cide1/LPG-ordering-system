@@ -185,14 +185,20 @@
                         <div id="addressEditMessage" class="alert d-none" role="alert"></div>
                         <form id="addressEditForm" class="row g-3">
                             <input id="addressEditId" type="hidden" />
-                            <div class="col-12"><input id="addressEditLabel" name="label" class="form-control" placeholder="Label" required /></div>
+                            <div class="col-12"><input id="addressEditLabel" name="label" class="form-control" placeholder="Address Label (e.g., Home, Office)" required /></div>
+                            <div class="col-12"><input id="addressEditName" name="recipient_name" class="form-control" placeholder="Recipient Name" required /></div>
+                            <div class="col-12"><input id="addressEditPhone" name="contact_number" class="form-control" placeholder="Contact Number (e.g., 09123456789)" required /></div>
                             <div class="col-12"><input id="addressEditStreet" name="house_street" class="form-control" placeholder="House / Street" required /></div>
                             <div class="col-6">
-                                <select id="addressEditBarangayId" name="barangay_id" class="form-select" required>
-                                    <option value="">Select service area</option>
+                                <select id="addressEditCity" name="city" class="form-select" required>
+                                    <option value="">Select city</option>
                                 </select>
                             </div>
-                            <div class="col-6"><input id="addressEditCity" name="city" class="form-control" placeholder="City" readonly required /></div>
+                            <div class="col-6">
+                                <select id="addressEditBarangayId" name="barangay_id" class="form-select" required disabled>
+                                    <option value="">Select barangay</option>
+                                </select>
+                            </div>
                             <div class="col-12">
                                 <div class="form-check">
                                     <input id="addressEditDefault" name="is_default" type="checkbox" class="form-check-input" />

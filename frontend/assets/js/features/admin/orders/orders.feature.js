@@ -55,7 +55,7 @@
         return '<option value="">Select rider</option>' + (Array.isArray(staffCache) ? staffCache : []).map(function (member) {
             return '<option value="' + member.id + '">' +
                 global.UI.escapeHtml(member.name) + ' (' + global.UI.escapeHtml(member.availability) + ')' +
-            '</option>';
+                '</option>';
         }).join('');
     }
 
@@ -88,21 +88,26 @@
             card.setAttribute('data-order-id', order.id);
             card.innerHTML =
                 '<div class="admin-order-card__layout d-flex flex-column flex-xl-row justify-content-between gap-3">' +
-                    '<div class="admin-order-card__summary">' +
-                        '<h2 class="h5 mb-1">Order #' + order.id + '</h2>' +
-                        '<div class="text-secondary small mb-2">Customer #' + order.customer_id + ' | ' + global.UI.dateTime(order.created_at) + '</div>' +
-                        '<div class="mb-2">' + global.AppUI.statusBadge(order.status) + '</div>' +
-                        '<div class="small text-secondary">Schedule: ' + global.UI.escapeHtml(order.delivery_date || 'No date') + ' | ' + global.UI.escapeHtml(order.slot_label || order.time_slot || 'Not available') + '</div>' +
-                        (Number(order.is_active_overdue || 0) === 1 ? '<div class="small text-danger fw-semibold">Overdue active backlog</div>' : '') +
-                        (order.schedule_context === 'HISTORICAL_DELIVERED' ? '<div class="small text-secondary">Delivered after scheduled window passed</div>' : '') +
-                        (order.schedule_context === 'CLOSED' ? '<div class="small text-secondary">Closed after scheduled window passed</div>' : '') +
-                        (Number(order.is_unassigned_overdue || 0) === 1 ? '<div class="small text-danger fw-semibold">Unassigned overdue order</div>' : '') +
-                        '<div class="fw-semibold">Total: ' + global.UI.money(order.total_amount) + '</div>' +
-                    '</div>' +
-                    '<div class="admin-order-card__assign row g-2 align-items-end">' +
-                        '<div class="col-12"><label class="form-label small fw-semibold">Assign rider</label><select data-role="staff" class="form-select form-select-sm">' + options + '</select></div>' +
-                        '<div class="col-12 d-grid"><button type="button" class="btn btn-primary btn-sm" data-action="assign" ' + (order.status === 'Pending' ? '' : 'disabled') + '>Assign Order</button></div>' +
-                    '</div>' +
+                '<div class="admin-order-card__summary">' +
+                '<h2 class="h5 mb-1">Order #' + order.id + '</h2>' +
+                '<div class="text-secondary small mb-2">Customer #' + order.customer_id + ' | ' + global.UI.dateTime(order.created_at) + '</div>' +
+                '<div class="mb-2">' + global.AppUI.statusBadge(order.status) + '</div>' +
+                '<div class="small text-secondary">Schedule: ' + global.UI.escapeHtml(order.delivery_date || 'No date') + ' | ' + global.UI.escapeHtml(order.slot_label || order.time_slot || 'Not available') + '</div>' +
+                (Number(order.is_active_overdue || 0) === 1 ? '<div class="small text-danger fw-semibold">Overdue active backlog</div>' : '') +
+                (order.schedule_context === 'HISTORICAL_DELIVERED' ? '<div class="small text-secondary">Delivered after scheduled window passed</div>' : '') +
+                (order.schedule_context === 'CLOSED' ? '<div class="small text-secondary">Closed after scheduled window passed</div>' : '') +
+                (Number(order.is_unassigned_overdue || 0) === 1 ? '<div class="small text-danger fw-semibold">Unassigned overdue order</div>' : '') +
+                '<div class="mt-2 p-2 bg-light rounded small border">' +
+                '<div class="fw-semibold mb-1">Delivery Info</div>' +
+                '<div>' + global.UI.escapeHtml(order.delivery_name || '') + ' (' + global.UI.escapeHtml(order.delivery_phone || '') + ')</div>' +
+                '<div class="text-secondary">' + global.UI.escapeHtml(order.delivery_address_line || '') + ', ' + global.UI.escapeHtml(order.delivery_barangay || '') + ', ' + global.UI.escapeHtml(order.delivery_city || '') + '</div>' +
+                '</div>' +
+                '<div class="fw-semibold mt-2">Total: ' + global.UI.money(order.total_amount) + '</div>' +
+                '</div>' +
+                '<div class="admin-order-card__assign row g-2 align-items-end">' +
+                '<div class="col-12"><label class="form-label small fw-semibold">Assign rider</label><select data-role="staff" class="form-select form-select-sm">' + options + '</select></div>' +
+                '<div class="col-12 d-grid"><button type="button" class="btn btn-primary btn-sm" data-action="assign" ' + (order.status === 'Pending' ? '' : 'disabled') + '>Assign Order</button></div>' +
+                '</div>' +
                 '</div>';
             container.appendChild(card);
         });
@@ -111,19 +116,20 @@
     function orderCardSkeleton() {
         return '' +
             '<article class="admin-order-card border rounded-3 p-3 mb-3 skeleton-loader">' +
-                '<div class="admin-order-card__layout d-flex flex-column flex-xl-row justify-content-between gap-3">' +
-                    '<div class="admin-order-card__summary">' +
-                        '<div class="skeleton-line mb-2" style="width: 40%; height: 20px;"></div>' +
-                        '<div class="skeleton-line mb-2" style="width: 55%; height: 14px;"></div>' +
-                        '<div class="skeleton-line mb-2" style="width: 20%; height: 24px; border-radius: 12px;"></div>' +
-                        '<div class="skeleton-line mb-1" style="width: 60%; height: 14px;"></div>' +
-                        '<div class="skeleton-line" style="width: 30%; height: 16px;"></div>' +
-                    '</div>' +
-                    '<div class="admin-order-card__assign row g-2 align-items-end">' +
-                        '<div class="col-12"><div class="skeleton-line" style="width: 100%; height: 31px; border-radius: 4px;"></div></div>' +
-                        '<div class="col-12"><div class="skeleton-line" style="width: 100%; height: 32px; border-radius: 4px;"></div></div>' +
-                    '</div>' +
-                '</div>' +
+            '<div class="admin-order-card__layout d-flex flex-column flex-xl-row justify-content-between gap-3">' +
+            '<div class="admin-order-card__summary">' +
+            '<div class="skeleton-line mb-2" style="width: 40%; height: 20px;"></div>' +
+            '<div class="skeleton-line mb-2" style="width: 55%; height: 14px;"></div>' +
+            '<div class="skeleton-line mb-2" style="width: 20%; height: 24px; border-radius: 12px;"></div>' +
+            '<div class="skeleton-line mb-1" style="width: 60%; height: 14px;"></div>' +
+            '<div class="skeleton-line mb-2" style="width: 30%; height: 16px;"></div>' +
+            '<div class="mt-2 p-2 bg-light rounded border"><div class="skeleton-line mb-1" style="width: 40%; height: 14px;"></div><div class="skeleton-line mb-1" style="width: 70%; height: 14px;"></div><div class="skeleton-line" style="width: 60%; height: 14px;"></div></div>' +
+            '</div>' +
+            '<div class="admin-order-card__assign row g-2 align-items-end">' +
+            '<div class="col-12"><div class="skeleton-line" style="width: 100%; height: 31px; border-radius: 4px;"></div></div>' +
+            '<div class="col-12"><div class="skeleton-line" style="width: 100%; height: 32px; border-radius: 4px;"></div></div>' +
+            '</div>' +
+            '</div>' +
             '</article>';
     }
 

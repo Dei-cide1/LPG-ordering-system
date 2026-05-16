@@ -105,6 +105,15 @@ class RewardService
         return $this->rewardLedgerModel->getBalancesByCustomer($customerId);
     }
 
+    public function getRewardHistory(int $customerId): array
+    {
+        if ($customerId <= 0) {
+            throw new RuntimeException('Invalid customer id.');
+        }
+
+        return $this->orderModel->getDeliveredWithRewardsByCustomer($customerId);
+    }
+
     public function prepareCheckoutRewardItems(int $customerId, bool $redeemRewards, bool $forUpdate = false): array
     {
         if (!$redeemRewards) {

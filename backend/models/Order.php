@@ -166,6 +166,26 @@ class Order
         return $stmt->fetchAll();
     }
 
+    public function getDeliveredWithRewardsByCustomer(int $customerId): array
+    {
+        $stmt = $this->db->prepare(
+            "SELECT o.id, o.delivery_date, o.created_at,
+                    SUM(oi.quantity) as reward_quantity,
+                    GROUP_CONCAT(p.name SEPARATOR ', ') as reward_items
+             FROM orders o
+             INNER JOIN order_items oi ON oi.order_id = o.id
+             INNER JOIN products p ON p.id = oi.product_id
+             WHERE o.customer_id = :customer_id
+               AND o.status = 'Delivered'
+               AND p.is_reward = 1
+             GROUP BY o.id
+             ORDER BY o.id DESC"
+        );
+        $stmt->execute(['customer_id' => $customerId]);
+
+        return $stmt->fetchAll();
+    }
+
     public function countDeliveredByCustomer(int $customerId): int
     {
         $stmt = $this->db->prepare(
