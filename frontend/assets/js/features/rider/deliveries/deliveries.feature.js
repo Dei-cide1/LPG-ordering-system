@@ -63,17 +63,17 @@
 
         return source.reduce(function (summary, delivery) {
             var status = String(delivery && delivery.order_status || '');
-        if (status === 'Assigned' || status === 'Out for Delivery') {
-            summary.active += 1;
-        } else if (status === 'Delivered') {
-            summary.delivered += 1;
-        } else if (status === 'Failed') {
-            summary.failed += 1;
-        } else if (status === 'Cancelled') {
-            summary.cancelled += 1;
-        }
+            if (status === 'Assigned' || status === 'Out for Delivery') {
+                summary.active += 1;
+            } else if (status === 'Delivered') {
+                summary.delivered += 1;
+            } else if (status === 'Failed') {
+                summary.failed += 1;
+            } else if (status === 'Cancelled') {
+                summary.cancelled += 1;
+            }
 
-        return summary;
+            return summary;
         }, {
             delivered: 0,
             active: 0,
@@ -97,14 +97,14 @@
 
         summaryContainer.innerHTML = cards.map(function (card) {
             return '' +
-                '<div class="col-12 col-md-6 col-xl-3">' +
-                    '<div class="border rounded-4 bg-white h-100 p-3">' +
-                        '<div class="small text-uppercase text-secondary fw-semibold mb-2">' + global.UI.escapeHtml(card.label) + '</div>' +
-                        '<div class="d-flex align-items-end justify-content-between gap-3">' +
-                            '<div class="display-6 fw-bold mb-0">' + Number(card.value || 0) + '</div>' +
-                            '<span class="badge text-bg-' + card.tone + '">' + global.UI.escapeHtml(card.label) + '</span>' +
-                        '</div>' +
-                    '</div>' +
+                '<div class="col-6 col-md-6 col-xl-3">' +
+                '<div class="border rounded-4 bg-white h-100 p-2 p-md-3">' +
+                '<div class="small text-uppercase text-secondary fw-semibold mb-2 text-truncate" style="font-size: 0.75rem;">' + global.UI.escapeHtml(card.label) + '</div>' +
+                '<div class="d-flex flex-column flex-sm-row align-items-start align-items-sm-end justify-content-between gap-2">' +
+                '<div class="display-6 fw-bold mb-0 lh-1">' + Number(card.value || 0) + '</div>' +
+                '<span class="badge text-bg-' + card.tone + '">' + global.UI.escapeHtml(card.label) + '</span>' +
+                '</div>' +
+                '</div>' +
                 '</div>';
         }).join('');
     }
@@ -125,17 +125,17 @@
         container.classList.remove('d-none');
         container.innerHTML = '' +
             '<nav aria-label="Deliveries pagination">' +
-                '<ul class="pagination pagination-sm mb-0 justify-content-end">' +
-                    '<li class="page-item' + (page <= 1 ? ' disabled' : '') + '">' +
-                        '<button type="button" class="page-link" data-page-target="' + (page - 1) + '">Previous</button>' +
-                    '</li>' +
-                    '<li class="page-item active" aria-current="page">' +
-                        '<span class="page-link">Page ' + page + '</span>' +
-                    '</li>' +
-                    '<li class="page-item' + (!hasNextPage ? ' disabled' : '') + '">' +
-                        '<button type="button" class="page-link" data-page-target="' + (page + 1) + '">Next</button>' +
-                    '</li>' +
-                '</ul>' +
+            '<ul class="pagination pagination-sm mb-0 justify-content-end">' +
+            '<li class="page-item' + (page <= 1 ? ' disabled' : '') + '">' +
+            '<button type="button" class="page-link" data-page-target="' + (page - 1) + '">Previous</button>' +
+            '</li>' +
+            '<li class="page-item active" aria-current="page">' +
+            '<span class="page-link">Page ' + page + '</span>' +
+            '</li>' +
+            '<li class="page-item' + (!hasNextPage ? ' disabled' : '') + '">' +
+            '<button type="button" class="page-link" data-page-target="' + (page + 1) + '">Next</button>' +
+            '</li>' +
+            '</ul>' +
             '</nav>';
     }
 
@@ -143,8 +143,8 @@
         if (panel) {
             panel.className = '';
             panel.innerHTML = global.RiderDeliveryUI.deliveryCardSkeleton() +
-                              global.RiderDeliveryUI.deliveryCardSkeleton() +
-                              global.RiderDeliveryUI.deliveryCardSkeleton();
+                global.RiderDeliveryUI.deliveryCardSkeleton() +
+                global.RiderDeliveryUI.deliveryCardSkeleton();
         }
     }
 
@@ -487,11 +487,11 @@
         if (isInitialLoad) {
             state.status = 'loading';
             state.error = null;
-            
+
             // Don't hide deliveriesSection as it contains the skeleton panel
             if (availabilityBadge) availabilityBadge.classList.add('d-none');
             if (deliveriesSection) deliveriesSection.classList.remove('d-none');
-            
+
             UI.setAlert(pageMessage, '', '');
             RiderDeliveriesUI.renderLoading(panel);
         }
@@ -597,6 +597,7 @@
             setMessage('', '');
             state.status = 'loading';
             RiderDeliveriesUI.renderTabButtons(state.currentTab);
+            RiderDeliveriesUI.renderLoading(panel);
             refreshPage(false);
             return;
         }
@@ -608,6 +609,7 @@
                 setCurrentPage(targetPage);
                 setMessage('', '');
                 state.status = 'loading';
+                RiderDeliveriesUI.renderLoading(panel);
                 refreshPage(false);
             }
         }

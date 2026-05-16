@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8" />
@@ -60,11 +60,11 @@
                 <button id="refreshDeliveriesBtn" type="button" class="btn btn-outline-primary btn-sm">Refresh Data</button>
             </div>
             <div id="deliveriesSummary" class="row g-3 mb-4"></div>
-            <div class="d-flex flex-wrap gap-2 mb-4">
-                <button type="button" class="btn rider-tab active" data-tab="active">Active</button>
-                <button type="button" class="btn rider-tab" data-tab="delivered">Delivered</button>
-                <button type="button" class="btn rider-tab" data-tab="failed">Failed</button>
-                <button type="button" class="btn rider-tab" data-tab="cancelled">Cancelled</button>
+            <div class="d-flex gap-2 mb-4 overflow-x-auto pb-2" style="-webkit-overflow-scrolling: touch; scrollbar-width: none;">
+                <button type="button" class="btn rider-tab flex-shrink-0 active" data-tab="active">Active</button>
+                <button type="button" class="btn rider-tab flex-shrink-0" data-tab="delivered">Delivered</button>
+                <button type="button" class="btn rider-tab flex-shrink-0" data-tab="failed">Failed</button>
+                <button type="button" class="btn rider-tab flex-shrink-0" data-tab="cancelled">Cancelled</button>
             </div>
             <div id="deliveriesTabPanel"></div>
             <div id="deliveriesPagination" class="d-none mt-4"></div>
