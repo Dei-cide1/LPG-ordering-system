@@ -53,13 +53,13 @@
 
     function appFooter(role) {
         var normalizedRole = String(role || '').toLowerCase();
-        
+
         var themeClasses = 'bg-white border-top';
         var textMuted = 'text-secondary';
         var textBold = 'text-dark';
         var borderClass = 'border-top';
         var kickerClass = 'text-secondary';
-        
+
         if (normalizedRole === 'admin') {
             themeClasses = 'bg-dark text-light';
             textMuted = 'text-white-50';
@@ -70,41 +70,41 @@
 
         return '' +
             '<footer class="app-footer w-100 mt-auto py-5 ' + themeClasses + '">' +
-                '<div class="container">' +
-                    '<div class="row g-4 g-lg-5 justify-content-between">' +
-                        '<div class="col-12 col-md-5">' +
-                            '<div class="d-flex align-items-center gap-2 mb-3">' +
-                                '<h5 class="fw-bold mb-0">AJ Tradings</h5>' +
-                            '</div>' +
-                            '<p class="' + textMuted + ' mb-0" style="line-height: 1.6;">Your reliable partner for fast, secure, and hassle-free LPG deliveries right to your doorstep.</p>' +
-                        '</div>' +
-                        '<div class="col-12 col-md-6 col-lg-5 text-md-end">' +
-                            '<h6 class="text-uppercase fw-bold mb-3 ' + kickerClass + '" style="letter-spacing: 0.05em; font-size: 0.85rem;">Customer Support</h6>' +
-                            '<ul class="list-unstyled mb-0 d-grid gap-2 ' + textMuted + '">' +
-                                '<li class="d-flex justify-content-start justify-content-md-end align-items-center gap-2">' +
-                                    '<span class="fw-medium">Email:</span>' +
-                                    '<span id="customerSupportEmail" class="fw-semibold ' + textBold + '">support@ajtradings.com</span>' +
-                                '</li>' +
-                                '<li class="d-flex justify-content-start justify-content-md-end align-items-center gap-2">' +
-                                    '<span class="fw-medium">Phone:</span>' +
-                                    '<span id="customerSupportPhone" class="fw-semibold ' + textBold + '">0912 345 6789</span>' +
-                                '</li>' +
-                                '<li class="d-flex justify-content-start justify-content-md-end align-items-center gap-2">' +
-                                    '<span class="fw-medium">Hours:</span>' +
-                                    '<span id="customerSupportHours" class="fw-semibold ' + textBold + '">8:00 AM - 5:00 PM (Mon-Sat)</span>' +
-                                '</li>' +
-                            '</ul>' +
-                        '</div>' +
-                    '</div>' +
-                    '<div class="row mt-5 pt-4 ' + borderClass + '">' +
-                        '<div class="col-12">' +
-                            '<div class="d-flex flex-column flex-md-row justify-content-between align-items-center gap-3 ' + textMuted + ' small">' +
-                                '<div>&copy; ' + new Date().getFullYear() + ' AJ Tradings. All rights reserved.</div>' +
-                                '<div class="opacity-75">Powered by AJ Trading LPG System</div>' +
-                            '</div>' +
-                        '</div>' +
-                    '</div>' +
-                '</div>' +
+            '<div class="container">' +
+            '<div class="row g-4 g-lg-5 justify-content-between">' +
+            '<div class="col-12 col-md-5">' +
+            '<div class="d-flex align-items-center gap-2 mb-3">' +
+            '<h5 class="fw-bold mb-0">AJ Tradings</h5>' +
+            '</div>' +
+            '<p class="' + textMuted + ' mb-0" style="line-height: 1.6;">Your reliable partner for fast, secure, and hassle-free LPG deliveries right to your doorstep.</p>' +
+            '</div>' +
+            '<div class="col-12 col-md-6 col-lg-5 text-md-end">' +
+            '<h6 class="text-uppercase fw-bold mb-3 ' + kickerClass + '" style="letter-spacing: 0.05em; font-size: 0.85rem;">Customer Support</h6>' +
+            '<ul class="list-unstyled mb-0 d-grid gap-2 ' + textMuted + '">' +
+            '<li class="d-flex justify-content-start justify-content-md-end align-items-center gap-2">' +
+            '<span class="fw-medium">Email:</span>' +
+            '<span id="customerSupportEmail" class="fw-semibold ' + textBold + '">support@ajtradings.com</span>' +
+            '</li>' +
+            '<li class="d-flex justify-content-start justify-content-md-end align-items-center gap-2">' +
+            '<span class="fw-medium">Phone:</span>' +
+            '<span id="customerSupportPhone" class="fw-semibold ' + textBold + '">0912 345 6789</span>' +
+            '</li>' +
+            '<li class="d-flex justify-content-start justify-content-md-end align-items-center gap-2">' +
+            '<span class="fw-medium">Hours:</span>' +
+            '<span id="customerSupportHours" class="fw-semibold ' + textBold + '">8:00 AM - 5:00 PM (Mon-Sat)</span>' +
+            '</li>' +
+            '</ul>' +
+            '</div>' +
+            '</div>' +
+            '<div class="row mt-5 pt-4 ' + borderClass + '">' +
+            '<div class="col-12">' +
+            '<div class="d-flex flex-column flex-md-row justify-content-between align-items-center gap-3 ' + textMuted + ' small">' +
+            '<div>&copy; ' + new Date().getFullYear() + ' AJ Tradings. All rights reserved.</div>' +
+            '<div class="opacity-75">Powered by AJ Trading LPG System</div>' +
+            '</div>' +
+            '</div>' +
+            '</div>' +
+            '</div>' +
             '</footer>';
     }
 
