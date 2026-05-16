@@ -125,7 +125,7 @@
                         '</div>' +
                     '</div>' +
                     '<div class="row g-2 align-items-end" style="min-width:280px">' +
-                        '<div class="col-5"><label class="form-label small">Quantity</label><input data-role="quantity" type="number" min="1" class="form-control" value="' + Number(item.quantity || 1) + '"></div>' +
+                        '<div class="col-5"><label class="form-label small">Quantity</label><input data-role="quantity" type="number" min="1" max="' + Number(item.stock_quantity || 1) + '" class="form-control" value="' + Number(item.quantity || 1) + '"></div>' +
                         '<div class="col-7"><label class="form-label small">Purchase Type</label><select data-role="purchase-type" class="form-select form-select-sm"><option value="EXCHANGE"' + (item.purchase_type === 'EXCHANGE' ? ' selected' : '') + '>Exchange</option><option value="PURCHASE"' + (item.purchase_type === 'PURCHASE' ? ' selected' : '') + '>Purchase</option></select></div>' +
                         '<div class="col-6 d-grid"><button type="button" class="btn btn-outline-secondary btn-sm" data-action="update">Update</button></div>' +
                         '<div class="col-6 d-grid"><button type="button" class="btn btn-outline-danger btn-sm" data-action="remove">Remove</button></div>' +
@@ -277,7 +277,13 @@
             var row = button.closest('[data-cart-item-id]');
             var cartItemId = Number(row && row.getAttribute('data-cart-item-id') || 0);
             var quantity = Number(row.querySelector('[data-role="quantity"]').value || 0);
+            var maxQuantity = Number(row.querySelector('[data-role="quantity"]').max || 0);
             var purchaseType = String(row.querySelector('[data-role="purchase-type"]').value || 'PURCHASE');
+
+            if (quantity > maxQuantity) {
+                setMessage('danger', 'Cannot order more than available stock.');
+                return;
+            }
 
             try {
                 global.UI.setButtonLoading(button, true, 'Saving...');

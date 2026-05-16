@@ -607,11 +607,13 @@
 
         function openItemEditModal(source, cartItemId) {
             var quantity = 1;
+            var maxQuantity = 1;
             var purchaseType = state.purchaseType;
             var title = 'Edit Item';
 
             if (source === 'buy-now') {
                 quantity = Number(buyNowState.quantity || 1);
+                maxQuantity = Number(state.buyNowProduct && state.buyNowProduct.stock_quantity || 1);
                 purchaseType = state.purchaseType;
                 title = buyNowProductName();
             } else {
@@ -622,6 +624,7 @@
                 }
 
                 quantity = Number(item.quantity || 1);
+                maxQuantity = Number(item.stock_quantity || 1);
                 purchaseType = item.purchase_type || 'EXCHANGE';
                 title = item.product_name || 'Checkout item';
             }
@@ -630,6 +633,7 @@
             itemEditFields.cartItemId.value = String(cartItemId || 0);
             itemEditFields.source.value = source;
             itemEditFields.quantity.value = String(Math.max(1, quantity));
+            itemEditFields.quantity.max = String(maxQuantity);
             syncItemEditPurchaseType(purchaseType);
             setItemEditMessage('', '');
             global.CoreModal.show(itemEditModal);
@@ -971,10 +975,16 @@
             var source = itemEditFields.source.value || 'cart';
             var cartItemId = Number(itemEditFields.cartItemId.value || 0);
             var quantity = Number(itemEditFields.quantity.value || 0);
+            var maxQuantity = Number(itemEditFields.quantity.max || 0);
             var purchaseType = getItemEditPurchaseType();
 
             if ((source !== 'buy-now' && cartItemId <= 0) || !Number.isInteger(quantity) || quantity <= 0) {
                 setItemEditMessage('danger', 'Enter a valid quantity.');
+                return;
+            }
+
+            if (quantity > maxQuantity) {
+                setItemEditMessage('danger', 'Cannot order more than available stock.');
                 return;
             }
 

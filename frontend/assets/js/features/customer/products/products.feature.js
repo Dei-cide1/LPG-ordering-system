@@ -233,10 +233,10 @@
         }
 
         emptyState.classList.add('d-none');
-        
+
         var inStock = [];
         var outOfStock = [];
-        
+
         products.forEach(function (product) {
             var isOutOfStock = Number(product.stock_quantity || 0) <= 0;
             if (isOutOfStock) {
@@ -298,6 +298,7 @@
 
         modalNodes.description.textContent = product.description || 'No product description available.';
         modalNodes.quantity.value = '1';
+        modalNodes.quantity.max = String(product.stock_quantity || 1);
         modalNodes.quantity.disabled = isOutOfStock;
         modalNodes.returnEmpty.checked = false;
         modalNodes.returnEmpty.disabled = isOutOfStock;
@@ -525,7 +526,7 @@
 
     async function loadProducts(isSilent) {
         var runId = guard.startRun();
-        
+
         if (!isSilent) {
             state.status = 'loading';
             state.error = null;
@@ -565,7 +566,7 @@
             CustomerProductsUI.renderCartSummary(cartCount, cartCountBadge, cartTotal, results[1]);
             CustomerProductsUI.renderRewards(rewardsNodes(), results[2]);
             state.status = 'success';
-            
+
             if (!isSilent) {
                 UI.setRequestState(pageMessage, 'success');
             }
@@ -584,7 +585,7 @@
                 state.products = [];
                 rebuildProductMap([]);
                 CustomerProductsUI.renderProducts(productGrid, outOfStockHeader, outOfStockGrid, emptyState, []);
-                UI.setRequestState(pageMessage, 'error', AppUI.getErrorMessage(error), function() { loadProducts(false); });
+                UI.setRequestState(pageMessage, 'error', AppUI.getErrorMessage(error), function () { loadProducts(false); });
             }
         } finally {
             if (!isSilent) {
@@ -635,6 +636,11 @@
             return;
         }
 
+        if (quantity > Number(product.stock_quantity || 0)) {
+            setMessage('danger', 'Cannot order more than available stock.');
+            return;
+        }
+
         setMessage('', '');
 
         try {
@@ -653,6 +659,11 @@
 
         if (!product || quantity < 1) {
             setMessage('danger', 'Please enter a valid quantity.');
+            return;
+        }
+
+        if (quantity > Number(product.stock_quantity || 0)) {
+            setMessage('danger', 'Cannot order more than available stock.');
             return;
         }
 
@@ -707,10 +718,10 @@
         });
     }
 
-    loadProducts(false).then(function() {
+    loadProducts(false).then(function () {
         startPolling();
     });
-    
+
     globalThis.addEventListener('beforeunload', cleanupPage);
     globalThis.addEventListener('pagehide', cleanupPage);
 })();
