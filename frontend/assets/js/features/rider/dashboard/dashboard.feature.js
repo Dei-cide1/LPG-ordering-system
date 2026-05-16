@@ -49,7 +49,12 @@
         }
 
         if (toggleBtn) {
-            toggleBtn.textContent = offline ? 'Go Online' : 'Go Offline';
+            var textNode = toggleBtn.querySelector('#toggleAvailabilityText');
+            if (textNode) {
+                textNode.textContent = offline ? 'Go Online' : 'Go Offline';
+            } else {
+                toggleBtn.textContent = offline ? 'Go Online' : 'Go Offline';
+            }
             if (offline) {
                 toggleBtn.classList.remove('btn-outline-danger');
                 toggleBtn.classList.add('btn-aj');
@@ -98,9 +103,9 @@
     }
 
     function renderLoading(elements) {
-        var skeletons = global.RiderDeliveryUI.deliveryCardSkeleton() + 
-                        global.RiderDeliveryUI.deliveryCardSkeleton();
-        
+        var skeletons = global.RiderDeliveryUI.deliveryCardSkeleton() +
+            global.RiderDeliveryUI.deliveryCardSkeleton();
+
         if (elements.activeDeliveryPanel) {
             elements.activeDeliveryPanel.className = '';
             elements.activeDeliveryPanel.innerHTML = skeletons;
@@ -388,13 +393,13 @@
             dashboardState.error = null;
             dashboardState.profile = Object.assign({}, user || {});
             dashboardState.availability = null;
-            
+
             // Don't hide operationsWrap as it contains the skeleton panels
-            [offlineNotice, availabilityWrap, statusWrap].forEach(function(node) {
+            [offlineNotice, availabilityWrap, statusWrap].forEach(function (node) {
                 if (node) node.classList.add('d-none');
             });
             if (operationsWrap) operationsWrap.classList.remove('d-none');
-            
+
             RiderDashboardUI.renderLoading(elements);
             UI.setAlert(pageMessage, '', '');
         }
