@@ -82,14 +82,14 @@
 
         return '' +
             '<div class="d-flex flex-wrap gap-2 align-items-center">' +
-                steps.map(function (step, index) {
-                    var klass = index <= currentIndex && status !== 'Cancelled' && status !== 'Failed'
-                        ? 'bg-success-subtle border-success text-success'
-                        : 'bg-light text-secondary';
-                    return '<span class="badge border ' + klass + '">' + global.UI.escapeHtml(step) + '</span>';
-                }).join('') +
-                (status === 'Cancelled' ? '<span class="badge text-bg-secondary">Cancelled</span>' : '') +
-                (status === 'Failed' ? '<span class="badge text-bg-danger">Failed</span>' : '') +
+            steps.map(function (step, index) {
+                var klass = index <= currentIndex && status !== 'Cancelled' && status !== 'Failed'
+                    ? 'bg-success-subtle border-success text-success'
+                    : 'bg-light text-secondary';
+                return '<span class="badge border ' + klass + '">' + global.UI.escapeHtml(step) + '</span>';
+            }).join('') +
+            (status === 'Cancelled' ? '<span class="badge text-bg-secondary">Cancelled</span>' : '') +
+            (status === 'Failed' ? '<span class="badge text-bg-danger">Failed</span>' : '') +
             '</div>';
     }
 
@@ -123,25 +123,25 @@
         var items = Array.isArray(order.items) ? order.items : [];
         container.innerHTML =
             '<div class="d-flex justify-content-between align-items-start gap-3 mb-3">' +
-                '<div><h2 class="h4 mb-1">Order #' + order.id + '</h2><div class="text-secondary">' + global.AppUI.statusBadge(order.status) + '</div></div>' +
-                '<div class="text-end"><div class="small text-secondary">Total</div><div class="fw-semibold">' + global.UI.money(order.total_amount) + '</div></div>' +
+            '<div><h2 class="h4 mb-1">Order #' + order.id + '</h2><div class="text-secondary">' + global.AppUI.statusBadge(order.status) + '</div></div>' +
+            '<div class="text-end"><div class="small text-secondary">Total</div><div class="fw-semibold">' + global.UI.money(order.total_amount) + '</div></div>' +
             '</div>' +
             '<div class="mb-3">' + orderTimeline(order) + '</div>' +
             '<div class="row g-3 mb-3">' +
-                '<div class="col-12 col-md-6"><div class="border rounded-3 p-3 h-100"><div class="small text-secondary">Created</div><div class="fw-semibold">' + global.UI.dateTime(order.created_at) + '</div></div></div>' +
-                '<div class="col-12 col-md-6"><div class="border rounded-3 p-3 h-100"><div class="small text-secondary">Updated</div><div class="fw-semibold">' + global.UI.dateTime(order.updated_at) + '</div></div></div>' +
-                '<div class="col-12 col-md-6"><div class="border rounded-3 p-3 h-100"><div class="small text-secondary">Delivery Schedule</div><div class="fw-semibold">' + global.UI.escapeHtml(order.delivery_date || 'No date') + ' | ' + global.UI.escapeHtml(order.slot_label || order.time_slot || 'Not available') + '</div></div></div>' +
-                '<div class="col-12 col-md-6"><div class="border rounded-3 p-3 h-100"><div class="small text-secondary">Payment Method</div><div class="fw-semibold">' + global.UI.escapeHtml(order.payment_method || 'COD') + '</div></div></div>' +
-                '<div class="col-12 col-md-6"><div class="border rounded-3 p-3 h-100"><div class="small text-secondary">Purchase Type</div><div class="fw-semibold">' + global.UI.escapeHtml(order.purchase_type || 'PURCHASE') + '</div></div></div>' +
-                '<div class="col-12"><div class="border rounded-3 p-3 h-100"><div class="small text-secondary">Empty-cylinder return</div><div class="fw-semibold">' + global.UI.escapeHtml(returnStatusText(order)) + '</div></div></div>' +
+            '<div class="col-12 col-md-6"><div class="border rounded-3 p-3 h-100"><div class="small text-secondary">Created</div><div class="fw-semibold">' + global.UI.dateTime(order.created_at) + '</div></div></div>' +
+            '<div class="col-12 col-md-6"><div class="border rounded-3 p-3 h-100"><div class="small text-secondary">Updated</div><div class="fw-semibold">' + global.UI.dateTime(order.updated_at) + '</div></div></div>' +
+            '<div class="col-12 col-md-6"><div class="border rounded-3 p-3 h-100"><div class="small text-secondary">Delivery Schedule</div><div class="fw-semibold">' + global.UI.escapeHtml(order.delivery_date || 'No date') + ' | ' + global.UI.escapeHtml(order.slot_label || order.time_slot || 'Not available') + '</div></div></div>' +
+            '<div class="col-12 col-md-6"><div class="border rounded-3 p-3 h-100"><div class="small text-secondary">Payment Method</div><div class="fw-semibold">' + global.UI.escapeHtml(order.payment_method || 'COD') + '</div></div></div>' +
+            '<div class="col-12 col-md-6"><div class="border rounded-3 p-3 h-100"><div class="small text-secondary">Purchase Type</div><div class="fw-semibold">' + global.UI.escapeHtml(order.purchase_type || 'PURCHASE') + '</div></div></div>' +
+            '<div class="col-12"><div class="border rounded-3 p-3 h-100"><div class="small text-secondary">Empty-cylinder return</div><div class="fw-semibold">' + global.UI.escapeHtml(returnStatusText(order)) + '</div></div></div>' +
             '</div>' +
             '<h3 class="h5 mb-3">Items</h3>' +
             (items.length
                 ? '<div class="table-responsive"><table class="table table-sm align-middle"><thead><tr><th>Product</th><th>Qty</th><th>Subtotal</th></tr></thead><tbody>' +
-                    items.map(function (item) {
-                        return '<tr><td>' + global.UI.escapeHtml(item.product_name || ('Product #' + item.product_id)) + '</td><td>' + Number(item.quantity || 0) + '</td><td>' + global.UI.money(item.subtotal) + '</td></tr>';
-                    }).join('') +
-                  '</tbody></table></div>'
+                items.map(function (item) {
+                    return '<tr><td>' + global.UI.escapeHtml(item.product_name || ('Product #' + item.product_id)) + '</td><td>' + Number(item.quantity || 0) + '</td><td>' + global.UI.money(item.subtotal) + '</td></tr>';
+                }).join('') +
+                '</tbody></table></div>'
                 : '<p class="text-secondary mb-0">No item breakdown returned by the backend.</p>');
     }
 
@@ -167,19 +167,19 @@
             card.setAttribute('data-order-id', order.id);
             card.innerHTML =
                 '<div class="d-flex flex-column gap-2">' +
-                    '<div class="d-flex justify-content-between gap-3 align-items-start">' +
-                        '<div><h2 class="h5 mb-1">Order #' + order.id + '</h2><div class="small text-secondary">' + global.UI.dateTime(order.created_at) + '</div></div>' +
-                        '<div>' + global.AppUI.statusBadge(order.status) + '</div>' +
-                    '</div>' +
-                    '<div class="small text-secondary">Schedule: ' + global.UI.escapeHtml(order.delivery_date || 'No date') + ' | ' + global.UI.escapeHtml(order.slot_label || order.time_slot || 'Not available') + '</div>' +
-                    '<div class="small text-secondary">Purchase type: ' + global.UI.escapeHtml(order.purchase_type || 'PURCHASE') + '</div>' +
-                    '<div class="small text-secondary">Empty return: ' + global.UI.escapeHtml(returnStatusText(order)) + '</div>' +
-                    '<div class="fw-semibold">Total: ' + global.UI.money(order.total_amount) + '</div>' +
-                    '<div class="d-flex flex-wrap gap-2 pt-1">' +
-                        '<button type="button" class="btn btn-outline-secondary btn-sm" data-action="details">View Details</button>' +
-                        (showCancel ? '<button type="button" class="btn btn-outline-danger btn-sm" data-action="cancel">Cancel</button>' : '') +
-                        (showReorder ? '<button type="button" class="btn btn-success btn-sm" data-action="reorder">Reorder</button>' : '') +
-                    '</div>' +
+                '<div class="d-flex justify-content-between gap-3 align-items-start">' +
+                '<div><h2 class="h5 mb-1">Order #' + order.id + '</h2><div class="small text-secondary">' + global.UI.dateTime(order.created_at) + '</div></div>' +
+                '<div>' + global.AppUI.statusBadge(order.status) + '</div>' +
+                '</div>' +
+                '<div class="small text-secondary">Schedule: ' + global.UI.escapeHtml(order.delivery_date || 'No date') + ' | ' + global.UI.escapeHtml(order.slot_label || order.time_slot || 'Not available') + '</div>' +
+                '<div class="small text-secondary">Purchase type: ' + global.UI.escapeHtml(order.purchase_type || 'PURCHASE') + '</div>' +
+                '<div class="small text-secondary">Empty return: ' + global.UI.escapeHtml(returnStatusText(order)) + '</div>' +
+                '<div class="fw-semibold">Total: ' + global.UI.money(order.total_amount) + '</div>' +
+                '<div class="d-flex flex-wrap gap-2 pt-1">' +
+                '<button type="button" class="btn btn-outline-secondary btn-sm" data-action="details">View Details</button>' +
+                (showCancel ? '<button type="button" class="btn btn-outline-danger btn-sm" data-action="cancel">Cancel</button>' : '') +
+                (showReorder ? '<button type="button" class="btn btn-success btn-sm" data-action="reorder">Reorder</button>' : '') +
+                '</div>' +
                 '</div>';
             container.appendChild(card);
         });
@@ -192,50 +192,50 @@
     function orderCardSkeleton() {
         return '' +
             '<article class="border rounded-3 p-3 mb-3 skeleton-loader">' +
-                '<div class="d-flex flex-column gap-2">' +
-                    '<div class="d-flex justify-content-between gap-3 align-items-start">' +
-                        '<div class="w-100">' +
-                            '<div class="skeleton-line mb-2" style="width: 40%; height: 20px;"></div>' +
-                            '<div class="skeleton-line" style="width: 60%; height: 14px;"></div>' +
-                        '</div>' +
-                        '<div class="skeleton-line flex-shrink-0" style="width: 80px; height: 24px; border-radius: 12px;"></div>' +
-                    '</div>' +
-                    '<div class="skeleton-line" style="width: 50%; height: 14px;"></div>' +
-                    '<div class="skeleton-line" style="width: 40%; height: 14px;"></div>' +
-                    '<div class="skeleton-line" style="width: 45%; height: 14px;"></div>' +
-                    '<div class="skeleton-line mb-2" style="width: 30%; height: 16px;"></div>' +
-                    '<div class="d-flex flex-wrap gap-2 pt-1">' +
-                        '<div class="skeleton-line" style="width: 90px; height: 31px; border-radius: 4px;"></div>' +
-                        '<div class="skeleton-line" style="width: 70px; height: 31px; border-radius: 4px;"></div>' +
-                    '</div>' +
-                '</div>' +
+            '<div class="d-flex flex-column gap-2">' +
+            '<div class="d-flex justify-content-between gap-3 align-items-start">' +
+            '<div class="w-100">' +
+            '<div class="skeleton-line mb-2" style="width: 40%; height: 20px;"></div>' +
+            '<div class="skeleton-line" style="width: 60%; height: 14px;"></div>' +
+            '</div>' +
+            '<div class="skeleton-line flex-shrink-0" style="width: 80px; height: 24px; border-radius: 12px;"></div>' +
+            '</div>' +
+            '<div class="skeleton-line" style="width: 50%; height: 14px;"></div>' +
+            '<div class="skeleton-line" style="width: 40%; height: 14px;"></div>' +
+            '<div class="skeleton-line" style="width: 45%; height: 14px;"></div>' +
+            '<div class="skeleton-line mb-2" style="width: 30%; height: 16px;"></div>' +
+            '<div class="d-flex flex-wrap gap-2 pt-1">' +
+            '<div class="skeleton-line" style="width: 90px; height: 31px; border-radius: 4px;"></div>' +
+            '<div class="skeleton-line" style="width: 70px; height: 31px; border-radius: 4px;"></div>' +
+            '</div>' +
+            '</div>' +
             '</article>';
     }
 
     function orderDetailSkeleton() {
         return '' +
             '<div class="skeleton-loader">' +
-                '<div class="d-flex justify-content-between align-items-start gap-3 mb-3">' +
-                    '<div class="w-100">' +
-                        '<div class="skeleton-line mb-2" style="width: 50%; height: 24px;"></div>' +
-                        '<div class="skeleton-line" style="width: 30%; height: 24px; border-radius: 12px;"></div>' +
-                    '</div>' +
-                    '<div class="text-end w-100 d-flex flex-column align-items-end">' +
-                        '<div class="skeleton-line mb-1" style="width: 40px; height: 14px;"></div>' +
-                        '<div class="skeleton-line" style="width: 80px; height: 20px;"></div>' +
-                    '</div>' +
-                '</div>' +
-                '<div class="skeleton-line mb-4" style="width: 100%; height: 24px; border-radius: 12px;"></div>' +
-                '<div class="row g-3 mb-3">' +
-                    '<div class="col-12 col-md-6"><div class="border rounded-3 p-3 h-100"><div class="skeleton-line mb-2" style="width: 40%; height: 14px;"></div><div class="skeleton-line" style="width: 80%; height: 20px;"></div></div></div>' +
-                    '<div class="col-12 col-md-6"><div class="border rounded-3 p-3 h-100"><div class="skeleton-line mb-2" style="width: 40%; height: 14px;"></div><div class="skeleton-line" style="width: 80%; height: 20px;"></div></div></div>' +
-                    '<div class="col-12 col-md-6"><div class="border rounded-3 p-3 h-100"><div class="skeleton-line mb-2" style="width: 40%; height: 14px;"></div><div class="skeleton-line" style="width: 80%; height: 20px;"></div></div></div>' +
-                    '<div class="col-12 col-md-6"><div class="border rounded-3 p-3 h-100"><div class="skeleton-line mb-2" style="width: 40%; height: 14px;"></div><div class="skeleton-line" style="width: 80%; height: 20px;"></div></div></div>' +
-                    '<div class="col-12 col-md-6"><div class="border rounded-3 p-3 h-100"><div class="skeleton-line mb-2" style="width: 40%; height: 14px;"></div><div class="skeleton-line" style="width: 80%; height: 20px;"></div></div></div>' +
-                    '<div class="col-12"><div class="border rounded-3 p-3 h-100"><div class="skeleton-line mb-2" style="width: 30%; height: 14px;"></div><div class="skeleton-line" style="width: 60%; height: 20px;"></div></div></div>' +
-                '</div>' +
-                '<div class="skeleton-line mb-3" style="width: 20%; height: 20px;"></div>' +
-                '<div class="skeleton-line" style="width: 100%; height: 120px; border-radius: 8px;"></div>' +
+            '<div class="d-flex justify-content-between align-items-start gap-3 mb-3">' +
+            '<div class="w-100">' +
+            '<div class="skeleton-line mb-2" style="width: 50%; height: 24px;"></div>' +
+            '<div class="skeleton-line" style="width: 30%; height: 24px; border-radius: 12px;"></div>' +
+            '</div>' +
+            '<div class="text-end w-100 d-flex flex-column align-items-end">' +
+            '<div class="skeleton-line mb-1" style="width: 40px; height: 14px;"></div>' +
+            '<div class="skeleton-line" style="width: 80px; height: 20px;"></div>' +
+            '</div>' +
+            '</div>' +
+            '<div class="skeleton-line mb-4" style="width: 100%; height: 24px; border-radius: 12px;"></div>' +
+            '<div class="row g-3 mb-3">' +
+            '<div class="col-12 col-md-6"><div class="border rounded-3 p-3 h-100"><div class="skeleton-line mb-2" style="width: 40%; height: 14px;"></div><div class="skeleton-line" style="width: 80%; height: 20px;"></div></div></div>' +
+            '<div class="col-12 col-md-6"><div class="border rounded-3 p-3 h-100"><div class="skeleton-line mb-2" style="width: 40%; height: 14px;"></div><div class="skeleton-line" style="width: 80%; height: 20px;"></div></div></div>' +
+            '<div class="col-12 col-md-6"><div class="border rounded-3 p-3 h-100"><div class="skeleton-line mb-2" style="width: 40%; height: 14px;"></div><div class="skeleton-line" style="width: 80%; height: 20px;"></div></div></div>' +
+            '<div class="col-12 col-md-6"><div class="border rounded-3 p-3 h-100"><div class="skeleton-line mb-2" style="width: 40%; height: 14px;"></div><div class="skeleton-line" style="width: 80%; height: 20px;"></div></div></div>' +
+            '<div class="col-12 col-md-6"><div class="border rounded-3 p-3 h-100"><div class="skeleton-line mb-2" style="width: 40%; height: 14px;"></div><div class="skeleton-line" style="width: 80%; height: 20px;"></div></div></div>' +
+            '<div class="col-12"><div class="border rounded-3 p-3 h-100"><div class="skeleton-line mb-2" style="width: 30%; height: 14px;"></div><div class="skeleton-line" style="width: 60%; height: 20px;"></div></div></div>' +
+            '</div>' +
+            '<div class="skeleton-line mb-3" style="width: 20%; height: 20px;"></div>' +
+            '<div class="skeleton-line" style="width: 100%; height: 120px; border-radius: 8px;"></div>' +
             '</div>';
     }
 
@@ -266,9 +266,6 @@
     var ordersList = document.getElementById('ordersList');
     var orderDetailPanel = document.getElementById('orderDetailPanel');
     var ordersPagination = document.getElementById('ordersPagination');
-    var reorderAddress = document.getElementById('reorderAddress');
-    var reorderDeliveryDate = document.getElementById('reorderDeliveryDate');
-    var reorderTimeSlot = document.getElementById('reorderTimeSlot');
     var orderDetailModalElement = document.getElementById('orderDetailModal');
     var orderDetailModal = orderDetailModalElement ? new bootstrap.Modal(orderDetailModalElement) : null;
     var guard = UI.createAsyncGuard();
@@ -283,31 +280,17 @@
         selectedOrderId: null,
         requestInFlight: false,
         actionInFlight: false,
+        statusFilter: '',
         ordersSignature: '',
         detailSignature: ''
     };
 
-    if (!ordersList || !orderDetailPanel || !reorderAddress || !reorderDeliveryDate || !reorderTimeSlot) {
+    if (!ordersList || !orderDetailPanel) {
         return;
     }
 
     UI.bindLogout('logoutBtn');
     CustomerShellUI.bindHeaderName();
-
-    function todayDateValue() {
-        var now = new Date();
-        return String(now.getFullYear()) + '-' +
-            String(now.getMonth() + 1).padStart(2, '0') + '-' +
-            String(now.getDate()).padStart(2, '0');
-    }
-
-    function initializeReorderSchedule() {
-        var today = todayDateValue();
-        reorderDeliveryDate.min = today;
-        if (!reorderDeliveryDate.value) {
-            reorderDeliveryDate.value = today;
-        }
-    }
 
     function requestOptions() {
         return { signal: pageRequestController.signal };
@@ -334,13 +317,13 @@
             return '';
         }
 
-            return JSON.stringify({
-                id: order.id,
-                status: order.status,
-                updated_at: order.updated_at,
-                delivery_date: order.delivery_date,
-                time_slot: order.time_slot,
-                purchase_type: order.purchase_type,
+        return JSON.stringify({
+            id: order.id,
+            status: order.status,
+            updated_at: order.updated_at,
+            delivery_date: order.delivery_date,
+            time_slot: order.time_slot,
+            purchase_type: order.purchase_type,
             expected_return: order.expected_return,
             returned_qty: order.returned_qty,
             return_status: order.return_status,
@@ -349,16 +332,26 @@
     }
 
     function renderOrders() {
-        if (!ordersPageState.orders.length) {
+        var filteredOrders = ordersPageState.orders;
+        if (ordersPageState.statusFilter) {
+            filteredOrders = ordersPageState.orders.filter(function (order) {
+                var status = String(order.status || '').toUpperCase();
+                if (ordersPageState.statusFilter === 'ACTIVE') {
+                    return status === 'ASSIGNED' || status === 'OUT FOR DELIVERY';
+                }
+                return status === ordersPageState.statusFilter;
+            });
+        }
+
+        if (!filteredOrders.length) {
             CustomerOrdersUI.renderOrdersList(ordersList, [], {
                 paginationContainer: ordersPagination,
                 paginationState: { currentPage: 1, totalPages: 1 }
             });
-            CustomerOrdersUI.renderOrderDetail(orderDetailPanel, null);
             return;
         }
 
-        var pagination = UI.paginate(ordersPageState.orders, ordersPageState.currentPage, ordersPageState.pageSize);
+        var pagination = UI.paginate(filteredOrders, ordersPageState.currentPage, ordersPageState.pageSize);
         ordersPageState.currentPage = pagination.currentPage;
         UI.setPageQuery('orders_page', ordersPageState.currentPage);
         CustomerOrdersUI.renderOrdersList(ordersList, pagination.items, {
@@ -408,10 +401,6 @@
 
             if (!guard.isRunActive(runId)) {
                 return false;
-            }
-
-            if (isInitialLoad && results[0]) {
-                CustomerOrdersUI.renderAddressOptions(reorderAddress, results[0]);
             }
 
             var nextOrders = results[1];
@@ -526,21 +515,41 @@
                 return;
             }
 
-            var payload = {
-                delivery_date: reorderDeliveryDate.value,
-                time_slot: reorderTimeSlot.value
-            };
-            if (!payload.delivery_date) {
-                throw new Error('Choose a delivery date for reorder.');
-            }
-            var selectedAddressId = Number(reorderAddress.value || 0);
-            if (selectedAddressId > 0) {
-                payload.address_id = selectedAddressId;
+            var order = await CustomerOrdersApi.getOrderDetail(orderId, requestOptions());
+            var items = (order.items || []).filter(function (item) {
+                return Number(item.is_reward) !== 1;
+            });
+            if (!items.length) {
+                throw new Error('This order has no reorderable items.');
             }
 
-            var reorderData = await CustomerOrdersApi.reorderOrder(orderId, payload, requestOptions());
-            setMessage('success', 'Reorder created successfully as order #' + reorderData.order_id + '.');
-            await loadOrders(reorderData.order_id, false);
+            var targetCartItemIds = [];
+            for (var i = 0; i < items.length; i++) {
+                var item = items[i];
+                var cartPayload = {
+                    product_id: item.product_id,
+                    quantity: item.quantity,
+                    purchase_type: item.purchase_type || order.purchase_type || 'EXCHANGE'
+                };
+                var response = await API.post('cart', cartPayload, requestOptions());
+                var cartRes = UI.payloadOf(response) || {};
+                var updatedCartItems = cartRes.items || [];
+                var addedItem = updatedCartItems.find(function (ci) {
+                    return Number(ci.product_id) === Number(item.product_id) &&
+                        String(ci.purchase_type || '').toUpperCase() === String(cartPayload.purchase_type || '').toUpperCase();
+                });
+                if (addedItem) {
+                    targetCartItemIds.push(Number(addedItem.id));
+                }
+            }
+
+            globalThis.sessionStorage.setItem('customer_checkout_selection', JSON.stringify(targetCartItemIds));
+
+            var redirectUrl = '/pages/customer/checkout.html';
+            if (order.address_id) {
+                redirectUrl += '?address_id=' + order.address_id;
+            }
+            globalThis.location.href = redirectUrl;
         } catch (error) {
             if (API.isAbortError(error)) {
                 return;
@@ -572,7 +581,26 @@
         });
     }
 
-    initializeReorderSchedule();
+    var orderStatusFilterGroup = document.getElementById('orderStatusFilterGroup');
+    if (orderStatusFilterGroup) {
+        orderStatusFilterGroup.addEventListener('click', function (event) {
+            var button = event.target.closest('button[data-status]');
+            if (!button) {
+                return;
+            }
+
+            var buttons = orderStatusFilterGroup.querySelectorAll('button[data-status]');
+            Array.prototype.forEach.call(buttons, function (btn) {
+                btn.classList.remove('active');
+            });
+            button.classList.add('active');
+
+            ordersPageState.statusFilter = button.getAttribute('data-status');
+            ordersPageState.currentPage = 1;
+            renderOrders();
+        });
+    }
+
     loadOrders(null, true).then(function (didLoad) {
         if (didLoad) {
             startPolling();

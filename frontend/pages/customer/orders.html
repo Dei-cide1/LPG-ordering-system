@@ -19,35 +19,19 @@
     <template id="customerPageContentTemplate">
         <div id="pageMessage" class="alert d-none" role="alert"></div>
 
-        <section class="customer-panel mb-4">
-            <div class="row g-3 align-items-end">
-                <div class="col-12 col-lg-5">
-                    <label for="reorderAddress" class="form-label fw-semibold">Reorder Address</label>
-                    <select id="reorderAddress" class="form-select">
-                        <option value="">Use original address</option>
-                    </select>
-                </div>
-                <div class="col-12 col-lg-3">
-                    <label for="reorderDeliveryDate" class="form-label fw-semibold">Delivery Date</label>
-                    <input id="reorderDeliveryDate" type="date" class="form-control" required />
-                </div>
-                <div class="col-12 col-lg-2">
-                    <label for="reorderTimeSlot" class="form-label fw-semibold">Reorder Time Slot</label>
-                    <select id="reorderTimeSlot" class="form-select">
-                        <option value="MORNING">Morning</option>
-                        <option value="AFTERNOON">Afternoon</option>
-                        <option value="EVENING">Evening</option>
-                    </select>
-                </div>
-                <div class="col-12 col-lg-2 small customer-muted">
-                    Reorder uses the selected schedule and optional replacement address.
-                </div>
-            </div>
-        </section>
 
         <div class="row g-4">
             <div class="col-12">
                 <section class="customer-panel h-100">
+                    <div class="d-flex overflow-x-auto pb-2 mb-3" style="-webkit-overflow-scrolling: touch; scrollbar-width: none;">
+                        <div id="orderStatusFilterGroup" class="btn-group flex-shrink-0" role="group" aria-label="Order status filter">
+                            <button type="button" class="btn btn-outline-secondary active" data-status="">All</button>
+                            <button type="button" class="btn btn-outline-secondary" data-status="PENDING">Pending</button>
+                            <button type="button" class="btn btn-outline-secondary" data-status="ACTIVE">Active</button>
+                            <button type="button" class="btn btn-outline-secondary" data-status="DELIVERED">Delivered</button>
+                            <button type="button" class="btn btn-outline-secondary" data-status="CANCELLED">Cancelled</button>
+                        </div>
+                    </div>
                     <div id="ordersList"></div>
                     <div id="ordersPagination" class="d-none pt-2"></div>
                 </section>

@@ -554,6 +554,21 @@ class OrderService
 
         if ($nextStatus === 'Delivered' && $shouldApplyReward) {
             $this->rewardService->awardMilestoneReward($customerId);
+        } elseif (in_array($nextStatus, ['Cancelled', 'Failed'], true)) {
+            $orderItems = $this->orderItemModel->getByOrder($orderId);
+            $rewardItemsToRestore = [];
+            foreach ($orderItems as $item) {
+                if ((int) ($item['is_reward'] ?? 0) === 1) {
+                    $rewardItemsToRestore[] = [
+                        'product_id' => $item['product_id'],
+                        'quantity' => $item['quantity'],
+                    ];
+                }
+            }
+
+            if ($rewardItemsToRestore !== []) {
+                $this->rewardService->restoreCheckoutRewardItems($customerId, $rewardItemsToRestore);
+            }
         }
 
         $logActorId = $actorUserId ?: $customerId;

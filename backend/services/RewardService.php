@@ -160,6 +160,19 @@ class RewardService
         }
     }
 
+    public function restoreCheckoutRewardItems(int $customerId, array $rewardItems): void
+    {
+        foreach ($rewardItems as $item) {
+            $productId = (int) ($item['product_id'] ?? 0);
+            $quantity = (int) ($item['quantity'] ?? 0);
+            if ($productId <= 0 || $quantity <= 0) {
+                continue;
+            }
+
+            $this->rewardLedgerModel->incrementQuantity($customerId, $productId, $quantity);
+        }
+    }
+
     private function resolveDefaultRewardProduct(): ?array
     {
         $rewardProducts = $this->productService->listRewardProducts();

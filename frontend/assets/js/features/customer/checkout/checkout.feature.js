@@ -457,6 +457,7 @@
         var returnToProductsBtn = document.getElementById('returnToProductsBtn');
         var pageRequestController = new AbortController();
         var guard = global.UI.createAsyncGuard();
+        var initialAddressId = Number(params.get('address_id') || 0);
         var buyNowState = {
             productId: Number(params.get('product_id') || 0),
             quantity: Number(params.get('quantity') || 0),
@@ -474,7 +475,7 @@
             redeemRewards: false,
             purchaseType: buyNowState.purchaseType,
             selectedCartItemIds: [],
-            selectedAddressId: null,
+            selectedAddressId: initialAddressId > 0 ? initialAddressId : null,
             didExplicitlyClearAddress: false,
             reopenAddressSelectionOnEditClose: false,
             addressEditMode: 'edit',
