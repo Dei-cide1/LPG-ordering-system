@@ -92,14 +92,14 @@
         if (elements.metricFailed) elements.metricFailed.textContent = failedCount;
 
         if (elements.recentActivityList) {
-            var recent = (Array.isArray(deliveries) ? deliveries : []).slice().sort(function(a, b) {
+            var recent = (Array.isArray(deliveries) ? deliveries : []).slice().sort(function (a, b) {
                 var timeA = new Date(a.delivered_at || a.failed_at || a.started_at || a.assigned_at || 0).getTime();
                 var timeB = new Date(b.delivered_at || b.failed_at || b.started_at || b.assigned_at || 0).getTime();
                 return timeB - timeA;
             }).slice(0, 5);
 
             if (recent.length > 0) {
-                elements.recentActivityList.innerHTML = recent.map(function(item) {
+                elements.recentActivityList.innerHTML = recent.map(function (item) {
                     var status = String(item.order_status || '').toUpperCase();
                     var badgeClass = 'text-bg-secondary';
                     if (status === 'ASSIGNED') badgeClass = 'text-bg-primary';
@@ -109,11 +109,11 @@
 
                     return '<div class="d-flex justify-content-between align-items-center border-bottom pb-3 mb-3">' +
                         '<div>' +
-                            '<div class="fw-bold text-dark mb-1">Order #' + item.order_id + '</div>' +
-                            '<div class="small">' + global.UI.escapeHtml(item.shipping_address || 'No address') + '</div>' +
+                        '<div class="fw-bold text-dark mb-1">Order #' + item.order_id + '</div>' +
+                        '<div class="small">' + global.UI.escapeHtml(item.shipping_address || 'No address') + '</div>' +
                         '</div>' +
                         '<span class="badge ' + badgeClass + '">' + global.UI.escapeHtml(item.order_status) + '</span>' +
-                    '</div>';
+                        '</div>';
                 }).join('');
             } else {
                 elements.recentActivityList.innerHTML = '<div class="text-muted small py-2">No recent activity found.</div>';

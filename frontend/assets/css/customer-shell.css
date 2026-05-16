@@ -427,6 +427,47 @@ body.customer-shell-page {
     border-radius: var(--aj-radius-sm);
 }
 
+.aj-kpi-pill {
+    display: inline-flex;
+    align-items: center;
+    min-height: 2.85rem;
+    padding: 0.7rem 1rem;
+    border-radius: 999px;
+    font-weight: 700;
+    letter-spacing: 0.01em;
+    border: 1px solid transparent;
+}
+
+.aj-kpi-pill--primary {
+    background: rgba(31, 122, 69, 0.12);
+    border-color: rgba(31, 122, 69, 0.22);
+    color: var(--aj-primary-dark);
+}
+
+.aj-kpi-pill--warning {
+    background: rgba(255, 193, 7, 0.12);
+    border-color: rgba(255, 193, 7, 0.22);
+    color: #997404;
+}
+
+.aj-kpi-pill--success {
+    background: rgba(25, 135, 84, 0.12);
+    border-color: rgba(25, 135, 84, 0.22);
+    color: #0f5132;
+}
+
+.aj-kpi-pill--danger {
+    background: rgba(220, 53, 69, 0.12);
+    border-color: rgba(220, 53, 69, 0.22);
+    color: #842029;
+}
+
+.aj-kpi-pill--secondary {
+    background: rgba(108, 117, 125, 0.12);
+    border-color: rgba(108, 117, 125, 0.22);
+    color: #41464b;
+}
+
 /* Skeleton Loading Animation */
 .skeleton-loader {
     width: 100%;

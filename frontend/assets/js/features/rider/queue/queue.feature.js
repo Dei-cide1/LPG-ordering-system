@@ -38,10 +38,10 @@
 
     function renderPanels(deliveries, availability, elements, tab, timeSlot) {
         var filteredDeliveries = (Array.isArray(deliveries) ? deliveries : []).filter(function (delivery) {
-            var isCorrectTab = tab === 'assigned' 
+            var isCorrectTab = tab === 'assigned'
                 ? String(delivery.order_status || '').toUpperCase() === 'ASSIGNED'
                 : String(delivery.order_status || '').toUpperCase() === 'OUT FOR DELIVERY';
-                
+
             var isCorrectTimeSlot = !timeSlot || String(delivery.time_slot || '') === timeSlot;
             return isCorrectTab && isCorrectTimeSlot;
         });
@@ -184,7 +184,7 @@
         return;
     }
     var QUEUE_POLL_INTERVAL_MS = 15000;
-    
+
     var urlParams = new URLSearchParams(window.location.search);
     var initialTab = urlParams.get('tab');
     if (initialTab !== 'assigned' && initialTab !== 'active') {
@@ -195,7 +195,7 @@
     var queueTabPanel = document.getElementById('queueTabPanel');
     var timeSlotFilterGroup = document.getElementById('queueTimeSlotFilterGroup');
     var refreshQueueBtn = document.getElementById('refreshQueueBtn');
-    
+
     var modalElement = document.getElementById('deliveryActionModal');
     var modalBody = document.getElementById('deliveryActionBody');
     var modalTitle = document.getElementById('deliveryActionTitle');
@@ -210,7 +210,7 @@
     var modalFailureNotes = document.getElementById('deliveryActionFailureNotes');
     var modalFailBtn = document.getElementById('deliveryActionFailBtn');
     var deliveryModal = modalElement ? new bootstrap.Modal(modalElement) : null;
-    
+
     var guard = UI.createAsyncGuard();
     var pageRequestController = new AbortController();
     var pollingHandle = null;
@@ -585,7 +585,7 @@
         openDeliveryModal(delivery, button.getAttribute('data-action'));
     });
 
-    document.body.addEventListener('click', function(event) {
+    document.body.addEventListener('click', function (event) {
         var tabBtn = event.target.closest('.rider-tab');
         if (!tabBtn) {
             return;
@@ -593,7 +593,7 @@
         var newTab = tabBtn.getAttribute('data-tab');
         if (newTab && newTab !== queueState.tab) {
             queueState.tab = newTab;
-            
+
             // update URL silently
             var url = new URL(window.location);
             url.searchParams.set('tab', newTab);

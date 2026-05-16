@@ -97,14 +97,11 @@
 
         summaryContainer.innerHTML = cards.map(function (card) {
             return '' +
-                '<div class="col-6 col-md-6 col-xl-3">' +
-                '<div class="border rounded-4 bg-white h-100 p-2 p-md-3">' +
-                '<div class="small text-uppercase text-secondary fw-semibold mb-2 text-truncate" style="font-size: 0.75rem;">' + global.UI.escapeHtml(card.label) + '</div>' +
-                '<div class="d-flex flex-column flex-sm-row align-items-start align-items-sm-end justify-content-between gap-2">' +
-                '<div class="display-6 fw-bold mb-0 lh-1">' + Number(card.value || 0) + '</div>' +
-                '<span class="badge text-bg-' + card.tone + '">' + global.UI.escapeHtml(card.label) + '</span>' +
-                '</div>' +
-                '</div>' +
+                '<div class="col-12 col-md-6 col-xl-3">' +
+                '<section class="rider-card border-0 shadow-sm h-100 p-3">' +
+                '<p class="text-secondary text-uppercase small fw-semibold mb-2 text-truncate">' + global.UI.escapeHtml(card.label) + '</p>' +
+                '<div class="aj-kpi-pill aj-kpi-pill--' + card.tone + ' fs-6">' + Number(card.value || 0) + '</div>' +
+                '</section>' +
                 '</div>';
         }).join('');
     }
