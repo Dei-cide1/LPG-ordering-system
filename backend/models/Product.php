@@ -321,12 +321,17 @@ class Product
     {
         $stmt = $this->db->prepare(
             'UPDATE products
-             SET empty_stock_quantity = empty_stock_quantity - :qty,
-                 stock_quantity       = stock_quantity + :qty
+             SET empty_stock_quantity = empty_stock_quantity - :qty1,
+                 stock_quantity       = stock_quantity + :qty2
              WHERE id = :id
-               AND empty_stock_quantity >= :qty'
+               AND empty_stock_quantity >= :qty3'
         );
-        $stmt->execute(['id' => $productId, 'qty' => $quantity]);
+        $stmt->execute([
+            'id' => $productId,
+            'qty1' => $quantity,
+            'qty2' => $quantity,
+            'qty3' => $quantity
+        ]);
 
         return $stmt->rowCount() > 0;
     }

@@ -12,6 +12,7 @@ require_once __DIR__ . '/LogService.php';
 require_once __DIR__ . '/ProductService.php';
 require_once __DIR__ . '/ReportService.php';
 require_once __DIR__ . '/../models/OrderItem.php';
+require_once __DIR__ . '/../models/InventoryMovement.php';
 
 class AdminService
 {
@@ -27,6 +28,7 @@ class AdminService
     private ReportService $reportService;
     private User $userModel;
     private OrderItem $orderItemModel;
+    private InventoryMovement $inventoryMovementModel;
 
     public function __construct()
     {
@@ -40,6 +42,7 @@ class AdminService
         $this->reportService = new ReportService();
         $this->userModel = new User();
         $this->orderItemModel = new OrderItem();
+        $this->inventoryMovementModel = new InventoryMovement();
     }
 
     public function listUsers(?string $role = null): array
@@ -423,7 +426,26 @@ class AdminService
 
     public function updateProductStock(int $adminId, int $productId, int $stockQuantity): array
     {
+        $oldProduct = $this->productService->getProductById($productId);
+        if (!$oldProduct) {
+            throw new RuntimeException('Product not found.');
+        }
+        $oldStock = (int) ($oldProduct['stock_quantity'] ?? 0);
+
         $this->productService->updateProductStock($productId, $stockQuantity);
+
+        $diff = $stockQuantity - $oldStock;
+        if ($diff !== 0) {
+            $this->inventoryMovementModel->log(
+                $productId,
+                'MANUAL_ADJUSTMENT',
+                abs($diff),
+                null,
+                null,
+                sprintf('Admin explicitly set stock from %d to %d.', $oldStock, $stockQuantity),
+                $adminId
+            );
+        }
 
         $this->logService->logAdminAction(
             $adminId,
@@ -441,7 +463,26 @@ class AdminService
 
     public function adjustProductStock(int $adminId, int $productId, string $type, int $amount): array
     {
+        $oldProduct = $this->productService->getProductById($productId);
+        if (!$oldProduct) {
+            throw new RuntimeException('Product not found.');
+        }
+        $oldStock = (int) ($oldProduct['stock_quantity'] ?? 0);
+
         $newStock = $this->productService->adjustProductStock($productId, $type, $amount);
+
+        $diff = $newStock - $oldStock;
+        if ($diff !== 0) {
+            $this->inventoryMovementModel->log(
+                $productId,
+                'MANUAL_ADJUSTMENT',
+                abs($diff),
+                null,
+                null,
+                sprintf('Admin %s %d units via stock adjustment (old: %d, new: %d).', $type, abs($diff), $oldStock, $newStock),
+                $adminId
+            );
+        }
 
         $direction = $type === 'add' ? '+' : '-';
         $this->logService->logAdminAction(

@@ -89,7 +89,7 @@
         }
 
         if (missing > 0) {
-            return 'Missing (' + missing + ' not returned)';
+            return 'Complete (' + missing + ' converted to purchase)';
         }
 
         return 'Complete';
