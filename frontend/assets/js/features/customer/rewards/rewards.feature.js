@@ -129,7 +129,7 @@
                     '<div class="d-flex justify-content-between align-items-center">' +
                     '<div>' +
                     '<div class="fw-semibold">Order ' + global.UI.escapeHtml(orderLabel) + '</div>' +
-                    '<div class="small text-secondary">Delivered: ' + global.UI.formatDate(item.delivery_date) + '</div>' +
+                    '<div class="small text-secondary">Delivered: ' + global.UI.dateTime(item.delivery_date) + '</div>' +
                     '</div>' +
                     '<div class="text-end">' +
                     '<div class="fw-semibold">' + global.UI.escapeHtml(item.reward_items) + '</div>' +
