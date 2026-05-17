@@ -726,7 +726,7 @@
         var dateFilter = inventoryLogDateFilter ? inventoryLogDateFilter.value : '';
         
         var filtered = currentInventoryMovements.filter(function (movement) {
-            if (filterValue && movement.type !== filterValue) {
+            if (filterValue && movement.movement_type !== filterValue) {
                 return false;
             }
             if (dateFilter) {
