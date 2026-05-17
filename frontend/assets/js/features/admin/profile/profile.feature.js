@@ -264,7 +264,7 @@
                 var modal = bootstrap.Modal.getInstance(document.getElementById('editProfileModal'));
                 if (modal) modal.hide();
                 
-                UI.showToast('Profile updated successfully.', 'success');
+                showToast('success', 'Profile updated successfully.');
             } catch (error) {
                 if (API.isAbortError(error)) {
                     return;
@@ -323,7 +323,7 @@
                 var modal = bootstrap.Modal.getInstance(document.getElementById('changeEmailModal'));
                 if (modal) modal.hide();
                 
-                UI.showToast('Email updated successfully. Redirecting to login...', 'success');
+                showToast('success', 'Email updated successfully. Redirecting to login...');
                 setTimeout(function () {
                     Auth.logoutAndRedirect();
                 }, 1000);
@@ -373,7 +373,7 @@
                 var modal = bootstrap.Modal.getInstance(document.getElementById('changePasswordModal'));
                 if (modal) modal.hide();
                 
-                UI.showToast('Password changed successfully. Redirecting to login...', 'success');
+                showToast('success', 'Password changed successfully. Redirecting to login...');
                 setTimeout(function () {
                     Auth.logoutAndRedirect();
                 }, 1000);

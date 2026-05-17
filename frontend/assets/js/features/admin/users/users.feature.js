@@ -49,19 +49,19 @@
     }
 
     function updateUserProfile(userId, payload, options) {
-        return global.API.put('admin/users/profile', Object.assign({ user_id: Number(userId) }, payload), options).then(function (response) {
+        return global.API.patch('admin/users', Object.assign({ user_id: Number(userId) }, payload), options).then(function (response) {
             return global.UI.payloadOf(response);
         });
     }
 
     function updateUserEmail(userId, email, options) {
-        return global.API.put('admin/users/email', { user_id: Number(userId), email: email }, options).then(function (response) {
+        return global.API.patch('admin/users', { user_id: Number(userId), email: email }, options).then(function (response) {
             return global.UI.payloadOf(response);
         });
     }
 
     function updateUserPassword(userId, password, options) {
-        return global.API.put('admin/users/password', { user_id: Number(userId), password: password }, options).then(function (response) {
+        return global.API.patch('admin/users', { user_id: Number(userId), new_password: password }, options).then(function (response) {
             return global.UI.payloadOf(response);
         });
     }
