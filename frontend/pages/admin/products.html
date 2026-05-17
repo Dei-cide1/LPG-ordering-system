@@ -298,6 +298,80 @@
         </div>
     </div>
 
+    <!-- Cylinder Restock Modal — warehouse state conversion (empty → filled). -->
+    <!-- This is NOT a stock adjustment. Admin cannot manually set empty_stock_quantity. -->
+    <!-- Empties only accumulate via completed EXCHANGE deliveries (RETURN_EMPTY events). -->
+    <div class="modal fade" id="cylinderRestockModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content border-0 shadow-lg">
+                <div class="modal-header border-0 pb-0">
+                    <div>
+                        <span class="badge text-bg-light border text-uppercase products-section-kicker">Warehouse</span>
+                        <h2 class="modal-title h4 mt-3 mb-1" id="cylinderRestockModalTitle">Restock Cylinders</h2>
+                        <p class="text-secondary mb-0">Convert empty cylinders to full (sellable) cylinders.</p>
+                    </div>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body pt-4">
+                    <div class="rounded-3 p-3 mb-4 border" style="background: rgba(255,255,255,0.03);">
+                        <div class="row g-2 text-center">
+                            <div class="col-6">
+                                <div class="small text-secondary mb-1">Filled (sellable)</div>
+                                <div id="cylinderRestockFilledQty" class="fs-5 fw-bold text-success">—</div>
+                            </div>
+                            <div class="col-6">
+                                <div class="small text-secondary mb-1">Empty (available)</div>
+                                <div id="cylinderRestockEmptyQty" class="fs-5 fw-bold text-warning">—</div>
+                            </div>
+                        </div>
+                    </div>
+                    <label class="form-label fw-semibold" for="cylinderRestockAmount">
+                        Quantity to refill
+                    </label>
+                    <input type="number" id="cylinderRestockAmount" class="form-control form-control-lg"
+                           min="1" step="1" placeholder="e.g. 10" />
+                    <div class="form-text mt-1">
+                        Sends this many empty cylinders for refilling.
+                        Cannot exceed available empties.
+                        This is irreversible — use stock adjustment for corrections.
+                    </div>
+                    <div id="cylinderRestockAlert" class="alert d-none mt-3" role="alert"></div>
+                </div>
+                <div class="modal-footer border-0">
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="button" id="cylinderRestockConfirmBtn" class="btn btn-success">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" fill="currentColor" viewBox="0 0 16 16" class="me-1"><path d="M8 4a.5.5 0 0 1 .5.5v3h3a.5.5 0 0 1 0 1h-3v3a.5.5 0 0 1-1 0v-3h-3a.5.5 0 0 1 0-1h3v-3A.5.5 0 0 1 8 4z"/></svg>
+                        Confirm Restock
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Inventory Movement Log Modal -->
+    <!-- Shows the full audit trail for a single product: RETURN_EMPTY, RESTOCK_REFILL, MANUAL_ADJUSTMENT, etc. -->
+    <div class="modal fade" id="inventoryLogModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered modal-lg modal-dialog-scrollable">
+            <div class="modal-content border-0 shadow-lg">
+                <div class="modal-header border-0 pb-0">
+                    <div>
+                        <span class="badge text-bg-light border text-uppercase products-section-kicker">Audit</span>
+                        <h2 class="modal-title h4 mt-3 mb-1" id="inventoryLogModalTitle">Inventory Log</h2>
+                        <p id="inventoryLogModalSubtitle" class="text-secondary mb-0">Movement history for this product.</p>
+                    </div>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body pt-3">
+                    <div id="inventoryLogBody">
+                        <div class="text-center text-secondary py-5">Loading movements...</div>
+                    </div>
+                </div>
+                <div class="modal-footer border-0">
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Close</button>
+                </div>
+            </div>
+        </div>
+    </div>
 
     <script src="/assets/js/core/config/config.js"></script>
     <script src="/assets/js/core/api/client.js"></script>

@@ -520,18 +520,42 @@ switch ($action) {
 
         switch ($method) {
             case 'GET':
-                if ($productIdSegment !== null || $subAction !== null) {
-                    error_response('Invalid admin products route.', 404);
+                // GET /admin/products — list all products
+                if ($productIdSegment === null && $subAction === null) {
+                    try {
+                        $products = $adminService->listProducts($limit, $offset);
+                        success_response(['products' => $products], 'Products retrieved successfully.');
+                    } catch (RuntimeException $e) {
+                        error_response($e->getMessage(), 422);
+                    } catch (Throwable $e) {
+                        error_response('Unable to retrieve products at the moment.', 500);
+                    }
+                    break;
                 }
 
-                try {
-                    $products = $adminService->listProducts($limit, $offset);
-                    success_response(['products' => $products], 'Products retrieved successfully.');
-                } catch (RuntimeException $e) {
-                    error_response($e->getMessage(), 422);
-                } catch (Throwable $e) {
-                    error_response('Unable to retrieve products at the moment.', 500);
+                // GET /admin/products/{id}/movements — inventory movement history for one product
+                if ($productIdSegment !== null && $subAction === 'movements') {
+                    require_once __DIR__ . '/../models/InventoryMovement.php';
+
+                    $productId = sanitize_int_input($productIdSegment);
+                    if ($productId <= 0) {
+                        error_response('Invalid product id.', 422);
+                    }
+
+                    try {
+                        $movementModel = new InventoryMovement();
+                        $movements = $movementModel->getByProduct($productId, $limit ?: 50, $offset);
+                        success_response(
+                            ['movements' => $movements],
+                            'Inventory movements retrieved successfully.'
+                        );
+                    } catch (Throwable $e) {
+                        error_response('Unable to retrieve inventory movements at the moment.', 500);
+                    }
+                    break;
                 }
+
+                error_response('Invalid admin products route.', 404);
                 break;
 
             case 'POST':
@@ -683,7 +707,22 @@ switch ($action) {
                         success_response(['product' => $product], 'Product status updated successfully.');
                     }
 
-                    error_response('Invalid action. Allowed: stock, adjust_stock, status.', 422);
+                    if ($actionValue === 'restock') {
+                        require_once __DIR__ . '/../services/RestockService.php';
+                        validate_required_fields($payload, ['quantity']);
+                        $quantity = sanitize_int_input($payload['quantity']);
+
+                        if ($quantity <= 0) {
+                            error_response('Restock quantity must be greater than zero.', 422);
+                        }
+
+                        $restockService = new RestockService();
+                        // Correct order: restockProduct(productId, quantity, adminId)
+                        $product = $restockService->restockProduct($productId, $quantity, $adminId);
+                        success_response(['product' => $product], 'Product restocked successfully.');
+                    }
+
+                    error_response('Invalid action. Allowed: stock, adjust_stock, status, restock.', 422);
                 } catch (RuntimeException $e) {
                     error_response($e->getMessage(), 422);
                 } catch (Throwable $e) {

@@ -70,6 +70,22 @@
         });
     }
 
+    function restockCylinders(productId, quantity, options) {
+        return global.API.patch('admin/products', {
+            action: 'restock',
+            product_id: productId,
+            quantity: Number(quantity)
+        }, options).then(function (response) {
+            return global.UI.payloadOf(response);
+        });
+    }
+
+    function getMovements(productId, options) {
+        return global.API.get('admin/products/' + productId + '/movements', {}, options).then(function (response) {
+            return global.UI.payloadOf(response).movements || [];
+        });
+    }
+
     global.AdminProductsApi = {
         listProducts: listProducts,
         createProduct: createProduct,
@@ -78,7 +94,9 @@
         uploadImage: uploadImage,
         updateStock: updateStock,
         adjustStock: adjustStock,
-        updateStatus: updateStatus
+        updateStatus: updateStatus,
+        restockCylinders: restockCylinders,
+        getMovements: getMovements
     };
 })(window);
 
@@ -177,12 +195,21 @@
                 ? '<div class="product-list-row__stat"><span>Price</span><strong>' + global.UI.money(product.price_with_return || 0) + '</strong></div>'
                 : '<div class="product-list-row__stat"><span>With Return</span><strong>' + global.UI.money(product.price_with_return || 0) + '</strong></div>' +
                   '<div class="product-list-row__stat"><span>Without Return</span><strong>' + global.UI.money(product.price_without_return || 0) + '</strong></div>') +
-            '<div class="product-list-row__stat"><span>Stock</span><strong>' + global.UI.escapeHtml(product.stock_quantity) + '</strong></div>' +
+                    '<div class="product-list-row__stat"><span>Filled</span><strong>' + global.UI.escapeHtml(product.stock_quantity) + '</strong></div>' +
+            (Number(product.is_reward || 0) !== 1 && Number(product.empty_stock_quantity || 0) > 0
+                ? '<div class="product-list-row__stat"><span>Empties</span><strong class="text-warning">' + Number(product.empty_stock_quantity) + '</strong></div>'
+                : '') +
             '</div>' +
             '</div>' +
             '<div class="product-list-row__actions">' +
             '<button type="button" data-action="edit" class="btn btn-primary">Edit</button>' +
             '<button type="button" data-action="restock" class="btn btn-outline-primary">Adjust Stock</button>' +
+            (Number(product.is_reward || 0) !== 1 && Number(product.empty_stock_quantity || 0) > 0
+                ? '<button type="button" data-action="cylinder-restock" class="btn btn-outline-warning">Restock Empties (' + Number(product.empty_stock_quantity) + ')</button>'
+                : '') +
+            (Number(product.is_reward || 0) !== 1
+                ? '<button type="button" data-action="inventory-log" class="btn btn-outline-secondary">View Log</button>'
+                : '') +
             '</div>' +
             '</article>';
     }
@@ -290,12 +317,25 @@
     var restockProductLabel = document.getElementById('restockProductLabel');
     var restockCurrentStock = document.getElementById('restockCurrentStock');
     var restockPreviewValue = document.getElementById('restockPreviewValue');
+    var cylinderRestockModalElement = document.getElementById('cylinderRestockModal');
+    var cylinderRestockModalTitle  = document.getElementById('cylinderRestockModalTitle');
+    var cylinderRestockFilledQty   = document.getElementById('cylinderRestockFilledQty');
+    var cylinderRestockEmptyQty    = document.getElementById('cylinderRestockEmptyQty');
+    var cylinderRestockAmount      = document.getElementById('cylinderRestockAmount');
+    var cylinderRestockAlert       = document.getElementById('cylinderRestockAlert');
+    var cylinderRestockConfirmBtn  = document.getElementById('cylinderRestockConfirmBtn');
+    var inventoryLogModalElement   = document.getElementById('inventoryLogModal');
+    var inventoryLogModalTitle     = document.getElementById('inventoryLogModalTitle');
+    var inventoryLogModalSubtitle  = document.getElementById('inventoryLogModalSubtitle');
+    var inventoryLogBody           = document.getElementById('inventoryLogBody');
     var editProductImagePreview = document.getElementById('editProductImagePreview');
     var guard = UI.createAsyncGuard();
     var pageRequestController = new AbortController();
     var createProductModal = createProductModalElement ? new bootstrap.Modal(createProductModalElement) : null;
     var editProductModal = editProductModalElement ? new bootstrap.Modal(editProductModalElement) : null;
     var restockProductModal = restockProductModalElement ? new bootstrap.Modal(restockProductModalElement) : null;
+    var cylinderRestockModal = cylinderRestockModalElement ? new bootstrap.Modal(cylinderRestockModalElement) : null;
+    var inventoryLogModal = inventoryLogModalElement ? new bootstrap.Modal(inventoryLogModalElement) : null;
     var createProductPriceFields = document.getElementById('createProductPriceFields');
     var editProductPriceFields = document.getElementById('editProductPriceFields');
     var createProductRewardPriceField = document.getElementById('createProductRewardPriceField');
@@ -542,6 +582,120 @@
         restockProductModal.show();
     }
 
+    function openCylinderRestockModal(productId) {
+        var product = getProductById(productId);
+        if (!product || !cylinderRestockModal) {
+            return;
+        }
+
+        state.selectedProductId = Number(product.id);
+
+        if (cylinderRestockModalTitle) {
+            cylinderRestockModalTitle.textContent = 'Restock — ' + product.name;
+        }
+        if (cylinderRestockFilledQty) {
+            cylinderRestockFilledQty.textContent = Number(product.stock_quantity || 0);
+        }
+        if (cylinderRestockEmptyQty) {
+            cylinderRestockEmptyQty.textContent = Number(product.empty_stock_quantity || 0);
+        }
+        if (cylinderRestockAmount) {
+            cylinderRestockAmount.value = '';
+            cylinderRestockAmount.max = Number(product.empty_stock_quantity || 0);
+        }
+        if (cylinderRestockAlert) {
+            cylinderRestockAlert.className = 'alert d-none';
+            cylinderRestockAlert.textContent = '';
+        }
+        cylinderRestockModal.show();
+    }
+
+    // Movement type → { label, badge class }
+    var MOVEMENT_TYPE_META = {
+        RETURN_EMPTY:        { label: 'Return Empty',      cls: 'text-bg-warning' },
+        RESTOCK_REFILL:      { label: 'Restock Refill',    cls: 'text-bg-success' },
+        SALE_FILLED:         { label: 'Sale',              cls: 'text-bg-primary' },
+        MANUAL_ADJUSTMENT:   { label: 'Adjustment',        cls: 'text-bg-secondary' },
+        DAMAGED:             { label: 'Damaged',           cls: 'text-bg-danger' },
+        SUPPLIER_PURCHASE:   { label: 'Supplier Purchase', cls: 'text-bg-info' }
+    };
+
+    function movementTypeBadge(type) {
+        var meta = MOVEMENT_TYPE_META[type] || { label: type, cls: 'text-bg-secondary' };
+        return '<span class="badge rounded-pill ' + meta.cls + '">' + meta.label + '</span>';
+    }
+
+    function renderMovementsTable(movements) {
+        if (!movements || movements.length === 0) {
+            return '<div class="text-center text-secondary py-5">No inventory movements recorded yet for this product.</div>';
+        }
+
+        var rows = movements.map(function (m) {
+            var refText = m.reference_id
+                ? '<span class="text-muted small">' + UI.escapeHtml(m.reference_type || '') + ' #' + m.reference_id + '</span>'
+                : '<span class="text-muted small">—</span>';
+            var actor = m.created_by_name
+                ? UI.escapeHtml(m.created_by_name)
+                : '<span class="text-muted">System</span>';
+            var date = m.created_at
+                ? new Date(m.created_at).toLocaleString('en-PH', { dateStyle: 'medium', timeStyle: 'short' })
+                : '—';
+            return '<tr>' +
+                '<td>' + movementTypeBadge(m.movement_type) + '</td>' +
+                '<td class="fw-semibold">' + Number(m.quantity) + '</td>' +
+                '<td>' + refText + '</td>' +
+                '<td>' + actor + '</td>' +
+                '<td class="text-muted small">' + date + '</td>' +
+                '</tr>';
+        }).join('');
+
+        return '<div class="table-responsive">' +
+            '<table class="table table-sm table-hover align-middle mb-0">' +
+            '<thead class="table-light">' +
+            '<tr>' +
+            '<th>Type</th><th>Qty</th><th>Reference</th><th>By</th><th>Date</th>' +
+            '</tr>' +
+            '</thead>' +
+            '<tbody>' + rows + '</tbody>' +
+            '</table>' +
+            '</div>';
+    }
+
+    async function openInventoryLogModal(productId) {
+        var product = getProductById(productId);
+        if (!product || !inventoryLogModal) {
+            return;
+        }
+
+        if (inventoryLogModalTitle) {
+            inventoryLogModalTitle.textContent = 'Inventory Log — ' + product.name;
+        }
+        if (inventoryLogModalSubtitle) {
+            inventoryLogModalSubtitle.textContent =
+                'Filled: ' + Number(product.stock_quantity || 0) +
+                ' · Empties: ' + Number(product.empty_stock_quantity || 0);
+        }
+        if (inventoryLogBody) {
+            inventoryLogBody.innerHTML = '<div class="text-center text-secondary py-5">Loading movements…</div>';
+        }
+
+        inventoryLogModal.show();
+
+        try {
+            var movements = await AdminProductsApi.getMovements(productId, requestOptions());
+            if (inventoryLogBody) {
+                inventoryLogBody.innerHTML = renderMovementsTable(movements);
+            }
+        } catch (err) {
+            if (!API.isAbortError(err) && inventoryLogBody) {
+                inventoryLogBody.innerHTML =
+                    '<div class="alert alert-danger m-3">' +
+                    UI.escapeHtml(AppUI.getErrorMessage(err)) +
+                    '</div>';
+            }
+        }
+    }
+
     async function loadProducts(isSilent) {
         var runId = guard.startRun();
         
@@ -729,6 +883,16 @@
 
         if (action === 'restock') {
             openRestockModal(productId);
+            return;
+        }
+
+        if (action === 'cylinder-restock') {
+            openCylinderRestockModal(productId);
+            return;
+        }
+
+        if (action === 'inventory-log') {
+            openInventoryLogModal(productId);
         }
     });
 
@@ -868,6 +1032,58 @@
             computeRestockPreview();
         }
     });
+
+    if (cylinderRestockConfirmBtn) {
+        cylinderRestockConfirmBtn.addEventListener('click', async function () {
+            var productId = state.selectedProductId;
+            var qty = parseInt(cylinderRestockAmount ? cylinderRestockAmount.value : '', 10);
+
+            if (!qty || qty <= 0) {
+                if (cylinderRestockAlert) {
+                    cylinderRestockAlert.className = 'alert alert-danger mt-3';
+                    cylinderRestockAlert.textContent = 'Enter a valid quantity greater than zero.';
+                }
+                return;
+            }
+
+            var maxQty = cylinderRestockAmount ? Number(cylinderRestockAmount.max || 0) : 0;
+            if (maxQty > 0 && qty > maxQty) {
+                if (cylinderRestockAlert) {
+                    cylinderRestockAlert.className = 'alert alert-danger mt-3';
+                    cylinderRestockAlert.textContent = 'Quantity exceeds available empty cylinders (' + maxQty + ').';
+                }
+                return;
+            }
+
+            UI.setButtonLoading(cylinderRestockConfirmBtn, true, 'Restocking...');
+            if (cylinderRestockAlert) {
+                cylinderRestockAlert.className = 'alert d-none';
+            }
+            setMessage('', '');
+
+            try {
+                await AdminProductsApi.restockCylinders(productId, qty, requestOptions());
+                if (cylinderRestockModal) {
+                    cylinderRestockModal.hide();
+                }
+                setMessage('success', 'Cylinders restocked successfully. Filled stock increased by ' + qty + '.');
+                await loadProducts();
+            } catch (error) {
+                if (API.isAbortError(error)) {
+                    return;
+                }
+                var errMsg = AppUI.getErrorMessage(error);
+                if (cylinderRestockAlert) {
+                    cylinderRestockAlert.className = 'alert alert-danger mt-3';
+                    cylinderRestockAlert.textContent = errMsg;
+                } else {
+                    setMessage('danger', errMsg);
+                }
+            } finally {
+                UI.setButtonLoading(cylinderRestockConfirmBtn, false);
+            }
+        });
+    }
 
     loadProducts(false).then(function() {
         startPolling();

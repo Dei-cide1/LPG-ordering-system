@@ -5,7 +5,9 @@ declare(strict_types=1);
 require_once __DIR__ . '/../config/database.php';
 require_once __DIR__ . '/../models/Delivery.php';
 require_once __DIR__ . '/../models/Order.php';
+require_once __DIR__ . '/../models/Product.php';
 require_once __DIR__ . '/../models/Transaction.php';
+require_once __DIR__ . '/../models/InventoryMovement.php';
 require_once __DIR__ . '/OrderService.php';
 require_once __DIR__ . '/DeliveryScheduleService.php';
 require_once __DIR__ . '/TransactionService.php';
@@ -16,19 +18,23 @@ class DeliveryService
     private Delivery $deliveryModel;
     private Order $orderModel;
     private Transaction $transactionModel;
+    private Product $productModel;
+    private InventoryMovement $inventoryMovementModel;
     private OrderService $orderService;
     private DeliveryScheduleService $deliveryScheduleService;
     private TransactionService $transactionService;
 
     public function __construct()
     {
-        $this->db = Database::getConnection();
-        $this->deliveryModel = new Delivery();
-        $this->orderModel = new Order();
-        $this->transactionModel = new Transaction();
-        $this->orderService = new OrderService();
+        $this->db                     = Database::getConnection();
+        $this->deliveryModel          = new Delivery();
+        $this->orderModel             = new Order();
+        $this->transactionModel       = new Transaction();
+        $this->productModel           = new Product();
+        $this->inventoryMovementModel = new InventoryMovement();
+        $this->orderService           = new OrderService();
         $this->deliveryScheduleService = new DeliveryScheduleService();
-        $this->transactionService = new TransactionService();
+        $this->transactionService     = new TransactionService();
     }
 
     public function assignOrderToStaff(int $orderId, int $staffId, ?string $notes = null): void
@@ -169,6 +175,45 @@ class DeliveryService
 
             $this->orderService->completeOrderDelivery($orderId, $staffId);
             $this->transactionService->confirmPaymentOnDelivery($orderId, $staffId);
+
+            // --- Empty cylinder inventory lifecycle ---
+            // Only applies to EXCHANGE deliveries where the rider actually received empties.
+            // We use resolvedActualQty (what the rider physically received), NOT expected.
+            // Failed deliveries skip this block entirely — no empties were exchanged.
+            if ($resolvedActualQty > 0) {
+                $exchangeItems = $this->orderModel->getExchangeItems($orderId);
+
+                // Build a per-product map of expected EXCHANGE quantities.
+                $expectedByProduct = [];
+                foreach ($exchangeItems as $item) {
+                    $pid = (int) $item['product_id'];
+                    $expectedByProduct[$pid] = ($expectedByProduct[$pid] ?? 0) + (int) $item['quantity'];
+                }
+
+                // Distribute the actual received qty proportionally across products.
+                // Most orders have one product; multi-product EXCHANGE is handled gracefully.
+                $remaining = $resolvedActualQty;
+                foreach ($expectedByProduct as $pid => $expectedQty) {
+                    if ($remaining <= 0) {
+                        break;
+                    }
+
+                    $applyQty = min($remaining, $expectedQty);
+                    $this->productModel->incrementEmptyStock($pid, $applyQty);
+
+                    $this->inventoryMovementModel->log(
+                        $pid,
+                        'RETURN_EMPTY',
+                        $applyQty,
+                        $orderId,
+                        'delivery',
+                        null,
+                        $staffId
+                    );
+
+                    $remaining -= $applyQty;
+                }
+            }
 
             $this->db->commit();
         } catch (Throwable $e) {

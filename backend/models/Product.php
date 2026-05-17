@@ -21,7 +21,8 @@ class Product
     public function findById(int $id): ?array
     {
         $stmt = $this->db->prepare(
-            'SELECT id, name, description, size, price_with_return, price_without_return, stock_quantity, image, is_reward, status, created_at
+            'SELECT id, name, description, size, price_with_return, price_without_return,
+                    stock_quantity, empty_stock_quantity, image, is_reward, status, created_at
              FROM products
              WHERE id = :id
              LIMIT 1'
@@ -35,7 +36,8 @@ class Product
     public function findByIdForUpdate(int $id): ?array
     {
         $stmt = $this->db->prepare(
-            'SELECT id, name, description, size, price_with_return, price_without_return, stock_quantity, image, is_reward, status, created_at
+            'SELECT id, name, description, size, price_with_return, price_without_return,
+                    stock_quantity, empty_stock_quantity, image, is_reward, status, created_at
              FROM products
              WHERE id = :id
              LIMIT 1
@@ -50,7 +52,8 @@ class Product
     public function findByName(string $name): ?array
     {
         $stmt = $this->db->prepare(
-            'SELECT id, name, description, size, price_with_return, price_without_return, stock_quantity, image, is_reward, status, created_at
+            'SELECT id, name, description, size, price_with_return, price_without_return,
+                    stock_quantity, empty_stock_quantity, image, is_reward, status, created_at
              FROM products
              WHERE name = :name
              LIMIT 1'
@@ -72,7 +75,8 @@ class Product
 
         $placeholders = implode(', ', array_fill(0, count($normalized), '?'));
         $sql =
-            "SELECT id, name, description, size, price_with_return, price_without_return, stock_quantity, image, is_reward, status, created_at
+            "SELECT id, name, description, size, price_with_return, price_without_return,
+                    stock_quantity, empty_stock_quantity, image, is_reward, status, created_at
              FROM products
              WHERE id IN ($placeholders)
              ORDER BY id ASC";
@@ -90,7 +94,8 @@ class Product
     public function getAvailableProducts(?int $limit = null, int $offset = 0): array
     {
         $sql =
-            "SELECT id, name, description, size, price_with_return, price_without_return, stock_quantity, image, is_reward, status, created_at
+            "SELECT id, name, description, size, price_with_return, price_without_return,
+                    stock_quantity, empty_stock_quantity, image, is_reward, status, created_at
              FROM products
              WHERE status = 'available'
                AND is_reward = 0
@@ -114,7 +119,8 @@ class Product
     public function getAvailableRewardProducts(?int $limit = null, int $offset = 0): array
     {
         $sql =
-            "SELECT id, name, description, size, price_with_return, price_without_return, stock_quantity, image, is_reward, status, created_at
+            "SELECT id, name, description, size, price_with_return, price_without_return,
+                    stock_quantity, empty_stock_quantity, image, is_reward, status, created_at
              FROM products
              WHERE status = 'available'
                AND is_reward = 1
@@ -138,7 +144,8 @@ class Product
     public function getAll(?int $limit = null, int $offset = 0): array
     {
         $sql =
-            'SELECT id, name, description, size, price_with_return, price_without_return, stock_quantity, image, is_reward, status, created_at
+            'SELECT id, name, description, size, price_with_return, price_without_return,
+                    stock_quantity, empty_stock_quantity, image, is_reward, status, created_at
              FROM products
              ORDER BY CASE WHEN stock_quantity > 0 THEN 1 ELSE 0 END DESC, id DESC';
         $params = [];
@@ -283,6 +290,43 @@ class Product
             'id' => $productId,
             'image' => $imagePath,
         ]);
+
+        return $stmt->rowCount() > 0;
+    }
+
+    /**
+     * Atomically increments empty_stock_quantity by $quantity.
+     * Called by DeliveryService after a completed EXCHANGE delivery.
+     * Must only be called inside an active DB transaction.
+     */
+    public function incrementEmptyStock(int $productId, int $quantity): bool
+    {
+        $stmt = $this->db->prepare(
+            'UPDATE products
+             SET empty_stock_quantity = empty_stock_quantity + :qty
+             WHERE id = :id'
+        );
+        $stmt->execute(['id' => $productId, 'qty' => $quantity]);
+
+        return $stmt->rowCount() > 0;
+    }
+
+    /**
+     * Converts $quantity empty cylinders into filled cylinders atomically.
+     * Guards with empty_stock_quantity >= :qty so the column never goes negative.
+     * Returns false (0 rows affected) when empty stock is insufficient.
+     * Called exclusively by RestockService inside its own transaction.
+     */
+    public function restockFromEmpty(int $productId, int $quantity): bool
+    {
+        $stmt = $this->db->prepare(
+            'UPDATE products
+             SET empty_stock_quantity = empty_stock_quantity - :qty,
+                 stock_quantity       = stock_quantity + :qty
+             WHERE id = :id
+               AND empty_stock_quantity >= :qty'
+        );
+        $stmt->execute(['id' => $productId, 'qty' => $quantity]);
 
         return $stmt->rowCount() > 0;
     }

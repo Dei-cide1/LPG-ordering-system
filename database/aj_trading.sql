@@ -59,6 +59,7 @@ CREATE TABLE `products` (
     price_with_return DECIMAL(10,2) NOT NULL,
     price_without_return DECIMAL(10,2) NOT NULL,
     stock_quantity INT NOT NULL DEFAULT 0,
+    empty_stock_quantity INT NOT NULL DEFAULT 0,
     image VARCHAR(255),
     is_reward BOOLEAN NOT NULL DEFAULT FALSE,
     status ENUM('available', 'unavailable') DEFAULT 'available',
@@ -194,6 +195,32 @@ CREATE TABLE `email_otps` (
     PRIMARY KEY (email, purpose)
 );
 
+-- Tracks every physical inventory state change.
+-- movement_type describes direction — quantity is always positive.
+-- reference_id/reference_type are polymorphic (order, delivery, admin adjustment, etc.).
+CREATE TABLE `inventory_movements` (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    product_id INT NOT NULL,
+    movement_type ENUM(
+        'SALE_FILLED',
+        'RETURN_EMPTY',
+        'RESTOCK_REFILL',
+        'MANUAL_ADJUSTMENT',
+        'DAMAGED',
+        'SUPPLIER_PURCHASE'
+    ) NOT NULL,
+    quantity INT NOT NULL,
+    reference_id INT NULL,
+    reference_type VARCHAR(50) NULL,
+    notes TEXT NULL,
+    created_by INT NULL,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT fk_inventory_movements_product
+        FOREIGN KEY (product_id) REFERENCES products(id),
+    CONSTRAINT fk_inventory_movements_user
+        FOREIGN KEY (created_by) REFERENCES users(id)
+);
+
 CREATE INDEX `idx_users_role_id` ON `users`(role, id);
 CREATE INDEX `idx_customer_addresses_customer_default_id` ON `customer_addresses`(customer_id, is_default, id);
 CREATE INDEX `idx_products_status_id` ON `products`(status, id);
@@ -206,6 +233,7 @@ CREATE INDEX `idx_activity_logs_user_action_created_id` ON `activity_logs`(user_
 CREATE INDEX `idx_activity_logs_created_id` ON `activity_logs`(created_at, id);
 CREATE INDEX `idx_orders_order_number` ON `orders`(order_number);
 CREATE INDEX `idx_transactions_transaction_number` ON `transactions`(transaction_number);
+CREATE INDEX `idx_inventory_movements_product_created` ON `inventory_movements`(product_id, created_at, id);
 
 -- ---------------------------------------------------------------------------
 -- Seed data
@@ -311,3 +339,4 @@ ALTER TABLE `cancellation_requests` AUTO_INCREMENT = 2;
 ALTER TABLE `reward_ledger` AUTO_INCREMENT = 1;
 ALTER TABLE `transactions` AUTO_INCREMENT = 5;
 ALTER TABLE `activity_logs` AUTO_INCREMENT = 5;
+ALTER TABLE `inventory_movements` AUTO_INCREMENT = 1;
