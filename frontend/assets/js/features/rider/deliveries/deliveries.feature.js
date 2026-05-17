@@ -185,7 +185,8 @@
         var isAssigned = delivery.order_status === 'Assigned';
         var canAct = currentTab === 'active';
 
-        elements.modalTitle.textContent = 'Order #' + delivery.order_id;
+        var orderLabel = delivery.order_number || ('#' + delivery.order_id);
+        elements.modalTitle.textContent = 'Order ' + orderLabel;
         elements.modalKicker.textContent = currentTab === 'active'
             ? (isAssigned ? 'Assigned Delivery' : 'Out for Delivery')
             : (currentTab === 'delivered' ? 'Delivered Delivery' : (currentTab === 'failed' ? 'Failed Delivery' : 'Cancelled Delivery'));

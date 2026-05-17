@@ -80,6 +80,7 @@ CREATE TABLE `cart_items` (
 
 CREATE TABLE `orders` (
     id INT AUTO_INCREMENT PRIMARY KEY,
+    order_number VARCHAR(30) NULL UNIQUE,
     customer_id INT NOT NULL,
     address_id INT NOT NULL,
     delivery_name VARCHAR(100) NOT NULL,
@@ -160,6 +161,7 @@ CREATE TABLE `reward_ledger` (
 
 CREATE TABLE `transactions` (
     id INT AUTO_INCREMENT PRIMARY KEY,
+    transaction_number VARCHAR(30) NULL UNIQUE,
     order_id INT NOT NULL UNIQUE,
     amount DECIMAL(10,2) NOT NULL,
     payment_status ENUM('Paid', 'Unpaid') DEFAULT 'Unpaid',
@@ -202,6 +204,8 @@ CREATE INDEX `idx_orders_status_id` ON `orders`(status, id);
 CREATE INDEX `idx_deliveries_staff_assigned_id` ON `deliveries`(staff_id, assigned_at, id);
 CREATE INDEX `idx_activity_logs_user_action_created_id` ON `activity_logs`(user_id, action, created_at, id);
 CREATE INDEX `idx_activity_logs_created_id` ON `activity_logs`(created_at, id);
+CREATE INDEX `idx_orders_order_number` ON `orders`(order_number);
+CREATE INDEX `idx_transactions_transaction_number` ON `transactions`(transaction_number);
 
 -- ---------------------------------------------------------------------------
 -- Seed data
@@ -251,12 +255,12 @@ INSERT INTO `cart_items` (id, customer_id, product_id, quantity, purchase_type, 
 (1, 4, 1, 1, 'EXCHANGE', 0),
 (3, 6, 2, 1, 'EXCHANGE', 0);
 
-INSERT INTO `orders` (id, customer_id, address_id, delivery_name, delivery_phone, delivery_address_line, delivery_barangay, delivery_city, status, delivery_date, time_slot, payment_method, total_amount, purchase_type, cylinder_qty, requires_return, returned_qty, return_status, returned_at, returned_by) VALUES
-(1, 4, 1, 'Ana Reyes', '09170000004', 'Blk 3 Lot 12, Sto Nino St.', 'Poblacion', 'Mabalacat City', 'Delivered', '2026-03-24', 'MORNING', 'Cash on Delivery', 920.00, 'EXCHANGE', 0, 0, 1, 'COMPLETE', '2026-03-24 09:10:00', 2),
-(2, 5, 3, 'Leo Garcia', '09170000005', 'Purok 5, Orchid Lane', 'Dolores', 'Mabalacat City', 'Out for Delivery', '2026-03-28', 'AFTERNOON', 'Cash on Delivery', 1850.00, 'EXCHANGE', 0, 0, 0, 'PENDING', NULL, NULL),
-(3, 4, 2, 'Ana Reyes', '09170000004', 'McArthur Highway Corner Rizal', 'Dau', 'Mabalacat City', 'Cancelled', '2026-03-28', 'EVENING', 'Cash on Delivery', 2850.00, 'PURCHASE', 0, 0, 0, 'COMPLETE', NULL, NULL),
-(5, 4, 1, 'Ana Reyes', '09170000004', 'Blk 3 Lot 12, Sto Nino St.', 'Poblacion', 'Mabalacat City', 'Delivered', '2026-03-26', 'AFTERNOON', 'Cash on Delivery', 1840.00, 'EXCHANGE', 0, 0, 1, 'MISSING', '2026-03-26 15:20:00', 3),
-(6, 5, 3, 'Leo Garcia', '09170000005', 'Purok 5, Orchid Lane', 'Dolores', 'Mabalacat City', 'Failed', '2026-03-28', 'EVENING', 'Cash on Delivery', 920.00, 'EXCHANGE', 0, 0, 0, 'PENDING', NULL, NULL);
+INSERT INTO `orders` (id, order_number, customer_id, address_id, delivery_name, delivery_phone, delivery_address_line, delivery_barangay, delivery_city, status, delivery_date, time_slot, payment_method, total_amount, purchase_type, cylinder_qty, requires_return, returned_qty, return_status, returned_at, returned_by) VALUES
+(1, 'ORD-20260324-0001', 4, 1, 'Ana Reyes', '09170000004', 'Blk 3 Lot 12, Sto Nino St.', 'Poblacion', 'Mabalacat City', 'Delivered', '2026-03-24', 'MORNING', 'Cash on Delivery', 920.00, 'EXCHANGE', 0, 0, 1, 'COMPLETE', '2026-03-24 09:10:00', 2),
+(2, 'ORD-20260328-0002', 5, 3, 'Leo Garcia', '09170000005', 'Purok 5, Orchid Lane', 'Dolores', 'Mabalacat City', 'Out for Delivery', '2026-03-28', 'AFTERNOON', 'Cash on Delivery', 1850.00, 'EXCHANGE', 0, 0, 0, 'PENDING', NULL, NULL),
+(3, 'ORD-20260328-0003', 4, 2, 'Ana Reyes', '09170000004', 'McArthur Highway Corner Rizal', 'Dau', 'Mabalacat City', 'Cancelled', '2026-03-28', 'EVENING', 'Cash on Delivery', 2850.00, 'PURCHASE', 0, 0, 0, 'COMPLETE', NULL, NULL),
+(5, 'ORD-20260326-0005', 4, 1, 'Ana Reyes', '09170000004', 'Blk 3 Lot 12, Sto Nino St.', 'Poblacion', 'Mabalacat City', 'Delivered', '2026-03-26', 'AFTERNOON', 'Cash on Delivery', 1840.00, 'EXCHANGE', 0, 0, 1, 'MISSING', '2026-03-26 15:20:00', 3),
+(6, 'ORD-20260328-0006', 5, 3, 'Leo Garcia', '09170000005', 'Purok 5, Orchid Lane', 'Dolores', 'Mabalacat City', 'Failed', '2026-03-28', 'EVENING', 'Cash on Delivery', 920.00, 'EXCHANGE', 0, 0, 0, 'PENDING', NULL, NULL);
 
 INSERT INTO `order_items` (id, order_id, product_id, quantity, purchase_type, return_empty, unit_price, subtotal) VALUES
 (1, 1, 1, 1, 'EXCHANGE', 0, 920.00, 920.00),
@@ -274,11 +278,11 @@ INSERT INTO `deliveries` (id, order_id, staff_id, empty_received, assigned_at, s
 INSERT INTO `cancellation_requests` (id, order_id, requested_by, reason, status) VALUES
 (1, 3, 4, 'Customer changed schedule due to travel.', 'Pending');
 
-INSERT INTO `transactions` (id, order_id, amount, payment_status, confirmed_by, confirmed_at) VALUES
-(1, 1, 920.00, 'Paid', 2, '2026-03-24 09:10:00'),
-(2, 2, 1850.00, 'Unpaid', NULL, NULL),
-(3, 5, 1840.00, 'Paid', 3, '2026-03-26 15:20:00'),
-(4, 6, 920.00, 'Unpaid', NULL, NULL);
+INSERT INTO `transactions` (id, transaction_number, order_id, amount, payment_status, confirmed_by, confirmed_at) VALUES
+(1, 'TXN-20260324-0001', 1, 920.00, 'Paid', 2, '2026-03-24 09:10:00'),
+(2, 'TXN-20260328-0002', 2, 1850.00, 'Unpaid', NULL, NULL),
+(3, 'TXN-20260326-0003', 5, 1840.00, 'Paid', 3, '2026-03-26 15:20:00'),
+(4, 'TXN-20260328-0004', 6, 920.00, 'Unpaid', NULL, NULL);
 
 INSERT INTO `activity_logs` (id, user_id, action, description, reference_id, reference_type, created_at) VALUES
 (1, 1, 'CREATE_PRODUCT', 'Admin created initial LPG products.', 1, 'product', '2026-03-23 08:00:00'),

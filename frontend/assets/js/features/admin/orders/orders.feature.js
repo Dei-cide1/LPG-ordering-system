@@ -45,7 +45,7 @@
             var matchesStatus = !status || order.status === status;
             var matchesTimeSlot = !timeSlot || String(order.time_slot || '') === timeSlot;
             var matchesDeliveryDate = !deliveryDate || String(order.delivery_date || '') === deliveryDate;
-            var haystack = String(order.id) + ' ' + String(order.customer_id);
+            var haystack = String(order.id) + ' ' + String(order.customer_id) + ' ' + String(order.order_number || '') + ' ' + String(order.delivery_name || '');
             var matchesSearch = !search || haystack.toLowerCase().indexOf(search) !== -1;
             return matchesStatus && matchesTimeSlot && matchesDeliveryDate && matchesSearch;
         });
@@ -83,14 +83,15 @@
         var options = buildStaffOptions(staffCache);
 
         orders.forEach(function (order) {
+            var orderLabel = order.order_number || ('ORD-' + order.id);
             var card = document.createElement('article');
             card.className = 'admin-order-card border rounded-3 p-3 mb-3';
             card.setAttribute('data-order-id', order.id);
             card.innerHTML =
                 '<div class="admin-order-card__layout d-flex flex-column flex-xl-row justify-content-between gap-3">' +
                 '<div class="admin-order-card__summary">' +
-                '<h2 class="h5 mb-1">Order #' + order.id + '</h2>' +
-                '<div class="text-secondary small mb-2">Customer #' + order.customer_id + ' | ' + global.UI.dateTime(order.created_at) + '</div>' +
+                '<h2 class="h5 mb-1">' + global.UI.escapeHtml(orderLabel) + '</h2>' +
+                '<div class="text-secondary small mb-2">ID: ' + order.id + ' | Customer #' + order.customer_id + ' | ' + global.UI.dateTime(order.created_at) + '</div>' +
                 '<div class="mb-2">' + global.AppUI.statusBadge(order.status) + '</div>' +
                 '<div class="small text-secondary">Schedule: ' + global.UI.escapeHtml(order.delivery_date || 'No date') + ' | ' + global.UI.escapeHtml(order.slot_label || order.time_slot || 'Not available') + '</div>' +
                 (Number(order.is_active_overdue || 0) === 1 ? '<div class="small text-danger fw-semibold">Overdue active backlog</div>' : '') +
@@ -107,6 +108,7 @@
                 '<div class="admin-order-card__assign row g-2 align-items-end">' +
                 '<div class="col-12"><label class="form-label small fw-semibold">Assign rider</label><select data-role="staff" class="form-select form-select-sm">' + options + '</select></div>' +
                 '<div class="col-12 d-grid"><button type="button" class="btn btn-primary btn-sm" data-action="assign" ' + (order.status === 'Pending' ? '' : 'disabled') + '>Assign Order</button></div>' +
+                (order.status === 'Delivered' ? '<div class="col-12 d-grid mt-2"><button type="button" data-action="view-receipt" data-url="' + global.API_CONFIG.baseUrl + '/orders/' + order.id + '/receipt?token=' + encodeURIComponent(global.Auth.getToken() || '') + '" class="btn btn-outline-secondary btn-sm">Download Receipt</button></div>' : '') +
                 '</div>' +
                 '</div>';
             container.appendChild(card);
@@ -183,7 +185,7 @@
 
     // Header Search Setup
     var headerControls = UI.setupHeaderSearch({
-        placeholder: 'Search by Order ID or customer ID...',
+        placeholder: 'Search by order no., ID, or customer name...',
         searchId: 'searchFilter',
         filterTarget: '#ordersFilterModal'
     });
@@ -418,6 +420,15 @@
             setMessage('danger', AppUI.getErrorMessage(error));
         } finally {
             UI.setButtonLoading(button, false);
+        }
+    });
+
+    ordersList.addEventListener('click', function(event) {
+        var btn = event.target.closest('button[data-action="view-receipt"]');
+        if (!btn) return;
+        var url = btn.getAttribute('data-url');
+        if (url) {
+            UI.showIframeModal('Order Receipt', url);
         }
     });
 

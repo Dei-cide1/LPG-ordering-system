@@ -8,7 +8,7 @@ require_once __DIR__ . '/../middleware/validation.php';
 require_once __DIR__ . '/../services/OrderService.php';
 require_once __DIR__ . '/../services/StaffService.php';
 
-$authUser = require_auth(['customer', 'staff']);
+$authUser = require_auth(['customer', 'staff', 'admin']);
 $authRole = (string) $authUser['role'];
 $customerId = $authRole === 'customer' ? (int) $authUser['id'] : 0;
 $method = strtoupper($_SERVER['REQUEST_METHOD'] ?? '');
@@ -49,7 +49,7 @@ if (!function_exists('reject_unsupported_order_fields')) {
 
 switch ($method) {
     case 'GET':
-        if ($authRole !== 'customer') {
+        if ($authRole !== 'customer' && $nestedAction !== 'receipt') {
             error_response('Forbidden.', 403);
         }
 
@@ -58,6 +58,27 @@ switch ($method) {
                 $orderId = sanitize_int_input($subAction);
                 if ($orderId <= 0) {
                     error_response('Invalid order id.', 422);
+                }
+
+                if ($nestedAction === 'receipt') {
+                    $order = $orderService->getOrderDetails($orderId);
+                    
+                    if ($authRole === 'customer' && (int)$order['customer_id'] !== $customerId) {
+                        error_response('Forbidden.', 403);
+                    }
+
+                    require_once __DIR__ . '/../models/Transaction.php';
+                    $transactionModel = new Transaction();
+                    $transaction = $transactionModel->getByOrder($orderId);
+                    $items = $order['items'] ?? [];
+
+                    ob_start();
+                    require __DIR__ . '/../views/receipt.php';
+                    $html = ob_get_clean();
+
+                    header('Content-Type: text/html');
+                    echo $html;
+                    exit;
                 }
 
                 $order = $orderService->getCustomerOrderDetails($customerId, $orderId);
@@ -126,6 +147,7 @@ switch ($method) {
                 $result = $orderService->createFromReorder($orderId, $customerId, $deliveryDate, $timeSlot, $addressId);
                 success_response([
                     'order_id' => $result['order_id'],
+                    'order_number' => $result['order_number'] ?? null,
                     'status' => 'Pending',
                 ], 'Order reordered successfully.', 201);
             }

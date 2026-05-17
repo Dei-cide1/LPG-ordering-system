@@ -30,6 +30,19 @@ class Transaction
         return (int) $this->db->lastInsertId();
     }
 
+    public function assignTransactionNumber(int $transactionId): string
+    {
+        $datePart = date('Ymd');
+        $txnNumber = sprintf('TXN-%s-%04d', $datePart, $transactionId);
+
+        $stmt = $this->db->prepare(
+            'UPDATE transactions SET transaction_number = :txn_number WHERE id = :id AND transaction_number IS NULL'
+        );
+        $stmt->execute(['txn_number' => $txnNumber, 'id' => $transactionId]);
+
+        return $txnNumber;
+    }
+
     public function markPaid(int $orderId): bool
     {
         $stmt = $this->db->prepare(
@@ -81,7 +94,7 @@ class Transaction
     public function getByOrder(int $orderId): ?array
     {
         $stmt = $this->db->prepare(
-            'SELECT t.id, t.order_id, o.customer_id, t.amount, t.payment_status, t.confirmed_by, t.confirmed_at
+            'SELECT t.id, t.transaction_number, t.order_id, o.customer_id, t.amount, t.payment_status, t.confirmed_by, t.confirmed_at
              FROM transactions t
              INNER JOIN orders o ON o.id = t.order_id
              WHERE t.order_id = :order_id

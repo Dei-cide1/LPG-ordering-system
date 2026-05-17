@@ -107,9 +107,10 @@
                     if (status === 'DELIVERED') badgeClass = 'text-bg-success';
                     if (status === 'FAILED') badgeClass = 'text-bg-danger';
 
-                    return '<div class="d-flex justify-content-between align-items-center border-bottom pb-3 mb-3">' +
+                    var orderLabel = item.order_number || ('#' + item.order_id);
+                    return '<div class="d-flex justify-content-between align-items-center py-2 border-bottom">' +
                         '<div>' +
-                        '<div class="fw-bold text-dark mb-1">Order #' + item.order_id + '</div>' +
+                        '<div class="fw-bold text-dark mb-1">Order ' + global.UI.escapeHtml(orderLabel) + '</div>' +
                         '<div class="small">' + global.UI.escapeHtml(item.shipping_address || 'No address') + '</div>' +
                         '</div>' +
                         '<span class="badge ' + badgeClass + '">' + global.UI.escapeHtml(item.order_status) + '</span>' +

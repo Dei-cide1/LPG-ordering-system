@@ -121,10 +121,14 @@
         }
 
         var items = Array.isArray(order.items) ? order.items : [];
+        var orderLabel = order.order_number || ('ORD-' + order.id);
         container.innerHTML =
             '<div class="d-flex justify-content-between align-items-start gap-3 mb-3">' +
-            '<div><h2 class="h4 mb-1">Order #' + order.id + '</h2><div class="text-secondary">' + global.AppUI.statusBadge(order.status) + '</div></div>' +
-            '<div class="text-end"><div class="small text-secondary">Total</div><div class="fw-semibold">' + global.UI.money(order.total_amount) + '</div></div>' +
+            '<div><h2 class="h4 mb-1">' + global.UI.escapeHtml(orderLabel) + '</h2><div class="text-secondary">' + global.AppUI.statusBadge(order.status) + '</div></div>' +
+            '<div class="text-end">' +
+            '<div class="small text-secondary">Total</div><div class="fw-semibold">' + global.UI.money(order.total_amount) + '</div>' +
+            (order.status === 'Delivered' ? '<div class="mt-2"><button type="button" data-action="view-receipt" data-url="' + global.API_CONFIG.baseUrl + '/orders/' + order.id + '/receipt?token=' + encodeURIComponent(global.Auth.getToken() || '') + '" class="btn btn-outline-primary btn-sm">Download Receipt</button></div>' : '') +
+            '</div>' +
             '</div>' +
             '<div class="mb-3">' + orderTimeline(order) + '</div>' +
             '<div class="card bg-light border-0 mb-3">' +
@@ -168,26 +172,24 @@
         }
 
         orders.forEach(function (order) {
+            var orderLabel = order.order_number || ('ORD-' + order.id);
             var showCancel = canCancelOrder(order.status);
             var showReorder = canReorderOrder(order.status);
             var card = document.createElement('article');
             card.className = 'border rounded-3 p-3 mb-3';
             card.setAttribute('data-order-id', order.id);
             card.innerHTML =
-                '<div class="d-flex flex-column gap-2">' +
-                '<div class="d-flex justify-content-between gap-3 align-items-start">' +
-                '<div><h2 class="h5 mb-1">Order #' + order.id + '</h2><div class="small text-secondary">' + global.UI.dateTime(order.created_at) + '</div></div>' +
-                '<div>' + global.AppUI.statusBadge(order.status) + '</div>' +
+                '<div class="row align-items-center g-2">' +
+                '<div class="col-12 col-md-3"><h2 class="h5 mb-1">' + global.UI.escapeHtml(orderLabel) + '</h2><div class="small text-secondary">' + global.UI.dateTime(order.created_at) + '</div></div>' +
+                '<div class="col-12 col-md-3"><div class="fw-semibold text-truncate">Type: ' + global.UI.escapeHtml(order.purchase_type || 'PURCHASE') + '</div><div class="small text-secondary">Return: ' + global.UI.escapeHtml(returnStatusText(order)) + '</div></div>' +
+                '<div class="col-6 col-md-2"><div class="small text-secondary mb-1">Schedule</div><div class="small fw-semibold">' + global.UI.escapeHtml(order.delivery_date || 'No date') + '</div><div class="small text-secondary">' + global.UI.escapeHtml(order.slot_label || order.time_slot || 'Any') + '</div></div>' +
+                '<div class="col-6 col-md-2"><div class="small text-secondary mb-1">Total</div><div class="fw-semibold">' + global.UI.money(order.total_amount) + '</div></div>' +
+                '<div class="col-12 col-md-2 text-md-end">' + global.AppUI.statusBadge(order.status) + '</div>' +
                 '</div>' +
-                '<div class="small text-secondary">Schedule: ' + global.UI.escapeHtml(order.delivery_date || 'No date') + ' | ' + global.UI.escapeHtml(order.slot_label || order.time_slot || 'Not available') + '</div>' +
-                '<div class="small text-secondary">Purchase type: ' + global.UI.escapeHtml(order.purchase_type || 'PURCHASE') + '</div>' +
-                '<div class="small text-secondary">Empty return: ' + global.UI.escapeHtml(returnStatusText(order)) + '</div>' +
-                '<div class="fw-semibold">Total: ' + global.UI.money(order.total_amount) + '</div>' +
-                '<div class="d-flex flex-wrap gap-2 pt-1">' +
+                '<div class="d-flex flex-wrap gap-2 pt-2 border-top mt-2">' +
                 '<button type="button" class="btn btn-outline-secondary btn-sm" data-action="details">View Details</button>' +
                 (showCancel ? '<button type="button" class="btn btn-outline-danger btn-sm" data-action="cancel">Cancel</button>' : '') +
                 (showReorder ? '<button type="button" class="btn btn-success btn-sm" data-action="reorder">Reorder</button>' : '') +
-                '</div>' +
                 '</div>';
             container.appendChild(card);
         });
@@ -200,22 +202,16 @@
     function orderCardSkeleton() {
         return '' +
             '<article class="border rounded-3 p-3 mb-3 skeleton-loader">' +
-            '<div class="d-flex flex-column gap-2">' +
-            '<div class="d-flex justify-content-between gap-3 align-items-start">' +
-            '<div class="w-100">' +
-            '<div class="skeleton-line mb-2" style="width: 40%; height: 20px;"></div>' +
-            '<div class="skeleton-line" style="width: 60%; height: 14px;"></div>' +
+            '<div class="row align-items-center g-2">' +
+            '<div class="col-12 col-md-3"><div class="skeleton-line mb-2" style="width: 40%; height: 20px;"></div><div class="skeleton-line" style="width: 60%; height: 14px;"></div></div>' +
+            '<div class="col-12 col-md-3"><div class="skeleton-line mb-2" style="width: 55%; height: 16px;"></div><div class="skeleton-line" style="width: 45%; height: 14px;"></div></div>' +
+            '<div class="col-6 col-md-2"><div class="skeleton-line mb-2" style="width: 60%; height: 14px;"></div><div class="skeleton-line mb-1" style="width: 80%; height: 14px;"></div><div class="skeleton-line" style="width: 50%; height: 14px;"></div></div>' +
+            '<div class="col-6 col-md-2"><div class="skeleton-line mb-2" style="width: 40%; height: 14px;"></div><div class="skeleton-line" style="width: 70%; height: 16px;"></div></div>' +
+            '<div class="col-12 col-md-2 d-flex justify-content-md-end"><div class="skeleton-line" style="width: 80px; height: 24px; border-radius: 12px;"></div></div>' +
             '</div>' +
-            '<div class="skeleton-line flex-shrink-0" style="width: 80px; height: 24px; border-radius: 12px;"></div>' +
-            '</div>' +
-            '<div class="skeleton-line" style="width: 50%; height: 14px;"></div>' +
-            '<div class="skeleton-line" style="width: 40%; height: 14px;"></div>' +
-            '<div class="skeleton-line" style="width: 45%; height: 14px;"></div>' +
-            '<div class="skeleton-line mb-2" style="width: 30%; height: 16px;"></div>' +
-            '<div class="d-flex flex-wrap gap-2 pt-1">' +
+            '<div class="d-flex flex-wrap gap-2 pt-2 border-top mt-2">' +
             '<div class="skeleton-line" style="width: 90px; height: 31px; border-radius: 4px;"></div>' +
             '<div class="skeleton-line" style="width: 70px; height: 31px; border-radius: 4px;"></div>' +
-            '</div>' +
             '</div>' +
             '</article>';
     }
@@ -579,6 +575,17 @@
 
             ordersPageState.currentPage = Number(button.getAttribute('data-page-target') || 1);
             renderOrders();
+        });
+    }
+
+    if (orderDetailPanel) {
+        orderDetailPanel.addEventListener('click', function(event) {
+            var btn = event.target.closest('button[data-action="view-receipt"]');
+            if (!btn) return;
+            var url = btn.getAttribute('data-url');
+            if (url) {
+                UI.showIframeModal('Order Receipt', url);
+            }
         });
     }
 

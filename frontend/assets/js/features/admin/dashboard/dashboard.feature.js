@@ -90,11 +90,12 @@
                     header +
                     '<div class="table-responsive">' +
                         '<table class="table table-sm align-middle mb-0">' +
-                            '<thead><tr><th>Order ID</th><th>Customer</th><th>Status</th><th>Total</th><th>Time</th></tr></thead>' +
+                            '<thead><tr><th>Order No.</th><th>Customer</th><th>Status</th><th>Total</th><th>Time</th></tr></thead>' +
                             '<tbody>' +
                                 orders.map(function (order) {
+                                    var orderLabel = order.order_number || ('#' + order.order_id);
                                     return '<tr>' +
-                                        '<td>#' + global.UI.escapeHtml(order.order_id) + '</td>' +
+                                        '<td>' + global.UI.escapeHtml(orderLabel) + '</td>' +
                                         '<td>' + global.UI.escapeHtml(order.customer) + '</td>' +
                                         '<td>' + global.AppUI.statusBadge(order.status) + '</td>' +
                                         '<td>' + global.UI.money(order.total) + '</td>' +
@@ -332,7 +333,7 @@
                 revenue: Number(today.revenue || 0)
             },
             recentOrders: recentOrders.map(function (order) {
-                return [order.order_id, order.status, order.total, order.time];
+                return [order.order_id, order.order_number, order.status, order.total, order.time];
             }),
             staffStatus: staffStatus.map(function (member) {
                 return [member.id || member.name, member.availability, member.active_deliveries_count];

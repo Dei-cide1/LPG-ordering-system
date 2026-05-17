@@ -110,7 +110,7 @@ class Delivery
         $sql =
             "SELECT d.id, d.order_id, d.staff_id, d.empty_received, d.assigned_at, d.started_at, d.delivered_at,
                     d.failed_at, d.failure_reason, d.failure_notes, d.notes,
-                    o.status AS order_status, o.delivery_date, o.time_slot, o.total_amount, o.purchase_type,
+                    o.order_number, o.status AS order_status, o.delivery_date, o.time_slot, o.total_amount, o.purchase_type,
                     (
                         SELECT COALESCE(SUM(expected_item.quantity), 0)
                         FROM order_items expected_item

@@ -289,8 +289,11 @@ class OrderService
                 $this->db->commit();
             }
 
+            $createdOrder = $this->orderModel->findById($orderId);
+
             return [
                 'order_id' => $orderId,
+                'order_number' => $createdOrder['order_number'] ?? null,
                 'subtotal_amount' => round($subtotalAmount, 2),
                 'delivery_fee' => round($deliveryFee, 2),
                 'total_amount' => round($totalAmount, 2),

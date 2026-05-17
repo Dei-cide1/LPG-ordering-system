@@ -11,6 +11,7 @@ require_once __DIR__ . '/DeliveryScheduleService.php';
 require_once __DIR__ . '/LogService.php';
 require_once __DIR__ . '/ProductService.php';
 require_once __DIR__ . '/ReportService.php';
+require_once __DIR__ . '/../models/OrderItem.php';
 
 class AdminService
 {
@@ -25,6 +26,7 @@ class AdminService
     private ProductService $productService;
     private ReportService $reportService;
     private User $userModel;
+    private OrderItem $orderItemModel;
 
     public function __construct()
     {
@@ -37,6 +39,7 @@ class AdminService
         $this->productService = new ProductService();
         $this->reportService = new ReportService();
         $this->userModel = new User();
+        $this->orderItemModel = new OrderItem();
     }
 
     public function listUsers(?string $role = null): array
@@ -155,6 +158,58 @@ class AdminService
         );
     }
 
+    /**
+     * Server-side paginated order history for admin panel.
+     * Supports search by order_number, id, delivery_name, delivery_phone, customer_id.
+     * Supports filter by status, delivery_date range, time_slot, purchase_type.
+     */
+    public function getOrderHistory(array $filters, int $page = 1, int $perPage = 15): array
+    {
+        $safePage = max($page, 1);
+        $safePerPage = max(1, min($perPage, 100));
+        $totalItems = $this->orderModel->countAllFiltered($filters);
+        $totalPages = max((int) ceil($totalItems / $safePerPage), 1);
+        $resolvedPage = min($safePage, $totalPages);
+        $offset = ($resolvedPage - 1) * $safePerPage;
+
+        $orders = array_map(
+            function (array $order): array {
+                $schedule = $this->deliveryScheduleService->getSlotState(
+                    $order['delivery_date'] ?? null,
+                    $order['time_slot'] ?? null
+                );
+                $isUnassigned = (string) ($order['status'] ?? '') === 'Pending'
+                    || $order['assigned_staff_id'] === null;
+                $orderStatus = (string) ($order['status'] ?? '');
+                $isActive = in_array($orderStatus, ['Pending', 'Assigned', 'Out for Delivery'], true);
+                $items = $this->orderItemModel->getByOrder((int) $order['id']);
+                $expectedReturn = $this->orderItemModel->sumExchangeQuantityByOrder((int) $order['id']);
+
+                return array_merge(
+                    $order,
+                    $schedule,
+                    [
+                        'items' => $items,
+                        'expected_return' => $expectedReturn,
+                        'is_unassigned' => $isUnassigned ? 1 : 0,
+                        'is_active_overdue' => ($isActive && (int) $schedule['is_overdue'] === 1) ? 1 : 0,
+                        'is_unassigned_overdue' => ($isActive && $isUnassigned && (int) $schedule['is_overdue'] === 1) ? 1 : 0,
+                        'schedule_context' => $this->resolveScheduleContext($orderStatus, (int) $schedule['is_overdue']),
+                    ]
+                );
+            },
+            $this->orderModel->getAllFiltered($filters, $safePerPage, $offset)
+        );
+
+        return [
+            'rows' => $orders,
+            'total' => $totalItems,
+            'page' => $resolvedPage,
+            'per_page' => $safePerPage,
+            'total_pages' => $totalPages,
+        ];
+    }
+
     private function resolveScheduleContext(string $status, int $isOverdue): string
     {
         if ($isOverdue !== 1) {
@@ -181,6 +236,7 @@ class AdminService
             static function (array $order): array {
                 return [
                     'order_id' => (int) $order['id'],
+                    'order_number' => $order['order_number'] ?? null,
                     'customer' => (string) ($order['customer_name'] ?? 'Unknown customer'),
                     'status' => (string) $order['status'],
                     'total' => (float) $order['total_amount'],

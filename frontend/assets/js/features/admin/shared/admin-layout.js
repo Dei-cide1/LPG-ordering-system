@@ -5,6 +5,7 @@
         return [
             { key: 'dashboard', href: '/pages/admin/dashboard.html', primary: 'Dashboard' },
             { key: 'orders', href: '/pages/admin/orders.html', primary: 'Order Management' },
+            { key: 'order-history', href: '/pages/admin/order-history.html', primary: 'Order History' },
             { key: 'users', href: '/pages/admin/users.html', primary: 'Riders' },
             { key: 'customers', href: '/pages/admin/customer-accounts.html', primary: 'Customers' },
             { key: 'products', href: '/pages/admin/products.html', primary: 'LPG Inventory' },

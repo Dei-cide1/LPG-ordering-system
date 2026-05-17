@@ -94,7 +94,8 @@
         var disableStart = mode === 'start' && offline;
         var disableComplete = mode === 'complete' && offline;
 
-        elements.modalTitle.textContent = 'Order #' + delivery.order_id;
+        var orderLabel = delivery.order_number || ('#' + delivery.order_id);
+        elements.modalTitle.textContent = 'Order ' + orderLabel;
         elements.modalKicker.textContent = mode === 'complete' ? 'Out for Delivery' : 'Assigned Delivery';
         elements.modalBody.innerHTML = global.RiderDeliveryUI.deliveryModalBody(delivery);
 

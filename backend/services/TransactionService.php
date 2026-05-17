@@ -29,6 +29,8 @@ class TransactionService
             throw new RuntimeException('Unable to create COD transaction.');
         }
 
+        $this->transactionModel->assignTransactionNumber($transactionId);
+
         return $transactionId;
     }
 

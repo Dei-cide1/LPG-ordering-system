@@ -713,7 +713,7 @@
                 || ((!buyNowState.productId && state.selectedCartItemIds.length === 0) || !getSelectedAddress() || !deliveryDateInput.value);
         }
 
-        function showSuccessModal(orderId) {
+        function showSuccessModal(orderId, orderNumber) {
             state.completedOrderId = Number(orderId || 0) > 0 ? Number(orderId) : null;
             state.successModalVisible = true;
             state.selectedCartItemIds = [];
@@ -725,8 +725,9 @@
             setMessage('', '');
             setRewardMessage('', '');
 
-            checkoutSuccessOrderText.textContent = state.completedOrderId !== null
-                ? 'Order #' + state.completedOrderId + ' is confirmed.'
+            var orderLabel = orderNumber || (state.completedOrderId !== null ? 'ORD-' + state.completedOrderId : null);
+            checkoutSuccessOrderText.textContent = orderLabel
+                ? orderLabel + ' is confirmed.'
                 : 'Your order is confirmed.';
 
             global.CoreModal.hide(addressSelectionModal);
@@ -927,7 +928,7 @@
                     payload = await checkout(checkoutPayload, requestOptions());
                 }
 
-                showSuccessModal(payload.order_id);
+                showSuccessModal(payload.order_id, payload.order_number);
             } catch (error) {
                 if (global.API.isAbortError(error)) {
                     return;

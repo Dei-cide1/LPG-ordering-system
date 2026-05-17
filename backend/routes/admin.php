@@ -382,6 +382,64 @@ switch ($action) {
         }
         break;
 
+    case 'order-history':
+        if ($method !== 'GET') {
+            header('Allow: GET');
+            error_response('Method not allowed.', 405);
+        }
+
+        $query = isset($_GET['q']) ? trim(sanitize_string($_GET['q'])) : null;
+        $statusFilter = isset($_GET['status']) ? trim(sanitize_string($_GET['status'])) : null;
+        $startDate = isset($_GET['start_date']) ? sanitize_string($_GET['start_date']) : null;
+        $endDate = isset($_GET['end_date']) ? sanitize_string($_GET['end_date']) : null;
+        $timeSlotFilter = isset($_GET['time_slot']) ? trim(sanitize_string($_GET['time_slot'])) : null;
+        $purchaseTypeFilter = isset($_GET['purchase_type']) ? trim(sanitize_string($_GET['purchase_type'])) : null;
+        $historyPage = $page !== null && $page > 0 ? $page : 1;
+        $historyPerPage = $perPage !== null ? max(1, min($perPage, 100)) : 15;
+
+        if ($statusFilter !== null && $statusFilter !== '') {
+            validate_allowed_value('status', $statusFilter, ['Pending', 'Assigned', 'Out for Delivery', 'Delivered', 'Failed', 'Cancelled']);
+        }
+
+        if ($timeSlotFilter !== null && $timeSlotFilter !== '') {
+            validate_allowed_value('time_slot', $timeSlotFilter, ['MORNING', 'AFTERNOON', 'EVENING']);
+        }
+
+        if ($purchaseTypeFilter !== null && $purchaseTypeFilter !== '') {
+            validate_allowed_value('purchase_type', $purchaseTypeFilter, ['EXCHANGE', 'PURCHASE']);
+        }
+
+        if ($startDate !== null && $startDate !== '' && preg_match('/^\d{4}-\d{2}-\d{2}$/', $startDate) !== 1) {
+            error_response('Invalid start_date format. Use YYYY-MM-DD.', 422);
+        }
+
+        if ($endDate !== null && $endDate !== '' && preg_match('/^\d{4}-\d{2}-\d{2}$/', $endDate) !== 1) {
+            error_response('Invalid end_date format. Use YYYY-MM-DD.', 422);
+        }
+
+        if ($query !== null && $query !== '' && mb_strlen($query) < 2) {
+            error_response('Search query must be at least 2 characters.', 422);
+        }
+
+        try {
+            $filters = [
+                'q' => $query,
+                'status' => $statusFilter,
+                'start_date' => $startDate,
+                'end_date' => $endDate,
+                'time_slot' => $timeSlotFilter,
+                'purchase_type' => $purchaseTypeFilter,
+            ];
+
+            $snapshot = $adminService->getOrderHistory($filters, $historyPage, $historyPerPage);
+            success_response($snapshot, 'Order history retrieved successfully.');
+        } catch (RuntimeException $e) {
+            error_response($e->getMessage(), 422);
+        } catch (Throwable $e) {
+            error_response('Unable to retrieve order history at the moment.', 500);
+        }
+        break;
+
     case 'assign-order':
         if ($method !== 'POST') {
             header('Allow: POST');

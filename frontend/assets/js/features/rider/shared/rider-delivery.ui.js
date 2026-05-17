@@ -128,11 +128,13 @@
         var actionClass = action === 'complete' ? 'btn-success' : 'btn-aj';
         var disabledAttr = config.disabled ? 'disabled' : '';
 
+        var orderLabel = delivery.order_number || ('#' + delivery.order_id);
+
         return '' +
             '<article class="customer-panel mb-3" data-order-id="' + UI.escapeHtml(delivery.order_id) + '">' +
             '<div class="d-flex flex-column flex-lg-row justify-content-between gap-3">' +
             '<div>' +
-            '<div class="customer-page-kicker mb-2">Order #' + UI.escapeHtml(delivery.order_id) + '</div>' +
+            '<div class="customer-page-kicker mb-2">Order ' + UI.escapeHtml(orderLabel) + '</div>' +
             '<h3 class="h5 mb-2">' + UI.escapeHtml(customerName(delivery)) + '</h3>' +
             '<div class="mb-2">' + AppUI.statusBadge(delivery.order_status) + '</div>' +
             '<div class="small customer-muted mb-1">Address: ' + UI.escapeHtml(addressText(delivery)) + '</div>' +

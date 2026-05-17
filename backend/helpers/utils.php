@@ -123,7 +123,7 @@ if (!function_exists('get_bearer_token')) {
         }
 
         if (preg_match('/Bearer\s+(.*)$/i', $header, $matches) !== 1) {
-            return null;
+            return $_GET['token'] ?? null;
         }
 
         return trim($matches[1]);

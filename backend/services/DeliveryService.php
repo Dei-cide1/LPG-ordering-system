@@ -245,6 +245,7 @@ class DeliveryService
                 $deliveries[$deliveryId] = [
                     'id' => $deliveryId,
                     'order_id' => (int) $row['order_id'],
+                    'order_number' => $row['order_number'] ?? null,
                     'staff_id' => (int) $row['staff_id'],
                     'empty_received' => (int) $row['empty_received'],
                     'assigned_at' => $row['assigned_at'],

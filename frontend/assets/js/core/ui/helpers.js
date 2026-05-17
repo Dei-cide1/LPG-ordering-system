@@ -406,6 +406,50 @@
         };
     }
 
+    function showIframeModal(title, url) {
+        var modalId = 'globalIframeModal';
+        var modalEl = global.document.getElementById(modalId);
+        
+        if (!modalEl) {
+            modalEl = global.document.createElement('div');
+            modalEl.id = modalId;
+            modalEl.className = 'modal fade';
+            modalEl.setAttribute('tabindex', '-1');
+            modalEl.setAttribute('aria-hidden', 'true');
+            
+            modalEl.innerHTML = 
+                '<div class="modal-dialog modal-lg modal-dialog-centered">' +
+                    '<div class="modal-content border-0 shadow-sm">' +
+                        '<div class="modal-header">' +
+                            '<h5 class="modal-title h5 mb-0 fw-semibold" id="' + modalId + 'Title"></h5>' +
+                            '<button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>' +
+                        '</div>' +
+                        '<div class="modal-body p-0 bg-light" style="height: 75vh; min-height: 400px;">' +
+                            '<iframe id="' + modalId + 'Frame" src="" style="width: 100%; height: 100%; border: none;"></iframe>' +
+                        '</div>' +
+                        '<div class="modal-footer">' +
+                            '<button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Close</button>' +
+                        '</div>' +
+                    '</div>' +
+                '</div>';
+                
+            global.document.body.appendChild(modalEl);
+            
+            modalEl.addEventListener('hidden.bs.modal', function() {
+                global.document.getElementById(modalId + 'Frame').src = 'about:blank';
+            });
+        }
+        
+        global.document.getElementById(modalId + 'Title').textContent = title || 'Document';
+        global.document.getElementById(modalId + 'Frame').src = url;
+        
+        if (global.CoreModal && global.CoreModal.show) {
+            global.CoreModal.show(modalEl);
+        } else if (global.bootstrap && global.bootstrap.Modal) {
+            global.bootstrap.Modal.getOrCreateInstance(modalEl).show();
+        }
+    }
+
     global.UI = {
         payloadOf: payloadOf,
         money: money,
@@ -422,6 +466,7 @@
         createAsyncGuard: createAsyncGuard,
         paginate: paginate,
         renderPagination: renderPagination,
-        setupHeaderSearch: setupHeaderSearch
+        setupHeaderSearch: setupHeaderSearch,
+        showIframeModal: showIframeModal
     };
 })(window);

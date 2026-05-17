@@ -114,19 +114,21 @@
         }
 
         var history = Array.isArray(data && data.history) ? data.history : [];
-        if (!history.length) {
+        var historyItems = Array.isArray(data && data.history) ? data.history : [];
+        if (!historyItems.length) {
             global.UI.renderEmpty(container, 'No reward history', 'Delivered orders containing rewards will appear here.');
             return;
         }
 
         container.innerHTML =
             '<h2 class="h5 mb-3">Reward History</h2>' +
-            history.map(function (item) {
+            historyItems.map(function (item) {
+                var orderLabel = item.order_number || ('#' + item.id);
                 return '' +
                     '<div class="border rounded-3 p-3 mb-3">' +
                     '<div class="d-flex justify-content-between align-items-center">' +
                     '<div>' +
-                    '<div class="fw-semibold">Order #' + item.id + '</div>' +
+                    '<div class="fw-semibold">Order ' + global.UI.escapeHtml(orderLabel) + '</div>' +
                     '<div class="small text-secondary">Delivered: ' + global.UI.formatDate(item.delivery_date) + '</div>' +
                     '</div>' +
                     '<div class="text-end">' +

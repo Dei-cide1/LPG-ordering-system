@@ -41,6 +41,7 @@ This file documents the current entity relationships in [aj_trading.sql](C:/xamp
 - `orders`
   - Main checkout transaction record.
   - Includes immutable delivery snapshot fields.
+  - `order_number` — public business identifier (format: `ORD-YYYYMMDD-XXXX`).
 
 - `order_items`
   - Line items stored per order.
@@ -57,6 +58,7 @@ This file documents the current entity relationships in [aj_trading.sql](C:/xamp
 - `transactions`
   - Payment state per order.
   - Customer ownership is derived through the related order.
+  - `transaction_number` — public payment identifier (format: `TXN-YYYYMMDD-XXXX`).
 
 - `activity_logs`
   - Audit and operational activity records.
@@ -243,7 +245,16 @@ Current staff-specific field:
 
 This prevents ambiguous coverage rows from entering address or checkout flows.
 
-### 5. Transactions Depend On Orders, Not Customers Directly
+### 5. Public Business Identifiers
+
+Both `orders` and `transactions` carry auto-generated, human-readable identifiers:
+
+- `orders.order_number` — Format: `ORD-YYYYMMDD-XXXX` (e.g. `ORD-20260516-0007`)
+- `transactions.transaction_number` — Format: `TXN-YYYYMMDD-XXXX` (e.g. `TXN-20260516-0004`)
+
+These are generated in the model layer immediately after row insertion. Internal PKs (`id`) remain the system relation key; public identifiers are what users see in the UI.
+
+### 6. Transactions Depend On Orders, Not Customers Directly
 
 `transactions` no longer stores `customer_id`.
 
@@ -251,7 +262,7 @@ Customer ownership is derived through:
 
 - `transactions.order_id -> orders.customer_id`
 
-### 6. OTP Design Is Purpose-Scoped
+### 7. OTP Design Is Purpose-Scoped
 
 `email_otps` is keyed by:
 
@@ -263,7 +274,7 @@ This allows:
 - one active `REGISTER` OTP per email
 - one active `RESET` OTP per email
 
-### 7. Cart Identity Includes Purchase Type
+### 8. Cart Identity Includes Purchase Type
 
 The same product can appear in cart under different purchase intents.
 
@@ -273,7 +284,7 @@ That is why cart-row uniqueness is:
 - `product_id`
 - `purchase_type`
 
-### 8. Pricing And Logging Tradeoffs Remain Explicit
+### 9. Pricing And Logging Tradeoffs Remain Explicit
 
 Accepted current tradeoffs:
 

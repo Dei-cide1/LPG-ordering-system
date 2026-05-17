@@ -1173,6 +1173,57 @@ Authorization: Bearer <token>
     - order is not in `Pending`
     - rider assignment/service validation fails
 
+### Order History
+
+- `GET /admin/order-history`
+  - Server-side paginated order history with search and filters
+  - Triggered when:
+    - admin opens Order History page
+    - search query changes (debounced 400ms)
+    - filter modal values change (status, purchase type, date range, time slot)
+    - pagination controls are used
+    - refresh button is clicked
+  - Query parameters:
+    - `q` (string, min 2 chars) — search by order_number, id, delivery_name, delivery_phone, customer_id
+    - `status` (string) — Pending, Assigned, Out for Delivery, Delivered, Failed, Cancelled
+    - `purchase_type` (string) — EXCHANGE, PURCHASE
+    - `time_slot` (string) — MORNING, AFTERNOON, EVENING
+    - `start_date` (string, YYYY-MM-DD) — filter orders created on or after this date
+    - `end_date` (string, YYYY-MM-DD) — filter orders created on or before this date
+    - `page` (int, default 1) — current page number
+    - `per_page` (int, default 15, max 100) — rows per page
+  - Success response shape:
+
+```json
+{
+  "status": "success",
+  "message": "Order history retrieved successfully.",
+  "data": {
+    "rows": [
+      {
+        "id": 7,
+        "order_number": "ORD-20260516-0007",
+        "customer_id": 8,
+        "customer_name": "Juan Dela Cruz",
+        "customer_email": "juan@example.com",
+        "status": "Delivered",
+        "total_amount": 550.00,
+        "purchase_type": "EXCHANGE",
+        "delivery_date": "2026-05-16",
+        "time_slot": "MORNING",
+        "payment_status": "Paid",
+        "transaction_number": "TXN-20260516-0004",
+        "created_at": "2026-05-16 08:00:00"
+      }
+    ],
+    "total": 42,
+    "page": 1,
+    "per_page": 15,
+    "total_pages": 3
+  }
+}
+```
+
 ### Products
 
 - `GET /admin/products`

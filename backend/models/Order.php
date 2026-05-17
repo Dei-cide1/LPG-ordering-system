@@ -81,13 +81,30 @@ class Order
             'returned_by' => $data['returned_by'] ?? null,
         ]);
 
-        return (int) $this->db->lastInsertId();
+        $orderId = (int) $this->db->lastInsertId();
+        $this->assignOrderNumber($orderId);
+
+        return $orderId;
+    }
+
+    public function assignOrderNumber(int $orderId): string
+    {
+        $stmt = $this->db->prepare('SELECT created_at FROM orders WHERE id = :id LIMIT 1');
+        $stmt->execute(['id' => $orderId]);
+        $row = $stmt->fetch();
+        $datePart = $row ? date('Ymd', strtotime((string) $row['created_at'])) : date('Ymd');
+        $orderNumber = sprintf('ORD-%s-%04d', $datePart, $orderId);
+
+        $update = $this->db->prepare('UPDATE orders SET order_number = :order_number WHERE id = :id AND order_number IS NULL');
+        $update->execute(['order_number' => $orderNumber, 'id' => $orderId]);
+
+        return $orderNumber;
     }
 
     public function findById(int $id): ?array
     {
         $stmt = $this->db->prepare(
-            'SELECT id, customer_id, address_id, delivery_name, delivery_phone,
+            'SELECT id, order_number, customer_id, address_id, delivery_name, delivery_phone,
                     delivery_address_line, delivery_barangay, delivery_city,
                     status, delivery_date, time_slot, payment_method, total_amount,
                     purchase_type, cylinder_qty, requires_return, returned_qty, return_status,
@@ -106,7 +123,7 @@ class Order
     public function findByIdForUpdate(int $id): ?array
     {
         $stmt = $this->db->prepare(
-            'SELECT id, customer_id, address_id, delivery_name, delivery_phone,
+            'SELECT id, order_number, customer_id, address_id, delivery_name, delivery_phone,
                     delivery_address_line, delivery_barangay, delivery_city,
                     status, delivery_date, time_slot, payment_method, total_amount,
                     purchase_type, cylinder_qty, requires_return, returned_qty, return_status,
@@ -126,7 +143,7 @@ class Order
     public function getByCustomerId(int $customerId, ?int $limit = null, int $offset = 0): array
     {
         $sql =
-            'SELECT id, customer_id, address_id, delivery_name, delivery_phone,
+            'SELECT id, order_number, customer_id, address_id, delivery_name, delivery_phone,
                     delivery_address_line, delivery_barangay, delivery_city,
                     status, delivery_date, time_slot, payment_method, total_amount,
                     purchase_type, cylinder_qty, requires_return, returned_qty, return_status,
@@ -150,7 +167,7 @@ class Order
     public function getDeliveredByCustomer(int $customerId): array
     {
         $stmt = $this->db->prepare(
-            "SELECT id, customer_id, address_id, delivery_name, delivery_phone,
+            "SELECT id, order_number, customer_id, address_id, delivery_name, delivery_phone,
                     delivery_address_line, delivery_barangay, delivery_city,
                     status, delivery_date, time_slot, payment_method, total_amount,
                     purchase_type, cylinder_qty, requires_return, returned_qty, return_status,
@@ -169,7 +186,7 @@ class Order
     public function getDeliveredWithRewardsByCustomer(int $customerId): array
     {
         $stmt = $this->db->prepare(
-            "SELECT o.id, o.delivery_date, o.created_at,
+            "SELECT o.id, o.order_number, o.delivery_date, o.created_at,
                     SUM(oi.quantity) as reward_quantity,
                     GROUP_CONCAT(p.name SEPARATOR ', ') as reward_items
              FROM orders o
@@ -203,7 +220,8 @@ class Order
     public function getAll(?int $limit = null, int $offset = 0): array
     {
         $sql =
-            'SELECT orders.id, orders.customer_id, orders.address_id, orders.delivery_name, orders.delivery_phone,
+            'SELECT orders.id, orders.order_number, orders.customer_id, orders.address_id,
+                    orders.delivery_name, orders.delivery_phone,
                     delivery_address_line, delivery_barangay, delivery_city,
                     status, delivery_date, time_slot, payment_method, total_amount,
                     purchase_type, cylinder_qty, requires_return, returned_qty, return_status,
@@ -220,6 +238,108 @@ class Order
         $stmt->execute();
 
         return $stmt->fetchAll();
+    }
+
+    /**
+     * Server-side filtered + paginated order query for admin order history.
+     * Supports search by order_number, id, delivery_name, delivery_phone, customer_id.
+     * Supports filter by status, delivery_date range, time_slot, purchase_type.
+     */
+    public function getAllFiltered(array $filters, int $limit, int $offset): array
+    {
+        $where = $this->buildFilterConditions($filters);
+        $sql = 'SELECT o.id, o.order_number, o.customer_id, o.address_id,
+                       o.delivery_name, o.delivery_phone,
+                       o.delivery_address_line, o.delivery_barangay, o.delivery_city,
+                       o.status, o.delivery_date, o.time_slot, o.payment_method, o.total_amount,
+                       o.purchase_type, o.cylinder_qty, o.requires_return, o.returned_qty, o.return_status,
+                       o.returned_at, o.returned_by, d.staff_id AS assigned_staff_id,
+                       t.id AS transaction_id, t.transaction_number, t.payment_status,
+                       TRIM(CONCAT_WS(\' \', u.first_name, NULLIF(u.middle_name, \'\'), u.last_name)) AS customer_name, u.email AS customer_email,
+                       o.created_at, o.updated_at
+                FROM orders o
+                LEFT JOIN deliveries d ON d.order_id = o.id
+                LEFT JOIN transactions t ON t.order_id = o.id
+                LEFT JOIN users u ON u.id = o.customer_id'
+            . ($where['clause'] !== '' ? ' WHERE ' . $where['clause'] : '')
+            . ' ORDER BY o.id DESC LIMIT :limit OFFSET :offset';
+
+        $stmt = $this->db->prepare($sql);
+        foreach ($where['params'] as $key => $val) {
+            $stmt->bindValue($key, $val);
+        }
+        $stmt->bindValue(':limit', $limit, PDO::PARAM_INT);
+        $stmt->bindValue(':offset', $offset, PDO::PARAM_INT);
+        $stmt->execute();
+
+        return $stmt->fetchAll();
+    }
+
+    public function countAllFiltered(array $filters): int
+    {
+        $where = $this->buildFilterConditions($filters);
+        $sql = 'SELECT COUNT(*) AS total FROM orders o'
+            . ($where['clause'] !== '' ? ' WHERE ' . $where['clause'] : '');
+
+        $stmt = $this->db->prepare($sql);
+        foreach ($where['params'] as $key => $val) {
+            $stmt->bindValue($key, $val);
+        }
+        $stmt->execute();
+        $row = $stmt->fetch();
+
+        return (int) ($row['total'] ?? 0);
+    }
+
+    private function buildFilterConditions(array $filters): array
+    {
+        $conditions = [];
+        $params = [];
+
+        $query = trim((string) ($filters['q'] ?? ''));
+        if ($query !== '') {
+            $conditions[] = '(o.order_number LIKE :q_like OR CAST(o.id AS CHAR) = :q_exact OR o.delivery_name LIKE :q_name OR o.delivery_phone LIKE :q_phone OR CAST(o.customer_id AS CHAR) = :q_cust)';
+            $params[':q_like'] = '%' . $query . '%';
+            $params[':q_exact'] = $query;
+            $params[':q_name'] = '%' . $query . '%';
+            $params[':q_phone'] = '%' . $query . '%';
+            $params[':q_cust'] = $query;
+        }
+
+        $status = trim((string) ($filters['status'] ?? ''));
+        if ($status !== '') {
+            $conditions[] = 'o.status = :status';
+            $params[':status'] = $status;
+        }
+
+        $timeSlot = trim((string) ($filters['time_slot'] ?? ''));
+        if ($timeSlot !== '') {
+            $conditions[] = 'o.time_slot = :time_slot';
+            $params[':time_slot'] = $timeSlot;
+        }
+
+        $purchaseType = trim((string) ($filters['purchase_type'] ?? ''));
+        if ($purchaseType !== '') {
+            $conditions[] = 'o.purchase_type = :purchase_type';
+            $params[':purchase_type'] = $purchaseType;
+        }
+
+        $startDate = trim((string) ($filters['start_date'] ?? ''));
+        if ($startDate !== '') {
+            $conditions[] = 'o.delivery_date >= :start_date';
+            $params[':start_date'] = $startDate;
+        }
+
+        $endDate = trim((string) ($filters['end_date'] ?? ''));
+        if ($endDate !== '') {
+            $conditions[] = 'o.delivery_date <= :end_date';
+            $params[':end_date'] = $endDate;
+        }
+
+        return [
+            'clause' => implode(' AND ', $conditions),
+            'params' => $params,
+        ];
     }
 
     public function getDashboardTodayMetrics(): array
@@ -273,7 +393,7 @@ class Order
     {
         $normalizedLimit = max(1, min($limit, 10));
         $stmt = $this->db->prepare(
-            'SELECT o.id, o.delivery_name AS customer_name, o.status, o.delivery_date, o.time_slot, o.total_amount, o.created_at
+            'SELECT o.id, o.order_number, o.delivery_name AS customer_name, o.status, o.delivery_date, o.time_slot, o.total_amount, o.created_at
              FROM orders o
              ORDER BY o.created_at DESC, o.id DESC
              LIMIT :limit'
