@@ -95,16 +95,10 @@ CREATE TABLE `orders` (
     total_amount DECIMAL(10,2) NOT NULL,
     purchase_type ENUM('EXCHANGE','PURCHASE') NOT NULL DEFAULT 'PURCHASE',
     cylinder_qty INT NOT NULL DEFAULT 0,
-    requires_return TINYINT(1) NOT NULL DEFAULT 0,
-    returned_qty INT NOT NULL DEFAULT 0,
-    return_status ENUM('PENDING','COMPLETE','MISSING') DEFAULT 'PENDING',
-    returned_at TIMESTAMP NULL,
-    returned_by INT NULL,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
     CONSTRAINT fk_orders_customer_id FOREIGN KEY (customer_id) REFERENCES users(id),
-    CONSTRAINT fk_orders_address_id FOREIGN KEY (address_id) REFERENCES customer_addresses(id),
-    CONSTRAINT fk_orders_returned_by FOREIGN KEY (returned_by) REFERENCES users(id)
+    CONSTRAINT fk_orders_address_id FOREIGN KEY (address_id) REFERENCES customer_addresses(id)
 );
 
 CREATE TABLE `order_items` (
@@ -255,12 +249,12 @@ INSERT INTO `cart_items` (id, customer_id, product_id, quantity, purchase_type, 
 (1, 4, 1, 1, 'EXCHANGE', 0),
 (3, 6, 2, 1, 'EXCHANGE', 0);
 
-INSERT INTO `orders` (id, order_number, customer_id, address_id, delivery_name, delivery_phone, delivery_address_line, delivery_barangay, delivery_city, status, delivery_date, time_slot, payment_method, total_amount, purchase_type, cylinder_qty, requires_return, returned_qty, return_status, returned_at, returned_by) VALUES
-(1, 'ORD-20260324-0001', 4, 1, 'Ana Reyes', '09170000004', 'Blk 3 Lot 12, Sto Nino St.', 'Poblacion', 'Mabalacat City', 'Delivered', '2026-03-24', 'MORNING', 'Cash on Delivery', 920.00, 'EXCHANGE', 0, 0, 1, 'COMPLETE', '2026-03-24 09:10:00', 2),
-(2, 'ORD-20260328-0002', 5, 3, 'Leo Garcia', '09170000005', 'Purok 5, Orchid Lane', 'Dolores', 'Mabalacat City', 'Out for Delivery', '2026-03-28', 'AFTERNOON', 'Cash on Delivery', 1850.00, 'EXCHANGE', 0, 0, 0, 'PENDING', NULL, NULL),
-(3, 'ORD-20260328-0003', 4, 2, 'Ana Reyes', '09170000004', 'McArthur Highway Corner Rizal', 'Dau', 'Mabalacat City', 'Cancelled', '2026-03-28', 'EVENING', 'Cash on Delivery', 2850.00, 'PURCHASE', 0, 0, 0, 'COMPLETE', NULL, NULL),
-(5, 'ORD-20260326-0005', 4, 1, 'Ana Reyes', '09170000004', 'Blk 3 Lot 12, Sto Nino St.', 'Poblacion', 'Mabalacat City', 'Delivered', '2026-03-26', 'AFTERNOON', 'Cash on Delivery', 1840.00, 'EXCHANGE', 0, 0, 1, 'MISSING', '2026-03-26 15:20:00', 3),
-(6, 'ORD-20260328-0006', 5, 3, 'Leo Garcia', '09170000005', 'Purok 5, Orchid Lane', 'Dolores', 'Mabalacat City', 'Failed', '2026-03-28', 'EVENING', 'Cash on Delivery', 920.00, 'EXCHANGE', 0, 0, 0, 'PENDING', NULL, NULL);
+INSERT INTO `orders` (id, order_number, customer_id, address_id, delivery_name, delivery_phone, delivery_address_line, delivery_barangay, delivery_city, status, delivery_date, time_slot, payment_method, total_amount, purchase_type, cylinder_qty) VALUES
+(1, 'ORD-20260324-0001', 4, 1, 'Ana Reyes', '09170000004', 'Blk 3 Lot 12, Sto Nino St.', 'Poblacion', 'Mabalacat City', 'Delivered', '2026-03-24', 'MORNING', 'Cash on Delivery', 920.00, 'EXCHANGE', 0),
+(2, 'ORD-20260328-0002', 5, 3, 'Leo Garcia', '09170000005', 'Purok 5, Orchid Lane', 'Dolores', 'Mabalacat City', 'Out for Delivery', '2026-03-28', 'AFTERNOON', 'Cash on Delivery', 1850.00, 'EXCHANGE', 0),
+(3, 'ORD-20260328-0003', 4, 2, 'Ana Reyes', '09170000004', 'McArthur Highway Corner Rizal', 'Dau', 'Mabalacat City', 'Cancelled', '2026-03-28', 'EVENING', 'Cash on Delivery', 2850.00, 'PURCHASE', 0),
+(5, 'ORD-20260326-0005', 4, 1, 'Ana Reyes', '09170000004', 'Blk 3 Lot 12, Sto Nino St.', 'Poblacion', 'Mabalacat City', 'Delivered', '2026-03-26', 'AFTERNOON', 'Cash on Delivery', 1840.00, 'EXCHANGE', 0),
+(6, 'ORD-20260328-0006', 5, 3, 'Leo Garcia', '09170000005', 'Purok 5, Orchid Lane', 'Dolores', 'Mabalacat City', 'Failed', '2026-03-28', 'EVENING', 'Cash on Delivery', 920.00, 'EXCHANGE', 0);
 
 INSERT INTO `order_items` (id, order_id, product_id, quantity, purchase_type, return_empty, unit_price, subtotal) VALUES
 (1, 1, 1, 1, 'EXCHANGE', 0, 920.00, 920.00),

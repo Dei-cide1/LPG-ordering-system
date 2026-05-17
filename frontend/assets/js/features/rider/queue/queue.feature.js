@@ -99,9 +99,6 @@
         elements.modalKicker.textContent = mode === 'complete' ? 'Out for Delivery' : 'Assigned Delivery';
         elements.modalBody.innerHTML = global.RiderDeliveryUI.deliveryModalBody(delivery);
 
-        var requiresReturn = Number(delivery.requires_return || 0) === 1;
-        var returnIsPending = requiresReturn && String(delivery.return_status || 'PENDING') === 'PENDING';
-
         if (mode === 'complete') {
             elements.modalConfirmBtn.classList.remove('d-none');
             elements.modalConfirmBtn.dataset.action = 'complete';
@@ -109,7 +106,6 @@
             elements.modalConfirmBtn.disabled = disableComplete;
             elements.modalFailBtn.classList.remove('d-none');
             elements.modalFailBtn.disabled = disableComplete;
-            elements.modalReturnWrap.classList.toggle('d-none', !returnIsPending);
             elements.modalFailureWrap.classList.remove('d-none');
         } else if (mode === 'start') {
             elements.modalConfirmBtn.classList.remove('d-none');
@@ -118,7 +114,6 @@
             elements.modalConfirmBtn.disabled = disableStart;
             elements.modalFailBtn.classList.add('d-none');
             elements.modalFailBtn.disabled = false;
-            elements.modalReturnWrap.classList.add('d-none');
             elements.modalFailureWrap.classList.add('d-none');
         } else {
             elements.modalConfirmBtn.classList.add('d-none');
@@ -126,22 +121,7 @@
             elements.modalConfirmBtn.disabled = false;
             elements.modalFailBtn.classList.add('d-none');
             elements.modalFailBtn.disabled = false;
-            elements.modalReturnWrap.classList.add('d-none');
             elements.modalFailureWrap.classList.add('d-none');
-        }
-
-        if (elements.modalReturnedQty) {
-            var draftReturnedQty = typeof delivery.draft_returned_qty !== 'undefined'
-                ? delivery.draft_returned_qty
-                : delivery.returned_qty;
-            elements.modalReturnedQty.value = String(draftReturnedQty || 0);
-            elements.modalReturnedQty.max = String(delivery.expected_return || 0);
-        }
-
-        if (elements.modalReturnHelp) {
-            elements.modalReturnHelp.textContent = requiresReturn
-                ? 'Expected return: ' + Number(delivery.expected_return || 0) + ' empty cylinder(s).'
-                : 'This order does not require an empty-cylinder return.';
         }
 
         if (elements.modalFailureReason) {
@@ -303,11 +283,7 @@
                     delivery.started_at,
                     delivery.delivered_at,
                     delivery.failed_at,
-                    delivery.failure_reason,
-                    delivery.assigned_at,
-                    delivery.expected_return,
-                    delivery.returned_qty,
-                    delivery.return_status
+                    delivery.assigned_at
                 ];
             })
         });
@@ -480,46 +456,13 @@
         if (action === 'complete') {
             await RiderDeliveryWorkflow.completeDelivery(
                 delivery.order_id,
-                getReturnedQtyForCompletion(delivery),
                 requestOptions()
             );
             setMessage('success', 'Delivery completed successfully.');
         }
     }
 
-    function saveCylinderReturnDraft() {
-        if (!queueState.selectedDelivery || !modalReturnedQty || !modalReturnBtn) {
-            return;
-        }
 
-        try {
-            var draftState = RiderDeliveryWorkflow.applyReturnedQtyDraft(
-                queueState.deliveries,
-                queueState.selectedDelivery,
-                modalReturnedQty.value
-            );
-
-            queueState.deliveries = draftState.deliveries;
-            queueState.selectedDelivery = draftState.selectedDelivery;
-            setMessage('success', 'Returned quantity saved. It will be submitted when you mark the delivery delivered.');
-            RiderQueueUI.renderModal(
-                queueState.selectedDelivery,
-                'complete',
-                queueState.availability,
-                elements
-            );
-            renderPanels();
-        } catch (error) {
-            setMessage('danger', error.message || 'Unable to save returned quantity.');
-        }
-    }
-
-    function getReturnedQtyForCompletion(delivery) {
-        return RiderDeliveryWorkflow.getReturnedQtyForCompletion(
-            delivery,
-            modalReturnedQty ? modalReturnedQty.value : delivery.draft_returned_qty
-        );
-    }
 
     function getFailurePayload() {
         return RiderDeliveryWorkflow.buildFailurePayload(
@@ -656,9 +599,6 @@
         }
     });
 
-    if (modalReturnBtn) {
-        modalReturnBtn.addEventListener('click', saveCylinderReturnDraft);
-    }
 
     if (modalFailBtn) {
         modalFailBtn.addEventListener('click', failSelectedDelivery);

@@ -53,25 +53,7 @@
         return labels[reason] || 'Failure reason not available';
     }
 
-    function returnStatusText(delivery) {
-        if (Number(delivery.requires_return || 0) !== 1) {
-            return 'No empty-cylinder return required';
-        }
 
-        var expected = Number(delivery.expected_return || 0);
-        var returned = Number(delivery.returned_qty || 0);
-        var status = String(delivery.return_status || 'PENDING');
-
-        if (status === 'COMPLETE') {
-            return 'Complete (' + returned + '/' + expected + ' returned)';
-        }
-
-        if (status === 'MISSING') {
-            return 'Missing (' + Math.max(0, expected - returned) + ' not returned)';
-        }
-
-        return 'Pending (' + returned + '/' + expected + ' returned)';
-    }
 
     function scheduleText(delivery) {
         var date = delivery.delivery_date || 'No date';
@@ -139,7 +121,6 @@
             '<div class="mb-2">' + AppUI.statusBadge(delivery.order_status) + '</div>' +
             '<div class="small customer-muted mb-1">Address: ' + UI.escapeHtml(addressText(delivery)) + '</div>' +
             '<div class="small customer-muted mb-1">Schedule: ' + UI.escapeHtml(scheduleText(delivery)) + ' ' + scheduleBadge(delivery) + '</div>' +
-            '<div class="small customer-muted">Empty return: ' + UI.escapeHtml(returnStatusText(delivery)) + '</div>' +
             '</div>' +
             '<div class="d-flex flex-column gap-2 align-items-lg-end justify-content-between">' +
             '<div class="text-lg-end">' +
@@ -197,7 +178,6 @@
             '<div class="col-12 col-md-6"><div class="customer-soft-box"><div class="customer-page-kicker mb-2">Address</div><div class="fw-semibold">' + UI.escapeHtml(addressText(delivery)) + '</div></div></div>' +
             '<div class="col-12 col-md-6"><div class="customer-soft-box"><div class="customer-page-kicker mb-2">Delivery Schedule</div><div class="fw-semibold">' + UI.escapeHtml(scheduleText(delivery)) + '</div><div class="mt-2">' + scheduleBadge(delivery) + '</div></div></div>' +
             '<div class="col-12 col-md-6"><div class="customer-soft-box"><div class="customer-page-kicker mb-2">Payment Status</div><div class="fw-semibold">' + UI.escapeHtml(paymentStatusText(delivery)) + '</div></div></div>' +
-            '<div class="col-12 col-md-6"><div class="customer-soft-box"><div class="customer-page-kicker mb-2">Empty Return</div><div class="fw-semibold">' + UI.escapeHtml(returnStatusText(delivery)) + '</div></div></div>' +
             '<div class="col-12"><div class="customer-soft-box"><div class="customer-page-kicker mb-2">Items</div>' + itemsMarkup + '</div></div>' +
             '<div class="col-12 col-md-6"><div class="customer-soft-box"><div class="customer-page-kicker mb-2">Assigned</div><div class="fw-semibold">' + UI.dateTime(delivery.assigned_at) + '</div></div></div>' +
             '<div class="col-12 col-md-6"><div class="customer-soft-box"><div class="customer-page-kicker mb-2">Started</div><div class="fw-semibold">' + UI.dateTime(delivery.started_at) + '</div></div></div>' +

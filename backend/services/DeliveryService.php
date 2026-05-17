@@ -88,7 +88,7 @@ class DeliveryService
         }
     }
 
-    public function completeDelivery(int $staffId, int $orderId, ?int $returnedQty = null): void
+    public function completeDelivery(int $staffId, int $orderId): void
     {
         $this->db->beginTransaction();
 
@@ -102,7 +102,7 @@ class DeliveryService
                 throw new RuntimeException('Only Out for Delivery orders can be completed.');
             }
 
-            $this->orderService->completeOrderDelivery($orderId, $staffId, $returnedQty);
+            $this->orderService->completeOrderDelivery($orderId, $staffId);
 
             $updated = $this->deliveryModel->complete((int) $delivery['id']);
             if (!$updated) {
@@ -269,13 +269,7 @@ class DeliveryService
                     'is_current' => $schedule['is_current'],
                     'total_amount' => $row['total_amount'],
                     'purchase_type' => (string) $row['purchase_type'],
-                    'expected_return' => (int) $row['expected_return'],
                     'cylinder_qty' => 0,
-                    'requires_return' => (int) $row['expected_return'] > 0 ? 1 : 0,
-                    'returned_qty' => (int) $row['returned_qty'],
-                    'return_status' => (string) $row['return_status'],
-                    'returned_at' => $row['returned_at'],
-                    'returned_by' => $row['returned_by'] !== null ? (int) $row['returned_by'] : null,
                     'order_created_at' => $row['order_created_at'],
                     'customer_name' => $row['delivery_name'],
                     'contact_number' => $row['delivery_phone'],

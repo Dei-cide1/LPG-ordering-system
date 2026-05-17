@@ -71,38 +71,12 @@ class Report
 
     public function getConfirmedReturnedQuantityTotal(): int
     {
-        return (int) $this->db->query(
-            "SELECT COALESCE(SUM(returned_qty), 0)
-             FROM orders
-             WHERE return_status IN ('COMPLETE', 'MISSING')"
-        )->fetchColumn();
+        return 0;
     }
 
     public function getMissingReturnRecords(): array
     {
-        $stmt = $this->db->query(
-            "SELECT o.id AS order_id,
-                    d.staff_id,
-                    o.customer_id,
-                    (
-                        SELECT COALESCE(SUM(oi.quantity), 0)
-                        FROM order_items oi
-                        WHERE oi.order_id = o.id
-                          AND oi.unit_price > 0
-                          AND oi.purchase_type = 'EXCHANGE'
-                    ) AS declared_return_qty,
-                    o.returned_qty,
-                    o.return_status,
-                    o.returned_at,
-                    o.returned_by,
-                    d.delivered_at
-             FROM orders o
-             INNER JOIN deliveries d ON d.order_id = o.id
-             WHERE o.return_status = 'MISSING'
-             ORDER BY o.id DESC"
-        );
-
-        return $stmt->fetchAll();
+        return [];
     }
 
     public function getOrdersReport(?string $startDate = null, ?string $endDate = null): array
@@ -114,21 +88,6 @@ class Report
                        status, delivery_date, time_slot, payment_method, total_amount, purchase_type,
                        {$scheduleStateSql} AS schedule_state,
                        {$scheduleContextSql} AS schedule_context,
-                       CASE WHEN (
-                           SELECT COALESCE(SUM(oi.quantity), 0)
-                           FROM order_items oi
-                           WHERE oi.order_id = orders.id
-                             AND oi.unit_price > 0
-                             AND oi.purchase_type = 'EXCHANGE'
-                       ) > 0 THEN 1 ELSE 0 END AS requires_return,
-                       (
-                           SELECT COALESCE(SUM(oi.quantity), 0)
-                           FROM order_items oi
-                           WHERE oi.order_id = orders.id
-                             AND oi.unit_price > 0
-                             AND oi.purchase_type = 'EXCHANGE'
-                       ) AS expected_return,
-                       returned_qty, return_status, returned_at, returned_by,
                        created_at, updated_at
                 FROM orders";
         $params = [];
@@ -154,22 +113,7 @@ class Report
                        o.status AS order_status, o.customer_id, o.delivery_name, o.delivery_phone,
                        o.delivery_address_line, o.delivery_barangay, o.delivery_city, o.delivery_date, o.time_slot, o.total_amount, o.purchase_type,
                        {$scheduleStateSql} AS schedule_state,
-                       {$scheduleContextSql} AS schedule_context,
-                       CASE WHEN (
-                           SELECT COALESCE(SUM(oi.quantity), 0)
-                           FROM order_items oi
-                           WHERE oi.order_id = o.id
-                             AND oi.unit_price > 0
-                             AND oi.purchase_type = 'EXCHANGE'
-                       ) > 0 THEN 1 ELSE 0 END AS requires_return,
-                       (
-                           SELECT COALESCE(SUM(oi.quantity), 0)
-                           FROM order_items oi
-                           WHERE oi.order_id = o.id
-                             AND oi.unit_price > 0
-                             AND oi.purchase_type = 'EXCHANGE'
-                       ) AS expected_return,
-                       o.returned_qty, o.return_status, o.returned_at, o.returned_by
+                       {$scheduleContextSql} AS schedule_context
                 FROM deliveries d
                 INNER JOIN orders o ON o.id = d.order_id";
         $params = [];

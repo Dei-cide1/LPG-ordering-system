@@ -78,20 +78,8 @@ switch ($action) {
             error_response('Invalid order id.', 422);
         }
 
-        $returnedQty = null;
-        if (array_key_exists('returned_qty', $payload)) {
-            if (filter_var($payload['returned_qty'], FILTER_VALIDATE_INT) === false) {
-                error_response('returned_qty must be an integer.', 422);
-            }
-
-            $returnedQty = sanitize_int_input($payload['returned_qty']);
-            if ($returnedQty < 0) {
-                error_response('returned_qty cannot be negative.', 422);
-            }
-        }
-
         try {
-            $staffService->completeDelivery($staffId, $orderId, $returnedQty);
+            $staffService->completeDelivery($staffId, $orderId);
             success_response([], 'Delivery completed successfully.');
         } catch (InvalidArgumentException $e) {
             error_response($e->getMessage(), 422);

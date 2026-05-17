@@ -264,9 +264,6 @@ class OrderService
                 'total_amount' => $totalAmount,
                 'purchase_type' => $legacyPurchaseType,
                 'cylinder_qty' => 0,
-                'requires_return' => 0,
-                'returned_qty' => 0,
-                'return_status' => $expectedReturn > 0 ? 'PENDING' : 'COMPLETE',
             ]);
 
             $this->orderItemModel->insertItems($orderId, $preparedItems);
@@ -310,7 +307,7 @@ class OrderService
     public function getCustomerOrders(int $customerId, ?int $limit = null, int $offset = 0): array
     {
         return array_map(
-            fn(array $order): array => $this->attachReturnExpectation($order),
+            fn(array $order): array => $this->attachScheduleState($order),
             $this->orderModel->getByCustomerId($customerId, $limit, $offset)
         );
     }
@@ -323,7 +320,7 @@ class OrderService
         }
 
         $order['items'] = $this->orderItemModel->getByOrder($orderId);
-        return $this->attachReturnExpectation($order);
+        return $this->attachScheduleState($order);
     }
 
     public function getCustomerOrderDetails(int $customerId, int $orderId): array
@@ -367,35 +364,9 @@ class OrderService
         $this->changeStatus($orderId, 'Assigned', 'Out for Delivery', $actorUserId);
     }
 
-    public function completeOrderDelivery(int $orderId, ?int $actorUserId = null, ?int $returnedQty = null): void
+    public function completeOrderDelivery(int $orderId, ?int $actorUserId = null): void
     {
-        $ownsTransaction = !$this->db->inTransaction();
-        if ($ownsTransaction) {
-            $this->db->beginTransaction();
-        }
-
-        try {
-            $expectedReturn = $this->calculateExpectedReturn($orderId);
-            if ($expectedReturn > 0) {
-                if ($returnedQty === null) {
-                    throw new RuntimeException('Returned quantity is required for exchange deliveries.');
-                }
-
-                $this->recordCylinderReturn($orderId, $returnedQty, (int) ($actorUserId ?? 0));
-            }
-
-            $this->changeStatus($orderId, 'Out for Delivery', 'Delivered', $actorUserId);
-
-            if ($ownsTransaction) {
-                $this->db->commit();
-            }
-        } catch (Throwable $e) {
-            if ($ownsTransaction && $this->db->inTransaction()) {
-                $this->db->rollBack();
-            }
-
-            throw $e;
-        }
+        $this->changeStatus($orderId, 'Out for Delivery', 'Delivered', $actorUserId);
     }
 
     public function failOrderDelivery(int $orderId, ?int $actorUserId = null): void
@@ -403,69 +374,7 @@ class OrderService
         $this->changeStatus($orderId, 'Out for Delivery', 'Failed', $actorUserId);
     }
 
-    public function recordCylinderReturn(int $orderId, int $returnedQty, int $returnedBy): array
-    {
-        if ($orderId <= 0) {
-            throw new RuntimeException('Invalid order id.');
-        }
 
-        if ($returnedBy <= 0) {
-            throw new RuntimeException('Invalid return submitter.');
-        }
-
-        if ($returnedQty < 0) {
-            throw new InvalidArgumentException('Returned quantity cannot be negative.');
-        }
-
-        $ownsTransaction = !$this->db->inTransaction();
-        if ($ownsTransaction) {
-            $this->db->beginTransaction();
-        }
-
-        try {
-            $order = $this->orderModel->findByIdForUpdate($orderId);
-            if (!$order) {
-                throw new RuntimeException('Order not found.');
-            }
-
-            $expected = $this->calculateExpectedReturn($orderId);
-            if ($expected <= 0) {
-                throw new DomainException('This order does not require cylinder return.');
-            }
-
-            if ((string) ($order['return_status'] ?? '') !== 'PENDING') {
-                throw new DomainException('Cylinder return has already been submitted for this order.');
-            }
-
-            if ($returnedQty > $expected) {
-                throw new InvalidArgumentException('Returned quantity cannot exceed expected return quantity.');
-            }
-
-            $returnStatus = $returnedQty === $expected ? 'COMPLETE' : 'MISSING';
-            $updated = $this->orderModel->updateCylinderReturn($orderId, $returnedQty, $returnStatus, $returnedBy);
-            if (!$updated) {
-                throw new DomainException('Cylinder return has already been submitted for this order.');
-            }
-
-            if ($ownsTransaction) {
-                $this->db->commit();
-            }
-
-            return [
-                'order_id' => $orderId,
-                'expected_return' => $expected,
-                'returned_qty' => $returnedQty,
-                'return_status' => $returnStatus,
-                'returned_by' => $returnedBy,
-            ];
-        } catch (Throwable $e) {
-            if ($ownsTransaction && $this->db->inTransaction()) {
-                $this->db->rollBack();
-            }
-
-            throw $e;
-        }
-    }
 
     public function cancelOrder(int $orderId, ?int $actorUserId = null): void
     {
@@ -674,19 +583,14 @@ class OrderService
         return 'PURCHASE';
     }
 
-    private function attachReturnExpectation(array $order): array
+    private function attachScheduleState(array $order): array
     {
-        $expected = $this->calculateExpectedReturn((int) ($order['id'] ?? 0));
         $schedule = $this->deliveryScheduleService->getSlotState(
             $order['delivery_date'] ?? null,
             $order['time_slot'] ?? null
         );
 
-        $order['expected_return'] = $expected;
-        $order['requires_return'] = $expected > 0 ? 1 : 0;
-        $order = array_merge($order, $schedule);
-
-        return $order;
+        return array_merge($order, $schedule);
     }
 
     private function normalizePurchaseType(string $purchaseType): string

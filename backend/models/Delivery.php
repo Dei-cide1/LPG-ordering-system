@@ -118,7 +118,7 @@ class Delivery
                           AND expected_item.unit_price > 0
                           AND expected_item.purchase_type = 'EXCHANGE'
                     ) AS expected_return,
-                    o.cylinder_qty, o.requires_return, o.returned_qty, o.return_status, o.returned_at, o.returned_by,
+                    o.cylinder_qty,
                     o.created_at AS order_created_at,
                     o.delivery_name, o.delivery_phone, o.delivery_address_line, o.delivery_barangay, o.delivery_city,
                     transaction.payment_status, cancellation.reason AS cancellation_reason,

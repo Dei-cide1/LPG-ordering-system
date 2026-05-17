@@ -31,11 +31,8 @@ class Order
                 total_amount,
                 purchase_type,
                 cylinder_qty,
-                requires_return,
-                returned_qty,
-                return_status,
-                returned_at,
-                returned_by
+                purchase_type,
+                cylinder_qty
              ) VALUES (
                 :customer_id,
                 :address_id,
@@ -50,12 +47,7 @@ class Order
                 :payment_method,
                 :total_amount,
                 :purchase_type,
-                :cylinder_qty,
-                :requires_return,
-                :returned_qty,
-                :return_status,
-                :returned_at,
-                :returned_by
+                :cylinder_qty
              )'
         );
 
@@ -74,11 +66,6 @@ class Order
             'total_amount' => $data['total_amount'],
             'purchase_type' => $data['purchase_type'],
             'cylinder_qty' => (int) ($data['cylinder_qty'] ?? 0),
-            'requires_return' => !empty($data['requires_return']) ? 1 : 0,
-            'returned_qty' => (int) ($data['returned_qty'] ?? 0),
-            'return_status' => $data['return_status'] ?? 'COMPLETE',
-            'returned_at' => $data['returned_at'] ?? null,
-            'returned_by' => $data['returned_by'] ?? null,
         ]);
 
         $orderId = (int) $this->db->lastInsertId();
@@ -107,8 +94,7 @@ class Order
             'SELECT id, order_number, customer_id, address_id, delivery_name, delivery_phone,
                     delivery_address_line, delivery_barangay, delivery_city,
                     status, delivery_date, time_slot, payment_method, total_amount,
-                    purchase_type, cylinder_qty, requires_return, returned_qty, return_status,
-                    returned_at, returned_by,
+                    purchase_type, cylinder_qty,
                     created_at, updated_at
              FROM orders
              WHERE id = :id
@@ -126,8 +112,7 @@ class Order
             'SELECT id, order_number, customer_id, address_id, delivery_name, delivery_phone,
                     delivery_address_line, delivery_barangay, delivery_city,
                     status, delivery_date, time_slot, payment_method, total_amount,
-                    purchase_type, cylinder_qty, requires_return, returned_qty, return_status,
-                    returned_at, returned_by,
+                    purchase_type, cylinder_qty,
                     created_at, updated_at
              FROM orders
              WHERE id = :id
@@ -146,8 +131,7 @@ class Order
             'SELECT id, order_number, customer_id, address_id, delivery_name, delivery_phone,
                     delivery_address_line, delivery_barangay, delivery_city,
                     status, delivery_date, time_slot, payment_method, total_amount,
-                    purchase_type, cylinder_qty, requires_return, returned_qty, return_status,
-                    returned_at, returned_by,
+                    purchase_type, cylinder_qty,
                     created_at, updated_at
              FROM orders
              WHERE customer_id = :customer_id
@@ -170,8 +154,7 @@ class Order
             "SELECT id, order_number, customer_id, address_id, delivery_name, delivery_phone,
                     delivery_address_line, delivery_barangay, delivery_city,
                     status, delivery_date, time_slot, payment_method, total_amount,
-                    purchase_type, cylinder_qty, requires_return, returned_qty, return_status,
-                    returned_at, returned_by,
+                    purchase_type, cylinder_qty,
                     created_at, updated_at
              FROM orders
              WHERE customer_id = :customer_id
@@ -224,8 +207,7 @@ class Order
                     orders.delivery_name, orders.delivery_phone,
                     delivery_address_line, delivery_barangay, delivery_city,
                     status, delivery_date, time_slot, payment_method, total_amount,
-                    purchase_type, cylinder_qty, requires_return, returned_qty, return_status,
-                    returned_at, returned_by, d.staff_id AS assigned_staff_id,
+                    purchase_type, cylinder_qty, d.staff_id AS assigned_staff_id,
                     orders.created_at, orders.updated_at
              FROM orders
              LEFT JOIN deliveries d ON d.order_id = orders.id
@@ -252,8 +234,7 @@ class Order
                        o.delivery_name, o.delivery_phone,
                        o.delivery_address_line, o.delivery_barangay, o.delivery_city,
                        o.status, o.delivery_date, o.time_slot, o.payment_method, o.total_amount,
-                       o.purchase_type, o.cylinder_qty, o.requires_return, o.returned_qty, o.return_status,
-                       o.returned_at, o.returned_by, d.staff_id AS assigned_staff_id,
+                       o.purchase_type, o.cylinder_qty, d.staff_id AS assigned_staff_id,
                        t.id AS transaction_id, t.transaction_number, t.payment_status,
                        TRIM(CONCAT_WS(\' \', u.first_name, NULLIF(u.middle_name, \'\'), u.last_name)) AS customer_name, u.email AS customer_email,
                        o.created_at, o.updated_at
@@ -424,27 +405,6 @@ class Order
                AND status = 'Out for Delivery'"
         );
         $stmt->execute(['id' => $orderId]);
-
-        return $stmt->rowCount() > 0;
-    }
-
-    public function updateCylinderReturn(int $orderId, int $returnedQty, string $returnStatus, int $returnedBy): bool
-    {
-        $stmt = $this->db->prepare(
-            'UPDATE orders
-             SET returned_qty = :returned_qty,
-                 return_status = :return_status,
-                 returned_at = NOW(),
-                 returned_by = :returned_by
-             WHERE id = :id
-               AND return_status = \'PENDING\''
-        );
-        $stmt->execute([
-            'id' => $orderId,
-            'returned_qty' => $returnedQty,
-            'return_status' => $returnStatus,
-            'returned_by' => $returnedBy,
-        ]);
 
         return $stmt->rowCount() > 0;
     }
