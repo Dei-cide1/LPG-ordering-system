@@ -167,51 +167,70 @@
     }
 
     function renderRow(product) {
-        return '' +
-            '<article class="product-list-row" data-product-id="' + product.id + '">' +
-            '<div class="product-list-row__main">' +
-            '<div class="product-list-row__identity">' +
-            '<div class="product-list-row__image-wrap">' +
-            (product.image
-                ? '<img src="' + global.UI.escapeHtml(product.image) + '" alt="' + global.UI.escapeHtml(product.name) + '" class="product-list-row__image">'
-                : '<div class="product-list-row__image product-list-row__image--empty">No image</div>') +
-            '</div>' +
+        var isReward  = Number(product.is_reward || 0) === 1;
+        var emptyQty  = Number(product.empty_stock_quantity || 0);
+        var filledQty = Number(product.stock_quantity || 0);
+
+        var imgHtml = product.image
+            ? '<img src="' + global.UI.escapeHtml(product.image) + '" alt="' + global.UI.escapeHtml(product.name) + '" style="width:52px;height:52px;object-fit:cover;border-radius:0.75rem;border:1px solid var(--admin-border);">'
+            : '<div style="width:52px;height:52px;border-radius:0.75rem;border:1px solid var(--admin-border);background:var(--admin-surface-soft);display:flex;align-items:center;justify-content:center;font-size:0.7rem;color:var(--admin-muted);">No img</div>';
+
+        var priceHtml = isReward
+            ? '<div class="col-6 col-md-2"><div class="small text-secondary mb-1">Price</div><div class="fw-semibold">' + global.UI.money(product.price_with_return || 0) + '</div></div>'
+            : '<div class="col-6 col-md-2"><div class="small text-secondary mb-1">With Return</div><div class="fw-semibold">' + global.UI.money(product.price_with_return || 0) + '</div><div class="small text-muted">' + global.UI.money(product.price_without_return || 0) + ' w/o</div></div>';
+
+        var stockHtml = isReward
+            ? '<div class="col-6 col-md-2"><div class="small text-secondary mb-1">Stock</div><div class="fw-semibold">' + filledQty + '</div></div>'
+            : '<div class="col-6 col-md-1"><div class="small text-secondary mb-1">Filled</div><div class="fw-semibold">' + filledQty + '</div></div>' +
+              '<div class="col-6 col-md-1"><div class="small text-secondary mb-1">Empties</div>' +
+              '<div class="fw-semibold ' + (emptyQty > 0 ? 'text-warning' : 'text-muted') + '">' + emptyQty + '</div></div>';
+
+        var actionsHtml =
+            '<button type="button" data-action="edit" class="btn btn-outline-primary btn-sm">Edit</button>' +
+            '<button type="button" data-action="restock" class="btn btn-outline-primary btn-sm">Adjust Stock</button>' +
+            (!isReward
+                ? (emptyQty > 0
+                    ? '<button type="button" data-action="cylinder-restock" class="btn btn-outline-warning btn-sm">Restock Empties (' + emptyQty + ')</button>'
+                    : '<button type="button" data-action="cylinder-restock" class="btn btn-outline-secondary btn-sm" disabled title="No empty cylinders to restock">Restock Empties</button>')
+                : '') +
+            (!isReward
+                ? '<button type="button" data-action="inventory-log" class="btn btn-outline-secondary btn-sm">View Log</button>'
+                : '');
+
+        return '<div class="col-12">' +
+            '<article class="admin-surface-card border rounded-3 p-3 h-100 d-flex flex-column gap-2" data-product-id="' + product.id + '">' +
+            '<div class="row align-items-center g-2">' +
+
+            '<div class="col-12 col-md-3">' +
+            '<div class="d-flex align-items-center gap-3">' +
+            imgHtml +
             '<div>' +
-            '<div class="d-flex flex-wrap align-items-center gap-2 mb-1">' +
-            '<h3 class="product-list-row__title">' + global.UI.escapeHtml(product.name) + '</h3>' +
+            '<h2 class="h6 mb-1 fw-bold">' + global.UI.escapeHtml(product.name) + '</h2>' +
+            '<div class="d-flex flex-wrap gap-1">' +
             statusBadge(product.status) +
-            (Number(product.is_reward || 0) === 1 ? '<span class="badge rounded-pill text-bg-warning">Reward</span>' : '') +
-            '</div>' +
-            '<div class="product-list-row__meta">' +
-            '<span>ID #' + global.UI.escapeHtml(product.id) + '</span>' +
-            (Number(product.is_reward || 0) !== 1
-                ? '<span>' + global.UI.escapeHtml(product.size || 'No size') + '</span>'
-                : '') +
+            (isReward ? '<span class="badge rounded-pill text-bg-warning">Reward</span>' : '') +
             '</div>' +
             '</div>' +
             '</div>' +
-            '<div class="product-list-row__stats">' +
-            (Number(product.is_reward || 0) === 1
-                ? '<div class="product-list-row__stat"><span>Price</span><strong>' + global.UI.money(product.price_with_return || 0) + '</strong></div>'
-                : '<div class="product-list-row__stat"><span>With Return</span><strong>' + global.UI.money(product.price_with_return || 0) + '</strong></div>' +
-                  '<div class="product-list-row__stat"><span>Without Return</span><strong>' + global.UI.money(product.price_without_return || 0) + '</strong></div>') +
-                    '<div class="product-list-row__stat"><span>Filled</span><strong>' + global.UI.escapeHtml(product.stock_quantity) + '</strong></div>' +
-            (Number(product.is_reward || 0) !== 1 && Number(product.empty_stock_quantity || 0) > 0
-                ? '<div class="product-list-row__stat"><span>Empties</span><strong class="text-warning">' + Number(product.empty_stock_quantity) + '</strong></div>'
-                : '') +
             '</div>' +
+
+            '<div class="col-6 col-md-2">' +
+            '<div class="small text-secondary mb-1">Size</div>' +
+            '<div class="fw-semibold">' + global.UI.escapeHtml(product.size || '\u2014') + '</div>' +
+            '<div class="small text-muted">ID #' + global.UI.escapeHtml(product.id) + '</div>' +
             '</div>' +
-            '<div class="product-list-row__actions">' +
-            '<button type="button" data-action="edit" class="btn btn-primary">Edit</button>' +
-            '<button type="button" data-action="restock" class="btn btn-outline-primary">Adjust Stock</button>' +
-            (Number(product.is_reward || 0) !== 1 && Number(product.empty_stock_quantity || 0) > 0
-                ? '<button type="button" data-action="cylinder-restock" class="btn btn-outline-warning">Restock Empties (' + Number(product.empty_stock_quantity) + ')</button>'
-                : '') +
-            (Number(product.is_reward || 0) !== 1
-                ? '<button type="button" data-action="inventory-log" class="btn btn-outline-secondary">View Log</button>'
-                : '') +
+
+            priceHtml +
+            stockHtml +
+
             '</div>' +
-            '</article>';
+
+            '<div class="d-flex flex-wrap gap-2 pt-2 border-top mt-1" style="border-color: var(--admin-border) !important;">' +
+            actionsHtml +
+            '</div>' +
+
+            '</article>' +
+            '</div>';
     }
 
     function renderProductsList(container, products, summaryNode) {
@@ -226,7 +245,7 @@
             return;
         }
 
-        container.innerHTML = '<div class="products-list">' + products.map(renderRow).join('') + '</div>';
+        container.innerHTML = '<div class="row g-3">' + products.map(renderRow).join('') + '</div>';
     }
 
     function renderEditPreview(node, product) {
@@ -243,29 +262,25 @@
     }
 
     function productRowSkeleton() {
-        return '' +
-            '<article class="product-list-row skeleton-loader">' +
-            '<div class="product-list-row__main">' +
-            '<div class="product-list-row__identity">' +
-            '<div class="product-list-row__image-wrap">' +
-            '<div class="skeleton-line product-list-row__image"></div>' +
+        return '<div class="col-12">' +
+            '<article class="admin-surface-card border rounded-3 p-3 skeleton-loader">' +
+            '<div class="row align-items-center g-2">' +
+            '<div class="col-12 col-md-3"><div class="d-flex align-items-center gap-3">' +
+            '<div class="skeleton-line" style="width:52px;height:52px;border-radius:0.75rem;flex-shrink:0;"></div>' +
+            '<div style="flex:1"><div class="skeleton-line mb-2" style="width:60%;height:18px;"></div><div class="skeleton-line" style="width:40%;height:14px;"></div></div>' +
+            '</div></div>' +
+            '<div class="col-6 col-md-2"><div class="skeleton-line mb-1" style="width:40%;height:12px;"></div><div class="skeleton-line" style="width:60%;height:16px;"></div></div>' +
+            '<div class="col-6 col-md-2"><div class="skeleton-line mb-1" style="width:50%;height:12px;"></div><div class="skeleton-line" style="width:70%;height:16px;"></div></div>' +
+            '<div class="col-6 col-md-1"><div class="skeleton-line mb-1" style="width:50%;height:12px;"></div><div class="skeleton-line" style="width:40%;height:16px;"></div></div>' +
+            '<div class="col-6 col-md-1"><div class="skeleton-line mb-1" style="width:50%;height:12px;"></div><div class="skeleton-line" style="width:40%;height:16px;"></div></div>' +
             '</div>' +
-            '<div>' +
-            '<div class="skeleton-line mb-2" style="width: 55%; height: 20px;"></div>' +
-            '<div class="skeleton-line" style="width: 80%; height: 14px;"></div>' +
+            '<div class="d-flex gap-2 pt-2 border-top mt-2">' +
+            '<div class="skeleton-line" style="width:60px;height:31px;border-radius:6px;"></div>' +
+            '<div class="skeleton-line" style="width:90px;height:31px;border-radius:6px;"></div>' +
+            '<div class="skeleton-line" style="width:110px;height:31px;border-radius:6px;"></div>' +
             '</div>' +
-            '</div>' +
-            '<div class="product-list-row__stats">' +
-            '<div class="product-list-row__stat"><div class="skeleton-line" style="width: 80px; height: 14px;"></div></div>' +
-            '<div class="product-list-row__stat"><div class="skeleton-line" style="width: 80px; height: 14px;"></div></div>' +
-            '<div class="product-list-row__stat"><div class="skeleton-line" style="width: 40px; height: 14px;"></div></div>' +
-            '</div>' +
-            '</div>' +
-            '<div class="product-list-row__actions">' +
-            '<div class="skeleton-line" style="width: 70px; height: 36px; border-radius: 4px;"></div>' +
-            '<div class="skeleton-line" style="width: 90px; height: 36px; border-radius: 4px;"></div>' +
-            '</div>' +
-            '</article>';
+            '</article>' +
+            '</div>';
     }
 
     global.AdminProductsUI = {
@@ -705,7 +720,7 @@
             UI.setAlert(pageMessage, '', '');
             if (productsSummary) { productsSummary.textContent = ''; }
             if (productsList) {
-                productsList.innerHTML = '<div class="products-list">' +
+                productsList.innerHTML = '<div class="row g-3">' +
                     AdminProductsUI.productRowSkeleton() +
                     AdminProductsUI.productRowSkeleton() +
                     AdminProductsUI.productRowSkeleton() +
