@@ -30,8 +30,6 @@ class Order
                 payment_method,
                 total_amount,
                 purchase_type,
-                cylinder_qty,
-                purchase_type,
                 cylinder_qty
              ) VALUES (
                 :customer_id,
