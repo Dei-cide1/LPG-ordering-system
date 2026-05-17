@@ -30,12 +30,19 @@
         });
     }
 
+    function addCartItem(payload, options) {
+        return global.API.post('cart', payload, options).then(function (response) {
+            return global.UI.payloadOf(response) || {};
+        });
+    }
+
     global.CustomerOrdersApi = {
         listOrders: listOrders,
         getOrderDetail: getOrderDetail,
         cancelOrder: cancelOrder,
         reorderOrder: reorderOrder,
-        listAddresses: listAddresses
+        listAddresses: listAddresses,
+        addCartItem: addCartItem
     };
 })(window);
 
@@ -44,11 +51,13 @@
 (function (global) {
     'use strict';
 
-    function canCancelOrder(status) {
+    // UI hint only — backend enforces the actual eligibility rule
+    function canShowCancelButton(status) {
         return status === 'Pending' || status === 'Assigned';
     }
 
-    function canReorderOrder(status) {
+    // UI hint only — backend enforces the actual eligibility rule
+    function canShowReorderButton(status) {
         return status === 'Delivered';
     }
 
@@ -173,8 +182,8 @@
 
         orders.forEach(function (order) {
             var orderLabel = order.order_number || ('ORD-' + order.id);
-            var showCancel = canCancelOrder(order.status);
-            var showReorder = canReorderOrder(order.status);
+            var showCancel = canShowCancelButton(order.status);
+            var showReorder = canShowReorderButton(order.status);
             var card = document.createElement('article');
             card.className = 'border rounded-3 p-3 mb-3';
             card.setAttribute('data-order-id', order.id);
@@ -249,8 +258,8 @@
         renderAddressOptions: renderAddressOptions,
         renderOrderDetail: renderOrderDetail,
         renderOrdersList: renderOrdersList,
-        canCancelOrder: canCancelOrder,
-        canReorderOrder: canReorderOrder,
+        canShowCancelButton: canShowCancelButton,
+        canShowReorderButton: canShowReorderButton,
         orderTimeline: orderTimeline,
         orderCardSkeleton: orderCardSkeleton,
         orderDetailSkeleton: orderDetailSkeleton
@@ -536,8 +545,7 @@
                     quantity: item.quantity,
                     purchase_type: item.purchase_type || order.purchase_type || 'EXCHANGE'
                 };
-                var response = await API.post('cart', cartPayload, requestOptions());
-                var cartRes = UI.payloadOf(response) || {};
+                var cartRes = await CustomerOrdersApi.addCartItem(cartPayload, requestOptions());
                 var updatedCartItems = cartRes.items || [];
                 var addedItem = updatedCartItems.find(function (ci) {
                     return Number(ci.product_id) === Number(item.product_id) &&

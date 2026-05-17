@@ -340,6 +340,23 @@ class OrderService
         return $order;
     }
 
+    /**
+     * Returns the order details and its associated transaction record,
+     * for use by the receipt view. Keeps the route free of direct model access.
+     *
+     * @return array{order: array, transaction: array|null, items: array}
+     */
+    public function getOrderReceipt(int $orderId): array
+    {
+        $order = $this->getOrderDetails($orderId);
+
+        return [
+            'order'       => $order,
+            'transaction' => $this->transactionService->getByOrder($orderId),
+            'items'       => $order['items'] ?? [],
+        ];
+    }
+
     public function assignOrder(int $orderId, ?int $actorUserId = null): void
     {
         $this->changeStatus($orderId, 'Pending', 'Assigned', $actorUserId);

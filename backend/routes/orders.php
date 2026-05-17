@@ -61,16 +61,15 @@ switch ($method) {
                 }
 
                 if ($nestedAction === 'receipt') {
-                    $order = $orderService->getOrderDetails($orderId);
-                    
+                    $receipt = $orderService->getOrderReceipt($orderId);
+                    $order = $receipt['order'];
+
                     if ($authRole === 'customer' && (int)$order['customer_id'] !== $customerId) {
                         error_response('Forbidden.', 403);
                     }
 
-                    require_once __DIR__ . '/../models/Transaction.php';
-                    $transactionModel = new Transaction();
-                    $transaction = $transactionModel->getByOrder($orderId);
-                    $items = $order['items'] ?? [];
+                    $transaction = $receipt['transaction'];
+                    $items = $receipt['items'];
 
                     ob_start();
                     require __DIR__ . '/../views/receipt.php';

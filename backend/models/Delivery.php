@@ -43,8 +43,8 @@ class Delivery
         }
 
         $delivery = $this->findByOrder($orderId);
-        if (!$delivery) {
-            throw new RuntimeException('Unable to load delivery after assignment upsert.');
+        if ($delivery === null) {
+            return 0; // Caller (service) must assert > 0
         }
 
         return (int) $delivery['id'];

@@ -42,7 +42,10 @@ class DeliveryService
                 throw new RuntimeException('Only pending orders can be assigned.');
             }
 
-            $this->deliveryModel->assignOrUpdate($orderId, $staffId, $notes);
+            $deliveryId = $this->deliveryModel->assignOrUpdate($orderId, $staffId, $notes);
+            if ($deliveryId <= 0) {
+                throw new RuntimeException('Unable to load delivery record after assignment upsert.');
+            }
 
             $this->orderService->assignOrder($orderId, $staffId);
             $this->db->commit();
