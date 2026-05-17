@@ -596,6 +596,11 @@
             Array.prototype.forEach.call(itemEditFields.purchaseTypeInputs, function (input) {
                 input.checked = normalizePurchaseType(input.value) === normalized;
             });
+            
+            var exchangeReminder = document.getElementById('exchangeReminder');
+            if (exchangeReminder) {
+                exchangeReminder.classList.toggle('d-none', normalized !== 'EXCHANGE');
+            }
         }
 
         function findSelectedCartItem(cartItemId) {
@@ -967,6 +972,14 @@
                     ) || 0
                 )
             );
+        });
+
+        Array.prototype.forEach.call(itemEditFields.purchaseTypeInputs, function (input) {
+            input.addEventListener('change', function () {
+                if (input.checked) {
+                    syncItemEditPurchaseType(input.value);
+                }
+            });
         });
 
         itemEditForm.addEventListener('submit', async function (event) {

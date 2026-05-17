@@ -71,23 +71,28 @@
     }
 
     function returnStatusText(order) {
-        if (Number(order && order.requires_return || 0) !== 1) {
+        if (typeof order.expected_empty_qty === 'undefined') {
+            return 'Exchange required';
+        }
+
+        var expected = Number(order.expected_empty_qty || 0);
+        if (expected === 0) {
             return 'No empty-cylinder return required';
         }
 
-        var expected = Number(order.expected_return || 0);
-        var returned = Number(order.returned_qty || 0);
-        var status = String(order.return_status || 'PENDING');
+        var returned = Number(order.actual_empty_qty || 0);
+        var missing = Number(order.missing_empty_qty || 0);
+        var status = String(order.reconciliation_status || 'NONE');
 
-        if (status === 'COMPLETE') {
-            return 'Complete';
+        if (status === 'NONE') {
+            return 'Pending';
         }
 
-        if (status === 'MISSING') {
-            return 'Missing (' + Math.max(0, expected - returned) + ' not returned)';
+        if (missing > 0) {
+            return 'Missing (' + missing + ' not returned)';
         }
 
-        return 'Pending';
+        return 'Complete';
     }
 
     function orderTimeline(order) {

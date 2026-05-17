@@ -81,7 +81,7 @@
     }
 
     function getMovements(productId, options) {
-        return global.API.get('admin/products/' + productId + '/movements', {}, options).then(function (response) {
+        return global.API.get('admin/products/' + productId + '/movements', options).then(function (response) {
             return global.UI.payloadOf(response).movements || [];
         });
     }
