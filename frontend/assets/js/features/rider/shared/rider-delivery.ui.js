@@ -219,9 +219,13 @@
             returnStatus = 'Missing (' + missingQty + ' not returned)';
         } else if (delivery.reconciliation_status === 'RECONCILED') {
             returnStatus = 'Complete';
+        } else if (delivery.delivered_at || delivery.order_status === 'Delivered') {
+            // Delivered without explicit reconciliation recorded — all cylinders returned
+            returnStatus = 'Complete';
         } else {
             returnStatus = 'Pending (' + expectedQty + ' expected)';
         }
+
 
         function infoBox(label, value) {
             return '<div class="col-12 col-md-6"><div class="border rounded-3 p-3 h-100">' +
