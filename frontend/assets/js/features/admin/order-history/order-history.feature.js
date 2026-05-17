@@ -222,6 +222,7 @@
     var endDateFilter = document.getElementById('historyEndDate');
     var timeSlotGroup = document.getElementById('historyTimeSlotGroup');
     var clearFiltersBtn = document.getElementById('clearHistoryFilters');
+    var historyStatusQuickFilterGroup = document.getElementById('historyStatusQuickFilterGroup');
     var guard = UI.createAsyncGuard();
     var pageRequestController = new AbortController();
 
@@ -249,6 +250,18 @@
             page: state.page,
             per_page: state.perPage
         };
+    }
+
+    function syncStatusQuickFilter(value) {
+        if (!historyStatusQuickFilterGroup) return;
+        Array.prototype.forEach.call(
+            historyStatusQuickFilterGroup.querySelectorAll('[data-history-status]'),
+            function (btn) {
+                var isActive = btn.getAttribute('data-history-status') === (value || '');
+                btn.classList.toggle('btn-primary', isActive);
+                btn.classList.toggle('btn-outline-secondary', !isActive);
+            }
+        );
     }
 
     function syncTimeSlotButtons() {
@@ -305,16 +318,27 @@
         container.innerHTML = html;
     }
 
+    function setQuickFilterBusy(busy) {
+        if (!historyStatusQuickFilterGroup) return;
+        Array.prototype.forEach.call(
+            historyStatusQuickFilterGroup.querySelectorAll('button'),
+            function (btn) { btn.disabled = busy; }
+        );
+    }
+
     async function loadHistory(isInitial) {
         if (state.requestInFlight) return;
 
         var runId = guard.startRun();
         state.requestInFlight = true;
+        setQuickFilterBusy(true);
 
         if (isInitial) {
             UI.setAlert(pageMessage, '', '');
             historyTableContainer.innerHTML = OrderHistoryUI.cardsSkeleton();
             historyStats.innerHTML = OrderHistoryUI.statsSkeleton();
+        } else {
+            historyTableContainer.innerHTML = OrderHistoryUI.cardsSkeleton();
         }
 
         try {
@@ -346,6 +370,7 @@
         } finally {
             if (guard.isRunActive(runId)) {
                 state.requestInFlight = false;
+                setQuickFilterBusy(false);
             }
         }
     }
@@ -402,7 +427,25 @@
             if (endDateFilter) endDateFilter.value = '';
             state.timeSlot = '';
             syncTimeSlotButtons();
+            syncStatusQuickFilter('');
             reloadFromFirstPage();
+        });
+    }
+
+    if (historyStatusQuickFilterGroup) {
+        historyStatusQuickFilterGroup.addEventListener('click', function (event) {
+            var btn = event.target.closest('[data-history-status]');
+            if (!btn) return;
+            var val = btn.getAttribute('data-history-status') || '';
+            if (statusFilter) statusFilter.value = val;
+            syncStatusQuickFilter(val);
+            reloadFromFirstPage();
+        });
+    }
+
+    if (statusFilter) {
+        statusFilter.addEventListener('change', function () {
+            syncStatusQuickFilter(statusFilter.value);
         });
     }
 

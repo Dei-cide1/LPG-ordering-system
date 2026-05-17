@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8" />
@@ -25,6 +25,15 @@
 
         <section class="card border-0 shadow-sm admin-surface-card">
             <div class="card-body">
+                <div id="statusQuickFilterGroup" class="d-flex flex-wrap gap-2 mb-3" role="group" aria-label="Quick status filter">
+                    <button type="button" class="btn btn-sm btn-primary" data-status-quick="">All</button>
+                    <button type="button" class="btn btn-sm btn-outline-secondary" data-status-quick="Pending">Pending</button>
+                    <button type="button" class="btn btn-sm btn-outline-secondary" data-status-quick="Assigned">Assigned</button>
+                    <button type="button" class="btn btn-sm btn-outline-secondary" data-status-quick="Out for Delivery">Out for Delivery</button>
+                    <button type="button" class="btn btn-sm btn-outline-secondary" data-status-quick="Delivered">Delivered</button>
+                    <button type="button" class="btn btn-sm btn-outline-secondary" data-status-quick="Failed">Failed</button>
+                    <button type="button" class="btn btn-sm btn-outline-secondary" data-status-quick="Cancelled">Cancelled</button>
+                </div>
                 <div id="ordersList"></div>
                 <div id="ordersPagination" class="d-none mt-4"></div>
             </div>

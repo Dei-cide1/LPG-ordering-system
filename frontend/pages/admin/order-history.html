@@ -26,6 +26,15 @@
 
         <section class="card border-0 shadow-sm admin-surface-card">
             <div class="card-body">
+                <div id="historyStatusQuickFilterGroup" class="d-flex flex-wrap gap-2 mb-3" role="group" aria-label="Quick status filter">
+                    <button type="button" class="btn btn-sm btn-primary" data-history-status="">All</button>
+                    <button type="button" class="btn btn-sm btn-outline-secondary" data-history-status="Pending">Pending</button>
+                    <button type="button" class="btn btn-sm btn-outline-secondary" data-history-status="Assigned">Assigned</button>
+                    <button type="button" class="btn btn-sm btn-outline-secondary" data-history-status="Out for Delivery">Out for Delivery</button>
+                    <button type="button" class="btn btn-sm btn-outline-secondary" data-history-status="Delivered">Delivered</button>
+                    <button type="button" class="btn btn-sm btn-outline-secondary" data-history-status="Failed">Failed</button>
+                    <button type="button" class="btn btn-sm btn-outline-secondary" data-history-status="Cancelled">Cancelled</button>
+                </div>
                 <div id="historyTableContainer"></div>
                 <div id="historyPagination" class="d-none mt-4"></div>
             </div>

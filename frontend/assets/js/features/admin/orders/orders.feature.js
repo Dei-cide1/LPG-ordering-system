@@ -195,6 +195,7 @@
     var timeSlotFilterGroup = document.getElementById('timeSlotFilterGroup');
     var deliveryDateFilter = document.getElementById('deliveryDateFilter');
     var refreshOrdersBtn = document.getElementById('refreshOrdersBtn');
+    var statusQuickFilterGroup = document.getElementById('statusQuickFilterGroup');
     var guard = UI.createAsyncGuard();
     var pageRequestController = new AbortController();
     var pollingHandle = null;
@@ -284,6 +285,32 @@
         });
     }
 
+    function setQuickFilterBusy(busy) {
+        if (!statusQuickFilterGroup) return;
+        Array.prototype.forEach.call(
+            statusQuickFilterGroup.querySelectorAll('button'),
+            function (btn) { btn.disabled = busy; }
+        );
+    }
+
+    function syncStatusQuickFilter(value) {
+        if (!statusQuickFilterGroup) return;
+        Array.prototype.forEach.call(
+            statusQuickFilterGroup.querySelectorAll('[data-status-quick]'),
+            function (btn) {
+                var isActive = btn.getAttribute('data-status-quick') === (value || '');
+                btn.classList.toggle('btn-primary', isActive);
+                btn.classList.toggle('btn-outline-secondary', !isActive);
+            }
+        );
+    }
+
+    function setStatusQuickFilter(value) {
+        if (statusFilter) statusFilter.value = value || '';
+        syncStatusQuickFilter(value);
+        resetToFirstPageAndRender();
+    }
+
     function setTimeSlotFilter(value) {
         state.timeSlot = value || '';
         resetToFirstPageAndRender();
@@ -299,6 +326,7 @@
 
         runId = guard.startRun();
         state.requestInFlight = true;
+        setQuickFilterBusy(true);
         if (isInitialLoad) {
             state.status = 'loading';
             state.error = null;
@@ -361,6 +389,7 @@
         } finally {
             if (guard.isRunActive(runId)) {
                 state.requestInFlight = false;
+                setQuickFilterBusy(false);
             }
         }
     }
@@ -433,7 +462,18 @@
     });
 
     if (statusFilter) {
-        statusFilter.addEventListener('change', resetToFirstPageAndRender);
+        statusFilter.addEventListener('change', function () {
+            syncStatusQuickFilter(statusFilter.value);
+            resetToFirstPageAndRender();
+        });
+    }
+
+    if (statusQuickFilterGroup) {
+        statusQuickFilterGroup.addEventListener('click', function (event) {
+            var btn = event.target.closest('[data-status-quick]');
+            if (!btn) return;
+            setStatusQuickFilter(btn.getAttribute('data-status-quick') || '');
+        });
     }
 
     if (searchFilter) {

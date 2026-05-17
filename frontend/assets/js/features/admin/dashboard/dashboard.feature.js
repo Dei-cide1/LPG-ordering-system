@@ -84,26 +84,38 @@
             return '<section class="card border-0 shadow-sm h-100 admin-surface-card"><div class="card-body">' + header + '<p class="text-secondary mb-0">No recent orders found.</p></div></section>';
         }
 
+        var rows = orders.map(function (order) {
+            var orderLabel = global.UI.escapeHtml(order.order_number || ('#' + order.order_id));
+            var customer = global.UI.escapeHtml(order.customer || 'Unknown');
+            return '' +
+                '<article class="admin-surface-card border rounded-3 p-3 d-flex flex-column gap-2">' +
+                    '<div class="row align-items-center g-2">' +
+                        '<div class="col-12 col-md-3">' +
+                            '<div class="fw-semibold">' + orderLabel + '</div>' +
+                            '<div class="small text-secondary">' + global.UI.dateTime(order.time) + '</div>' +
+                        '</div>' +
+                        '<div class="col-12 col-md-3">' +
+                            '<div class="small text-secondary mb-1">Customer</div>' +
+                            '<div class="fw-semibold text-truncate" title="' + customer + '">' + customer + '</div>' +
+                        '</div>' +
+                        '<div class="col-6 col-md-2">' +
+                            '<div class="small text-secondary mb-1">Status</div>' +
+                            '<div>' + global.AppUI.statusBadge(order.status) + '</div>' +
+                        '</div>' +
+                        '<div class="col-6 col-md-4 text-md-end">' +
+                            '<div class="small text-secondary mb-1">Total</div>' +
+                            '<div class="fw-semibold">' + global.UI.money(order.total) + '</div>' +
+                        '</div>' +
+                    '</div>' +
+                '</article>';
+        }).join('');
+
         return '' +
             '<section class="card border-0 shadow-sm h-100 admin-surface-card">' +
                 '<div class="card-body">' +
                     header +
-                    '<div class="table-responsive">' +
-                        '<table class="table table-sm align-middle mb-0">' +
-                            '<thead><tr><th>Order No.</th><th>Customer</th><th>Status</th><th>Total</th><th>Time</th></tr></thead>' +
-                            '<tbody>' +
-                                orders.map(function (order) {
-                                    var orderLabel = order.order_number || ('#' + order.order_id);
-                                    return '<tr>' +
-                                        '<td>' + global.UI.escapeHtml(orderLabel) + '</td>' +
-                                        '<td>' + global.UI.escapeHtml(order.customer) + '</td>' +
-                                        '<td>' + global.AppUI.statusBadge(order.status) + '</td>' +
-                                        '<td>' + global.UI.money(order.total) + '</td>' +
-                                        '<td>' + global.UI.dateTime(order.time) + '</td>' +
-                                    '</tr>';
-                                }).join('') +
-                            '</tbody>' +
-                        '</table>' +
+                    '<div class="d-flex flex-column gap-2">' +
+                        rows +
                     '</div>' +
                 '</div>' +
             '</section>';
