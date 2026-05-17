@@ -36,10 +36,15 @@
         });
     }
 
+    function confirmOrder(orderId, options) {
+        return global.API.post('orders/' + orderId + '/confirm', {}, options);
+    }
+
     global.CustomerOrdersApi = {
         listOrders: listOrders,
         getOrderDetail: getOrderDetail,
         cancelOrder: cancelOrder,
+        confirmOrder: confirmOrder,
         reorderOrder: reorderOrder,
         listAddresses: listAddresses,
         addCartItem: addCartItem
@@ -58,6 +63,10 @@
 
     // UI hint only — backend enforces the actual eligibility rule
     function canShowReorderButton(status) {
+        return status === 'Delivered' || status === 'Completed';
+    }
+
+    function canShowConfirmButton(status) {
         return status === 'Delivered';
     }
 
@@ -83,7 +92,7 @@
 
     function orderTimeline(order) {
         var status = order && order.status ? String(order.status) : 'Pending';
-        var steps = ['Pending', 'Assigned', 'Out for Delivery', 'Delivered'];
+        var steps = ['Pending', 'Assigned', 'Out for Delivery', 'Delivered', 'Completed'];
         var currentIndex = steps.indexOf(status);
         if (status === 'Cancelled' || status === 'Failed') {
             currentIndex = 1;
@@ -136,7 +145,10 @@
             '<div><h2 class="h4 mb-1">' + global.UI.escapeHtml(orderLabel) + '</h2><div class="text-secondary">' + global.AppUI.statusBadge(order.status) + '</div></div>' +
             '<div class="text-end">' +
             '<div class="small text-secondary">Total</div><div class="fw-semibold">' + global.UI.money(order.total_amount) + '</div>' +
-            (order.status === 'Delivered' ? '<div class="mt-2"><button type="button" data-action="view-receipt" data-url="' + global.API_CONFIG.baseUrl + '/orders/' + order.id + '/receipt?token=' + encodeURIComponent(global.Auth.getToken() || '') + '" class="btn btn-outline-primary btn-sm">Download Receipt</button></div>' : '') +
+            (order.status === 'Delivered' || order.status === 'Completed'
+                ? '<div class="mt-2"><button type="button" data-action="view-receipt" data-url="' + global.API_CONFIG.baseUrl + '/orders/' + order.id + '/receipt?token=' + encodeURIComponent(global.Auth.getToken() || '') + '" class="btn btn-outline-primary btn-sm">Download Receipt</button></div>' : '') +
+            (order.status === 'Delivered'
+                ? '<div class="mt-2"><button type="button" id="confirmDeliveryBtn" data-action="confirm" class="btn btn-success btn-sm">✓ Confirm Delivery</button></div>' : '') +
             '</div>' +
             '</div>' +
             '<div class="mb-3">' + orderTimeline(order) + '</div>' +
@@ -207,7 +219,8 @@
                 '<div class="d-flex flex-wrap gap-2 pt-2 border-top mt-2">' +
                 '<button type="button" class="btn btn-outline-secondary btn-sm" data-action="details">View Details</button>' +
                 (showCancel ? '<button type="button" class="btn btn-outline-danger btn-sm" data-action="cancel">Cancel</button>' : '') +
-                (showReorder ? '<button type="button" class="btn btn-success btn-sm" data-action="reorder">Reorder</button>' : '') +
+                (canShowConfirmButton(order.status) ? '<button type="button" class="btn btn-success btn-sm" data-action="confirm">✓ Confirm Delivery</button>' : '') +
+                (showReorder ? '<button type="button" class="btn btn-outline-primary btn-sm" data-action="reorder">Reorder</button>' : '') +
                 '</div>';
             container.appendChild(card);
         });
@@ -538,6 +551,13 @@
                 return;
             }
 
+            if (action === 'confirm') {
+                await CustomerOrdersApi.confirmOrder(orderId, requestOptions());
+                setMessage('success', 'Delivery confirmed. Thank you!');
+                await loadOrders(orderId, false);
+                return;
+            }
+
             var order = await CustomerOrdersApi.getOrderDetail(orderId, requestOptions());
             var items = (order.items || []).filter(function (item) {
                 return Number(item.is_reward) !== 1;
@@ -596,12 +616,28 @@
     }
 
     if (orderDetailPanel) {
-        orderDetailPanel.addEventListener('click', function(event) {
-            var btn = event.target.closest('button[data-action="view-receipt"]');
-            if (!btn) return;
-            var url = btn.getAttribute('data-url');
-            if (url) {
-                UI.showIframeModal('Order Receipt', url);
+        orderDetailPanel.addEventListener('click', async function(event) {
+            var receiptBtn = event.target.closest('button[data-action="view-receipt"]');
+            if (receiptBtn) {
+                var url = receiptBtn.getAttribute('data-url');
+                if (url) {
+                    UI.showIframeModal('Order Receipt', url);
+                }
+                return;
+            }
+
+            var confirmBtn = event.target.closest('button[data-action="confirm"]');
+            if (confirmBtn && ordersPageState.selectedOrderId) {
+                UI.setButtonLoading(confirmBtn, true, 'Confirming...');
+                try {
+                    await CustomerOrdersApi.confirmOrder(ordersPageState.selectedOrderId, requestOptions());
+                    setMessage('success', 'Delivery confirmed. Thank you!');
+                    await loadOrders(ordersPageState.selectedOrderId, false);
+                } catch (error) {
+                    setMessage('danger', AppUI.getErrorMessage(error));
+                } finally {
+                    UI.setButtonLoading(confirmBtn, false);
+                }
             }
         });
     }

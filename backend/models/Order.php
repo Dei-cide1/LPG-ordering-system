@@ -156,7 +156,7 @@ class Order
                     created_at, updated_at
              FROM orders
              WHERE customer_id = :customer_id
-               AND status = 'Delivered'
+               AND status IN ('Delivered', 'Completed')
              ORDER BY id ASC"
         );
         $stmt->execute(['customer_id' => $customerId]);
@@ -174,7 +174,7 @@ class Order
              INNER JOIN order_items oi ON oi.order_id = o.id
              INNER JOIN products p ON p.id = oi.product_id
              WHERE o.customer_id = :customer_id
-               AND o.status = 'Delivered'
+               AND o.status IN ('Delivered', 'Completed')
                AND p.is_reward = 1
              GROUP BY o.id
              ORDER BY o.id DESC"
@@ -190,7 +190,7 @@ class Order
             "SELECT COUNT(*) AS total
              FROM orders
              WHERE customer_id = :customer_id
-               AND status = 'Delivered'"
+                AND status IN ('Delivered', 'Completed')"
         );
         $stmt->execute(['customer_id' => $customerId]);
         $row = $stmt->fetch();

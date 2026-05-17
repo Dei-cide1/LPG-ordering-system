@@ -23,6 +23,7 @@
             Assigned: 'text-bg-info text-dark',
             'Out for Delivery': 'text-bg-primary',
             Delivered: 'text-bg-success',
+            Completed: 'text-bg-primary',
             Failed: 'text-bg-danger',
             Cancelled: 'text-bg-secondary',
             active: 'text-bg-success',

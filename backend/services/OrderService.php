@@ -21,6 +21,7 @@ class OrderService
     private const CUSTOMER_ORDER_ACTION_COOLDOWN_SECONDS = 3;
     private const ACTION_CANCEL_REQUEST = 'ORDER_CANCEL_REQUEST';
     private const ACTION_REORDER_REQUEST = 'ORDER_REORDER_REQUEST';
+    private const ACTION_CONFIRM_DELIVERY = 'ORDER_CONFIRM_DELIVERY';
 
     private PDO $db;
     private Address $addressModel;
@@ -440,6 +441,48 @@ class OrderService
         }
     }
 
+    public function confirmDelivery(int $customerId, int $orderId): void
+    {
+        if ($orderId <= 0 || $customerId <= 0) {
+            throw new RuntimeException('Invalid order or customer id.');
+        }
+
+        $ownsTransaction = !$this->db->inTransaction();
+        if ($ownsTransaction) {
+            $this->db->beginTransaction();
+        }
+
+        try {
+            $order = $this->orderModel->findByIdForUpdate($orderId);
+            if (!$order || (int) $order['customer_id'] !== $customerId) {
+                throw new RuntimeException('Order not found.');
+            }
+
+            if ((string) $order['status'] !== 'Delivered') {
+                throw new RuntimeException('Only delivered orders can be confirmed.');
+            }
+
+            $this->enforceCustomerOrderActionCooldown(
+                $customerId,
+                self::ACTION_CONFIRM_DELIVERY,
+                $orderId,
+                'Please wait a moment before confirming this order again.'
+            );
+
+            $this->changeStatusWithLockedOrder($order, 'Delivered', 'Completed', $customerId);
+
+            if ($ownsTransaction) {
+                $this->db->commit();
+            }
+        } catch (Throwable $e) {
+            if ($ownsTransaction && $this->db->inTransaction()) {
+                $this->db->rollBack();
+            }
+
+            throw $e;
+        }
+    }
+
     private function changeStatus(int $orderId, string $expectedCurrentStatus, string $nextStatus, ?int $actorUserId = null): void
     {
         $ownsTransaction = !$this->db->inTransaction();
@@ -638,7 +681,7 @@ class OrderService
             'Pending' => ['Assigned', 'Cancelled'],
             'Assigned' => ['Out for Delivery', 'Cancelled'],
             'Out for Delivery' => ['Delivered', 'Failed'],
-            'Delivered' => [],
+            'Delivered' => ['Completed'],
             'Failed' => [],
             'Cancelled' => [],
         ];

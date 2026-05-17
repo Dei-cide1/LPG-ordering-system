@@ -125,6 +125,17 @@ switch ($method) {
                 success_response([], 'Order cancelled successfully.');
             }
 
+            if ($subAction !== null && $subAction !== '' && $nestedAction === 'confirm') {
+                reject_unsupported_order_fields($payload, []);
+
+                $orderId = sanitize_int_input($subAction);
+                if ($orderId <= 0) {
+                    error_response('Invalid order id.', 422);
+                }
+
+                $orderService->confirmDelivery($customerId, $orderId);
+                success_response([], 'Delivery confirmed successfully.');
+            }
             if ($subAction !== null && $subAction !== '' && $nestedAction === 'reorder') {
                 reject_unsupported_order_fields($payload, ['delivery_date', 'time_slot', 'address_id']);
 
