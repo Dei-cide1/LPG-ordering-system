@@ -166,13 +166,17 @@
             '</div>' +
             '<div class="product-list-row__meta">' +
             '<span>ID #' + global.UI.escapeHtml(product.id) + '</span>' +
-            '<span>' + global.UI.escapeHtml(product.size || 'No size') + '</span>' +
+            (Number(product.is_reward || 0) !== 1
+                ? '<span>' + global.UI.escapeHtml(product.size || 'No size') + '</span>'
+                : '') +
             '</div>' +
             '</div>' +
             '</div>' +
             '<div class="product-list-row__stats">' +
-            '<div class="product-list-row__stat"><span>With Return</span><strong>' + global.UI.money(product.price_with_return || 0) + '</strong></div>' +
-            '<div class="product-list-row__stat"><span>Without Return</span><strong>' + global.UI.money(product.price_without_return || 0) + '</strong></div>' +
+            (Number(product.is_reward || 0) === 1
+                ? '<div class="product-list-row__stat"><span>Price</span><strong>' + global.UI.money(product.price_with_return || 0) + '</strong></div>'
+                : '<div class="product-list-row__stat"><span>With Return</span><strong>' + global.UI.money(product.price_with_return || 0) + '</strong></div>' +
+                  '<div class="product-list-row__stat"><span>Without Return</span><strong>' + global.UI.money(product.price_without_return || 0) + '</strong></div>') +
             '<div class="product-list-row__stat"><span>Stock</span><strong>' + global.UI.escapeHtml(product.stock_quantity) + '</strong></div>' +
             '</div>' +
             '</div>' +
@@ -292,6 +296,16 @@
     var createProductModal = createProductModalElement ? new bootstrap.Modal(createProductModalElement) : null;
     var editProductModal = editProductModalElement ? new bootstrap.Modal(editProductModalElement) : null;
     var restockProductModal = restockProductModalElement ? new bootstrap.Modal(restockProductModalElement) : null;
+    var createProductPriceFields = document.getElementById('createProductPriceFields');
+    var editProductPriceFields = document.getElementById('editProductPriceFields');
+    var createProductRewardPriceField = document.getElementById('createProductRewardPriceField');
+    var editProductRewardPriceField = document.getElementById('editProductRewardPriceField');
+    var createProductSizeField = document.getElementById('createProductSizeField');
+    var editProductSizeField = document.getElementById('editProductSizeField');
+    var createIsRewardCheckbox = document.getElementById('productIsReward');
+    var editIsRewardCheckbox = document.getElementById('editProductIsReward');
+    var createRewardPriceInput = document.getElementById('productRewardPrice');
+    var editRewardPriceInput = document.getElementById('editProductRewardPrice');
     var state = {
         status: 'init',
         error: null,
@@ -313,6 +327,60 @@
 
     UI.bindLogout('logoutBtn');
     AdminProductsUI.renderContractWarning(contractWarning);
+
+    /**
+     * Switch a product form between standard-LPG mode and reward-item mode.
+     *
+     * Standard:  Size visible | two-price row visible | single-price row hidden
+     * Reward:    Size hidden  | two-price row hidden   | single-price row visible (one price)
+     */
+    function applyRewardMode(sizeField, stdPriceContainer, rewardPriceContainer, isReward) {
+        function show(el, required) {
+            if (!el) return;
+            el.classList.remove('d-none');
+            if (required !== undefined) {
+                var inputs = el.querySelectorAll('input[type="number"]');
+                Array.prototype.forEach.call(inputs, function (inp) {
+                    if (required) { inp.setAttribute('required', ''); }
+                    else { inp.removeAttribute('required'); }
+                });
+            }
+        }
+        function hide(el) {
+            if (!el) return;
+            el.classList.add('d-none');
+            var inputs = el.querySelectorAll('input[type="number"]');
+            Array.prototype.forEach.call(inputs, function (inp) {
+                inp.removeAttribute('required');
+            });
+        }
+
+        if (isReward) {
+            hide(sizeField);
+            hide(stdPriceContainer);
+            show(rewardPriceContainer, false); // single price, not required
+        } else {
+            show(sizeField);
+            show(stdPriceContainer, true);     // two prices, required
+            hide(rewardPriceContainer);
+            if (rewardPriceContainer) {
+                var rInput = rewardPriceContainer.querySelector('input[type="number"]');
+                if (rInput) { rInput.value = ''; }
+            }
+        }
+    }
+
+    if (createIsRewardCheckbox) {
+        createIsRewardCheckbox.addEventListener('change', function () {
+            applyRewardMode(createProductSizeField, createProductPriceFields, createProductRewardPriceField, createIsRewardCheckbox.checked);
+        });
+    }
+
+    if (editIsRewardCheckbox) {
+        editIsRewardCheckbox.addEventListener('change', function () {
+            applyRewardMode(editProductSizeField, editProductPriceFields, editProductRewardPriceField, editIsRewardCheckbox.checked);
+        });
+    }
 
     function requestOptions() {
         return { signal: pageRequestController.signal };
@@ -392,6 +460,11 @@
         editProductForm.elements.is_reward.checked = Number(product.is_reward || 0) === 1;
         editProductForm.elements.image_file.value = '';
         AdminProductsUI.renderEditPreview(editProductImagePreview, product);
+        // Populate reward price input with the stored price_with_return value
+        if (editRewardPriceInput) {
+            editRewardPriceInput.value = product.price_with_return || 0;
+        }
+        applyRewardMode(editProductSizeField, editProductPriceFields, editProductRewardPriceField, editProductForm.elements.is_reward.checked);
     }
 
     function computeRestockPreview() {
@@ -528,6 +601,7 @@
             productForm.elements.stock_quantity.value = 0;
             productForm.elements.status.value = 'available';
             productForm.elements.is_reward.checked = false;
+            applyRewardMode(createProductSizeField, createProductPriceFields, createProductRewardPriceField, false);
             createProductModal.show();
         });
     }
@@ -594,16 +668,18 @@
         setMessage('', '');
 
         try {
+            var isReward = formData.get('is_reward') === 'on';
+            var rewardPrice = Number(createRewardPriceInput ? createRewardPriceInput.value || 0 : 0);
             var result = await AdminProductsApi.createProduct({
                 name: formData.get('name'),
                 description: formData.get('description'),
-                size: formData.get('size'),
-                price_with_return: Number(formData.get('price_with_return') || 0),
-                price_without_return: Number(formData.get('price_without_return') || 0),
+                size: isReward ? '' : (formData.get('size') || ''),
+                price_with_return: isReward ? rewardPrice : Number(formData.get('price_with_return') || 0),
+                price_without_return: isReward ? rewardPrice : Number(formData.get('price_without_return') || 0),
                 stock_quantity: Number(formData.get('stock_quantity') || 0),
                 image: '',
                 status: formData.get('status'),
-                is_reward: formData.get('is_reward') === 'on'
+                is_reward: isReward
             }, requestOptions());
 
             if (imageFile && result && result.product && result.product.id) {
@@ -620,6 +696,7 @@
             productForm.elements.stock_quantity.value = 0;
             productForm.elements.status.value = 'available';
             productForm.elements.is_reward.checked = false;
+            applyRewardMode(createProductSizeField, createProductPriceFields, createProductRewardPriceField, false);
             if (createProductModal) {
                 createProductModal.hide();
             }
@@ -662,16 +739,18 @@
 
         try {
             var existingProduct = getProductById(productId);
+            var editIsReward = editProductForm.elements.is_reward.checked;
+            var editRewardPrice = Number(editRewardPriceInput ? editRewardPriceInput.value || 0 : 0);
             await AdminProductsApi.updateProduct(productId, {
                 name: editProductForm.elements.name.value,
                 description: editProductForm.elements.description.value,
-                size: editProductForm.elements.size.value,
-                price_with_return: Number(editProductForm.elements.price_with_return.value || 0),
-                price_without_return: Number(editProductForm.elements.price_without_return.value || 0),
+                size: editIsReward ? '' : editProductForm.elements.size.value,
+                price_with_return: editIsReward ? editRewardPrice : Number(editProductForm.elements.price_with_return.value || 0),
+                price_without_return: editIsReward ? editRewardPrice : Number(editProductForm.elements.price_without_return.value || 0),
                 stock_quantity: Number(existingProduct ? existingProduct.stock_quantity : 0),
                 status: editProductForm.elements.status.value,
                 image: existingProduct ? existingProduct.image || '' : '',
-                is_reward: editProductForm.elements.is_reward.checked
+                is_reward: editIsReward
             }, requestOptions());
             if (editProductModal) {
                 editProductModal.hide();

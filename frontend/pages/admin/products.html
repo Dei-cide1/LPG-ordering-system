@@ -103,7 +103,7 @@
                             <label class="form-label" for="productDescription">Description</label>
                             <textarea id="productDescription" name="description" class="form-control" rows="4" placeholder="Describe the product, exchange terms, or packaging notes."></textarea>
                         </div>
-                        <div class="col-sm-6">
+                        <div id="createProductSizeField" class="col-sm-6">
                             <label class="form-label" for="productSize">Size</label>
                             <input id="productSize" name="size" class="form-control" placeholder="11kg" />
                         </div>
@@ -111,13 +111,22 @@
                             <label class="form-label" for="productStock">Opening Stock</label>
                             <input id="productStock" name="stock_quantity" type="number" min="0" class="form-control" value="0" placeholder="0" />
                         </div>
-                        <div class="col-sm-6">
-                            <label class="form-label" for="productPriceWithReturn">Price With Return</label>
-                            <input id="productPriceWithReturn" name="price_with_return" type="number" min="0" step="0.01" class="form-control" placeholder="0.00" required />
+                        <div id="createProductPriceFields" class="col-12">
+                            <div class="row g-3">
+                                <div class="col-sm-6">
+                                    <label class="form-label" for="productPriceWithReturn">Price With Return</label>
+                                    <input id="productPriceWithReturn" name="price_with_return" type="number" min="0" step="0.01" class="form-control" placeholder="0.00" required />
+                                </div>
+                                <div class="col-sm-6">
+                                    <label class="form-label" for="productPriceWithoutReturn">Price Without Return</label>
+                                    <input id="productPriceWithoutReturn" name="price_without_return" type="number" min="0" step="0.01" class="form-control" placeholder="0.00" required />
+                                </div>
+                            </div>
                         </div>
-                        <div class="col-sm-6">
-                            <label class="form-label" for="productPriceWithoutReturn">Price Without Return</label>
-                            <input id="productPriceWithoutReturn" name="price_without_return" type="number" min="0" step="0.01" class="form-control" placeholder="0.00" required />
+                        <div id="createProductRewardPriceField" class="col-12 d-none">
+                            <label class="form-label" for="productRewardPrice">Price</label>
+                            <input id="productRewardPrice" name="reward_price" type="number" min="0" step="0.01" class="form-control" placeholder="0.00" />
+                            <div class="form-text">Set the redemption price for this reward item.</div>
                         </div>
                         <div class="col-12">
                             <label class="form-label" for="productImageFile">Product Image</label>
@@ -180,7 +189,7 @@
                                     <label class="form-label" for="editProductDescription">Description</label>
                                     <textarea id="editProductDescription" name="description" class="form-control" rows="4"></textarea>
                                 </div>
-                                <div class="col-sm-6">
+                                <div id="editProductSizeField" class="col-sm-6">
                                     <label class="form-label" for="editProductSize">Size</label>
                                     <input id="editProductSize" name="size" class="form-control" />
                                 </div>
@@ -197,13 +206,22 @@
                                         <label for="editProductIsReward" class="form-check-label">Reward item only</label>
                                     </div>
                                 </div>
-                                <div class="col-sm-6">
-                                    <label class="form-label" for="editProductPriceWithReturn">Price With Return</label>
-                                    <input id="editProductPriceWithReturn" name="price_with_return" type="number" min="0" step="0.01" class="form-control" required />
+                                <div id="editProductPriceFields" class="col-12">
+                                    <div class="row g-3">
+                                        <div class="col-sm-6">
+                                            <label class="form-label" for="editProductPriceWithReturn">Price With Return</label>
+                                            <input id="editProductPriceWithReturn" name="price_with_return" type="number" min="0" step="0.01" class="form-control" required />
+                                        </div>
+                                        <div class="col-sm-6">
+                                            <label class="form-label" for="editProductPriceWithoutReturn">Price Without Return</label>
+                                            <input id="editProductPriceWithoutReturn" name="price_without_return" type="number" min="0" step="0.01" class="form-control" required />
+                                        </div>
+                                    </div>
                                 </div>
-                                <div class="col-sm-6">
-                                    <label class="form-label" for="editProductPriceWithoutReturn">Price Without Return</label>
-                                    <input id="editProductPriceWithoutReturn" name="price_without_return" type="number" min="0" step="0.01" class="form-control" required />
+                                <div id="editProductRewardPriceField" class="col-12 d-none">
+                                    <label class="form-label" for="editProductRewardPrice">Price</label>
+                                    <input id="editProductRewardPrice" name="reward_price" type="number" min="0" step="0.01" class="form-control" />
+                                    <div class="form-text">Set the redemption price for this reward item.</div>
                                 </div>
                             </div>
                         </div>
