@@ -658,6 +658,22 @@ switch ($action) {
                         success_response(['product' => $product], 'Product stock updated successfully.');
                     }
 
+                    if ($actionValue === 'adjust_stock') {
+                        validate_required_fields($payload, ['adjustment_type', 'amount']);
+                        $adjustmentType = sanitize_string($payload['adjustment_type']);
+                        $amount = sanitize_int_input($payload['amount']);
+
+                        validate_allowed_value('adjustment_type', $adjustmentType, ['add', 'deduct']);
+
+                        if ($amount <= 0) {
+                            error_response('Adjustment amount must be greater than zero.', 422);
+                        }
+
+                        $product = $adminService->adjustProductStock($adminId, $productId, $adjustmentType, $amount);
+                        $verb = $adjustmentType === 'add' ? 'added to' : 'deducted from';
+                        success_response(['product' => $product], 'Stock ' . $verb . ' product successfully.');
+                    }
+
                     if ($actionValue === 'status') {
                         validate_required_fields($payload, ['status']);
                         $status = sanitize_string($payload['status']);
@@ -667,7 +683,7 @@ switch ($action) {
                         success_response(['product' => $product], 'Product status updated successfully.');
                     }
 
-                    error_response('Invalid action. Allowed: stock, status.', 422);
+                    error_response('Invalid action. Allowed: stock, adjust_stock, status.', 422);
                 } catch (RuntimeException $e) {
                     error_response($e->getMessage(), 422);
                 } catch (Throwable $e) {

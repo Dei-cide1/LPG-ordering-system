@@ -179,6 +179,45 @@ class ProductService
         }
     }
 
+    /**
+     * Adjust stock by a delta (+add / -deduct).
+     * The resulting stock is floored at 0 — it cannot go below zero.
+     *
+     * @param int    $productId
+     * @param string $type       'add' or 'deduct'
+     * @param int    $amount     Positive integer — the adjustment amount
+     * @return int   The new stock quantity after adjustment
+     */
+    public function adjustProductStock(int $productId, string $type, int $amount): int
+    {
+        if ($amount <= 0) {
+            throw new RuntimeException('Adjustment amount must be greater than zero.');
+        }
+
+        if (!in_array($type, ['add', 'deduct'], true)) {
+            throw new RuntimeException('Invalid adjustment type. Allowed: add, deduct.');
+        }
+
+        $product = $this->productModel->findById($productId);
+        if (!$product) {
+            throw new RuntimeException('Product not found.');
+        }
+
+        $currentStock = (int) ($product['stock_quantity'] ?? 0);
+
+        if ($type === 'add') {
+            $newStock = $currentStock + $amount;
+        } else {
+            $newStock = $currentStock - $amount;
+            if ($newStock < 0) {
+                $newStock = 0;
+            }
+        }
+
+        $this->productModel->updateStock($productId, $newStock);
+        return $newStock;
+    }
+
     public function updateProductStatus(int $productId, string $status): void
     {
         if (!in_array($status, ['available', 'unavailable'], true)) {

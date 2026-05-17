@@ -49,6 +49,17 @@
         });
     }
 
+    function adjustStock(productId, adjustmentType, amount, options) {
+        return global.API.patch('admin/products', {
+            action: 'adjust_stock',
+            product_id: productId,
+            adjustment_type: adjustmentType,
+            amount: Number(amount)
+        }, options).then(function (response) {
+            return global.UI.payloadOf(response);
+        });
+    }
+
     function updateStatus(productId, status, options) {
         return global.API.patch('admin/products', {
             action: 'status',
@@ -66,6 +77,7 @@
         deleteProduct: deleteProduct,
         uploadImage: uploadImage,
         updateStock: updateStock,
+        adjustStock: adjustStock,
         updateStatus: updateStatus
     };
 })(window);
@@ -166,7 +178,7 @@
             '</div>' +
             '<div class="product-list-row__actions">' +
             '<button type="button" data-action="edit" class="btn btn-primary">Edit</button>' +
-            '<button type="button" data-action="restock" class="btn btn-outline-primary">Restock</button>' +
+            '<button type="button" data-action="restock" class="btn btn-outline-primary">Adjust Stock</button>' +
             '</div>' +
             '</article>';
     }
@@ -272,6 +284,8 @@
     var uploadProductImageButton = document.getElementById('uploadProductImageButton');
     var saveRestockButton = document.getElementById('saveRestockButton');
     var restockProductLabel = document.getElementById('restockProductLabel');
+    var restockCurrentStock = document.getElementById('restockCurrentStock');
+    var restockPreviewValue = document.getElementById('restockPreviewValue');
     var editProductImagePreview = document.getElementById('editProductImagePreview');
     var guard = UI.createAsyncGuard();
     var pageRequestController = new AbortController();
@@ -380,14 +394,53 @@
         AdminProductsUI.renderEditPreview(editProductImagePreview, product);
     }
 
+    function computeRestockPreview() {
+        var currentStock = Number(restockCurrentStock ? restockCurrentStock.value : 0);
+        var amountInput = restockProductForm ? restockProductForm.elements.amount : null;
+        var amount = Number(amountInput && amountInput.value ? amountInput.value : 0);
+        var adjustmentTypeInput = restockProductForm ? restockProductForm.elements.adjustment_type : null;
+        var adjustmentType = adjustmentTypeInput ? String(adjustmentTypeInput.value || 'add') : 'add';
+        var isAdd = adjustmentType === 'add';
+        var preview = isAdd ? currentStock + amount : Math.max(0, currentStock - amount);
+        var isValid = amount > 0 && Number.isInteger(amount);
+
+        if (restockPreviewValue) {
+            if (!isValid) {
+                restockPreviewValue.textContent = '—';
+                restockPreviewValue.className = 'fs-5 fw-bold text-secondary';
+            } else {
+                restockPreviewValue.textContent = String(preview);
+                restockPreviewValue.className = 'fs-5 fw-bold ' + (isAdd ? 'text-success' : 'text-danger');
+            }
+        }
+
+        if (saveRestockButton && !saveRestockButton.dataset.isLoading) {
+            var addSvg = '<svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" fill="currentColor" viewBox="0 0 16 16" class="me-1"><path d="M8 4a.5.5 0 0 1 .5.5v3h3a.5.5 0 0 1 0 1h-3v3a.5.5 0 0 1-1 0v-3h-3a.5.5 0 0 1 0-1h3v-3A.5.5 0 0 1 8 4z"/></svg>';
+            var deductSvg = '<svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" fill="currentColor" viewBox="0 0 16 16" class="me-1"><path d="M4 8a.5.5 0 0 1 .5-.5h7a.5.5 0 0 1 0 1h-7A.5.5 0 0 1 4 8z"/></svg>';
+            saveRestockButton.innerHTML = (isAdd ? addSvg + 'Add Stock' : deductSvg + 'Deduct Stock');
+            saveRestockButton.className = 'btn ' + (isAdd ? 'btn-success' : 'btn-danger');
+        }
+    }
+
     function fillRestockForm(product) {
         if (!product) {
             return;
         }
 
         restockProductForm.elements.product_id.value = product.id;
-        restockProductForm.elements.stock_quantity.value = product.stock_quantity || 0;
-        restockProductLabel.textContent = 'Update current stock for ' + product.name + '.';
+        if (restockCurrentStock) {
+            restockCurrentStock.value = product.stock_quantity || 0;
+        }
+        if (restockProductForm.elements.amount) {
+            restockProductForm.elements.amount.value = '';
+        }
+        if (restockProductForm.elements.adjustment_type) {
+            restockProductForm.elements.adjustment_type.value = 'add';
+        }
+        if (restockProductLabel) {
+            restockProductLabel.textContent = 'Adjusting stock for ' + product.name + '. Current: ' + (product.stock_quantity || 0) + ' units.';
+        }
+        computeRestockPreview();
     }
 
     function openEditModal(productId) {
@@ -408,6 +461,10 @@
         }
 
         state.selectedProductId = Number(product.id);
+        // Reset to Add mode before filling
+        if (restockProductForm && restockProductForm.elements.adjustment_type) {
+            restockProductForm.elements.adjustment_type.value = 'add';
+        }
         fillRestockForm(product);
         restockProductModal.show();
     }
@@ -680,17 +737,46 @@
         }
     });
 
+    if (restockProductModalElement) {
+        restockProductModalElement.addEventListener('change', function (event) {
+            var target = event.target;
+            if (target && target.name === 'adjustment_type') {
+                computeRestockPreview();
+            }
+        });
+
+        restockProductModalElement.addEventListener('input', function (event) {
+            var target = event.target;
+            if (target && target.name === 'amount') {
+                computeRestockPreview();
+            }
+        });
+    }
+
     saveRestockButton.addEventListener('click', async function () {
         var productId = Number(restockProductForm.elements.product_id.value);
-        UI.setButtonLoading(saveRestockButton, true, 'Updating...');
+        var amountEl = restockProductForm.elements.amount;
+        var adjustmentTypeEl = restockProductForm.elements.adjustment_type;
+        var amount = Number(amountEl ? amountEl.value : 0);
+        var adjustmentType = adjustmentTypeEl ? String(adjustmentTypeEl.value || 'add') : 'add';
+
+        if (!amount || amount <= 0 || !Number.isInteger(amount)) {
+            setMessage('danger', 'Enter a valid whole number greater than zero.');
+            return;
+        }
+
+        saveRestockButton.dataset.isLoading = '1';
+        var isAdd = adjustmentType === 'add';
+        UI.setButtonLoading(saveRestockButton, true, isAdd ? 'Adding...' : 'Deducting...');
         setMessage('', '');
 
         try {
-            await AdminProductsApi.updateStock(productId, restockProductForm.elements.stock_quantity.value, requestOptions());
+            await AdminProductsApi.adjustStock(productId, adjustmentType, amount, requestOptions());
             if (restockProductModal) {
                 restockProductModal.hide();
             }
-            setMessage('success', 'Product stock updated successfully.');
+            var verb = isAdd ? 'added to' : 'deducted from';
+            setMessage('success', 'Stock ' + verb + ' product successfully.');
             await loadProducts();
         } catch (error) {
             if (API.isAbortError(error)) {
@@ -698,7 +784,9 @@
             }
             setMessage('danger', AppUI.getErrorMessage(error));
         } finally {
+            delete saveRestockButton.dataset.isLoading;
             UI.setButtonLoading(saveRestockButton, false);
+            computeRestockPreview();
         }
     });
 

@@ -226,27 +226,60 @@
                 <div class="modal-header border-0 pb-0">
                     <div>
                         <span class="badge text-bg-light border text-uppercase products-section-kicker">Stock</span>
-                        <h2 class="modal-title h4 mt-3 mb-1">Restock Product</h2>
-                        <p id="restockProductLabel" class="text-secondary mb-0">Update current stock quantity.</p>
+                        <h2 class="modal-title h4 mt-3 mb-1">Stock Adjustment</h2>
+                        <p id="restockProductLabel" class="text-secondary mb-0">Adjust the current stock quantity.</p>
                     </div>
                     <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
                 </div>
                 <div class="modal-body pt-4">
-                    <form id="restockProductForm" class="row g-3">
+                    <form id="restockProductForm" class="row g-3" novalidate>
                         <input type="hidden" name="product_id" />
+                        <input type="hidden" id="restockCurrentStock" name="current_stock" value="0" />
+
+                        <!-- Mode toggle -->
                         <div class="col-12">
-                            <label class="form-label" for="restockQuantity">Stock Quantity</label>
-                            <input id="restockQuantity" name="stock_quantity" type="number" min="0" class="form-control form-control-lg" required />
+                            <label class="form-label fw-semibold d-block mb-2">Adjustment Type</label>
+                            <div class="btn-group w-100" role="group" aria-label="Stock adjustment type">
+                                <input type="radio" class="btn-check" name="adjustment_type" id="adjustTypeAdd" value="add" autocomplete="off" checked />
+                                <label class="btn btn-outline-success" for="adjustTypeAdd">
+                                    <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" fill="currentColor" viewBox="0 0 16 16" class="me-1"><path d="M8 4a.5.5 0 0 1 .5.5v3h3a.5.5 0 0 1 0 1h-3v3a.5.5 0 0 1-1 0v-3h-3a.5.5 0 0 1 0-1h3v-3A.5.5 0 0 1 8 4z"/></svg>
+                                    Add Stock
+                                </label>
+                                <input type="radio" class="btn-check" name="adjustment_type" id="adjustTypeDeduct" value="deduct" autocomplete="off" />
+                                <label class="btn btn-outline-danger" for="adjustTypeDeduct">
+                                    <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" fill="currentColor" viewBox="0 0 16 16" class="me-1"><path d="M4 8a.5.5 0 0 1 .5-.5h7a.5.5 0 0 1 0 1h-7A.5.5 0 0 1 4 8z"/></svg>
+                                    Deduct Stock
+                                </label>
+                            </div>
+                        </div>
+
+                        <!-- Amount input -->
+                        <div class="col-12">
+                            <label class="form-label fw-semibold" for="restockAmount">Amount</label>
+                            <input id="restockAmount" name="amount" type="number" min="1" step="1" class="form-control form-control-lg" placeholder="Enter quantity" required />
+                            <div class="form-text">Enter the number of units to add or deduct.</div>
+                        </div>
+
+                        <!-- Live preview -->
+                        <div class="col-12">
+                            <div id="restockPreview" class="rounded-3 p-3 border d-flex align-items-center justify-content-between gap-3" style="background: rgba(255,255,255,0.03);">
+                                <div class="small text-secondary">Resulting stock</div>
+                                <div id="restockPreviewValue" class="fs-5 fw-bold">—</div>
+                            </div>
                         </div>
                     </form>
                 </div>
                 <div class="modal-footer border-0">
-                    <button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancel</button>
-                    <button type="button" id="saveRestockButton" class="btn btn-primary">Update Stock</button>
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="button" id="saveRestockButton" class="btn btn-success">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" fill="currentColor" viewBox="0 0 16 16" class="me-1"><path d="M8 4a.5.5 0 0 1 .5.5v3h3a.5.5 0 0 1 0 1h-3v3a.5.5 0 0 1-1 0v-3h-3a.5.5 0 0 1 0-1h3v-3A.5.5 0 0 1 8 4z"/></svg>
+                        Add Stock
+                    </button>
                 </div>
             </div>
         </div>
     </div>
+
 
     <script src="/assets/js/core/config/config.js"></script>
     <script src="/assets/js/core/api/client.js"></script>

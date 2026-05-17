@@ -433,6 +433,32 @@ class AdminService
         return $product;
     }
 
+    public function adjustProductStock(int $adminId, int $productId, string $type, int $amount): array
+    {
+        $newStock = $this->productService->adjustProductStock($productId, $type, $amount);
+
+        $direction = $type === 'add' ? '+' : '-';
+        $this->logService->logAdminAction(
+            $adminId,
+            'ADJUST_PRODUCT_STOCK',
+            sprintf(
+                'Admin adjusted product #%d stock: %s%d units (new stock: %d).',
+                $productId,
+                $direction,
+                $amount,
+                $newStock
+            )
+        );
+
+        $product = $this->productService->getProductById($productId);
+        if (!$product) {
+            throw new RuntimeException('Product not found after stock adjustment.');
+        }
+
+        return $product;
+    }
+
+
     public function updateProductStatus(int $adminId, int $productId, string $status): array
     {
         $this->productService->updateProductStatus($productId, $status);
