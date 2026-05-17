@@ -5,6 +5,7 @@ declare(strict_types=1);
 require_once __DIR__ . '/../config/database.php';
 require_once __DIR__ . '/../models/Delivery.php';
 require_once __DIR__ . '/../models/Order.php';
+require_once __DIR__ . '/../models/Transaction.php';
 require_once __DIR__ . '/OrderService.php';
 require_once __DIR__ . '/DeliveryScheduleService.php';
 require_once __DIR__ . '/TransactionService.php';
@@ -14,6 +15,7 @@ class DeliveryService
     private PDO $db;
     private Delivery $deliveryModel;
     private Order $orderModel;
+    private Transaction $transactionModel;
     private OrderService $orderService;
     private DeliveryScheduleService $deliveryScheduleService;
     private TransactionService $transactionService;
@@ -23,6 +25,7 @@ class DeliveryService
         $this->db = Database::getConnection();
         $this->deliveryModel = new Delivery();
         $this->orderModel = new Order();
+        $this->transactionModel = new Transaction();
         $this->orderService = new OrderService();
         $this->deliveryScheduleService = new DeliveryScheduleService();
         $this->transactionService = new TransactionService();
@@ -42,7 +45,17 @@ class DeliveryService
                 throw new RuntimeException('Only pending orders can be assigned.');
             }
 
-            $deliveryId = $this->deliveryModel->assignOrUpdate($orderId, $staffId, $notes);
+            // Compute expected empty qty upfront so the delivery row carries it from day 1.
+            // Only EXCHANGE orders require empties; PURCHASE orders remain 0.
+            $expectedEmptyQty = 0;
+            if ((string) $order['purchase_type'] === 'EXCHANGE') {
+                $exchangeItems = $this->orderModel->getExchangeItems($orderId);
+                foreach ($exchangeItems as $item) {
+                    $expectedEmptyQty += (int) $item['quantity'];
+                }
+            }
+
+            $deliveryId = $this->deliveryModel->assignOrUpdate($orderId, $staffId, $expectedEmptyQty, $notes);
             if ($deliveryId <= 0) {
                 throw new RuntimeException('Unable to load delivery record after assignment upsert.');
             }
@@ -88,7 +101,22 @@ class DeliveryService
         }
     }
 
-    public function completeDelivery(int $staffId, int $orderId): void
+    /**
+     * Completes a delivery with optional empty cylinder reconciliation.
+     *
+     * @param int $actualEmptyQty Empties the rider physically received.
+     *                            Pass -1 (default) when not applicable or not captured
+     *                            (treated as full return = no missing cylinders).
+     *
+     * Flow:
+     *   1. Clamp actual to [0, expected] — riders cannot fabricate returns.
+     *   2. Compute missing = expected - actual.
+     *   3. If missing > 0, compute additional_charge = (price_without_return - unit_price) × missing.
+     *   4. Write reconciliation columns to deliveries row.
+     *   5. Write additional_charge to transactions row (amount stays immutable).
+     *   6. Confirm order status and payment.
+     */
+    public function completeDelivery(int $staffId, int $orderId, int $actualEmptyQty = -1): void
     {
         $this->db->beginTransaction();
 
@@ -102,13 +130,44 @@ class DeliveryService
                 throw new RuntimeException('Only Out for Delivery orders can be completed.');
             }
 
-            $this->orderService->completeOrderDelivery($orderId, $staffId);
+            // --- Reconciliation ---
+            $expectedEmptyQty = (int) ($delivery['expected_empty_qty'] ?? 0);
 
-            $updated = $this->deliveryModel->complete((int) $delivery['id']);
+            // -1 sentinel = caller did not supply qty → assume full return (no penalty)
+            $resolvedActualQty = ($actualEmptyQty >= 0) ? $actualEmptyQty : $expectedEmptyQty;
+
+            // Clamp: rider cannot return more than expected
+            $resolvedActualQty = min($resolvedActualQty, $expectedEmptyQty);
+
+            $missingEmptyQty  = max(0, $expectedEmptyQty - $resolvedActualQty);
+            $additionalCharge = 0.0;
+
+            if ($missingEmptyQty > 0) {
+                $exchangeItems    = $this->orderModel->getExchangeItems($orderId);
+                $additionalCharge = round(
+                    $this->computePriceDifferential($exchangeItems) * $missingEmptyQty,
+                    2
+                );
+            }
+
+            // Write reconciliation to delivery row (also stamps delivered_at)
+            $updated = $this->deliveryModel->completeWithReconciliation(
+                (int) $delivery['id'],
+                $resolvedActualQty,
+                $missingEmptyQty,
+                $additionalCharge
+            );
             if (!$updated) {
                 throw new RuntimeException('Unable to update delivery completion.');
             }
 
+            // Write additional_charge to transaction BEFORE confirming payment.
+            // transactions.amount is NEVER mutated — it reflects the checkout total.
+            if ($additionalCharge > 0) {
+                $this->transactionService->applyReconciliationCharge($orderId, $additionalCharge);
+            }
+
+            $this->orderService->completeOrderDelivery($orderId, $staffId);
             $this->transactionService->confirmPaymentOnDelivery($orderId, $staffId);
 
             $this->db->commit();
@@ -119,6 +178,24 @@ class DeliveryService
 
             throw $e;
         }
+    }
+
+    /**
+     * Computes the per-unit price differential for missing empty cylinder penalty.
+     * differential = price_without_return (full purchase) - unit_price (exchange at checkout)
+     * Uses the first EXCHANGE item; assumes uniform differential across items in the order.
+     */
+    private function computePriceDifferential(array $exchangeItems): float
+    {
+        if (empty($exchangeItems)) {
+            return 0.0;
+        }
+
+        $item          = $exchangeItems[0];
+        $purchasePrice = (float) ($item['price_without_return'] ?? 0);
+        $exchangePrice = (float) ($item['unit_price'] ?? 0);
+
+        return max(0.0, $purchasePrice - $exchangePrice);
     }
 
     public function failDelivery(int $staffId, int $orderId, string $failureReason, ?string $failureNotes = null): void
@@ -270,13 +347,18 @@ class DeliveryService
                     'total_amount' => $row['total_amount'],
                     'purchase_type' => (string) $row['purchase_type'],
                     'cylinder_qty' => 0,
-                    'order_created_at' => $row['order_created_at'],
-                    'customer_name' => $row['delivery_name'],
-                    'contact_number' => $row['delivery_phone'],
-                    'full_address' => implode(', ', $fullAddressParts),
-                    'payment_status' => $row['payment_status'],
-                    'cancellation_reason' => $row['cancellation_reason'],
-                    'items' => [],
+                    'order_created_at'       => $row['order_created_at'],
+                    'customer_name'          => $row['delivery_name'],
+                    'contact_number'         => $row['delivery_phone'],
+                    'full_address'           => implode(', ', $fullAddressParts),
+                    'payment_status'         => $row['payment_status'],
+                    'cancellation_reason'    => $row['cancellation_reason'],
+                    'expected_empty_qty'     => (int) ($row['expected_empty_qty'] ?? 0),
+                    'actual_empty_qty'       => (int) ($row['actual_empty_qty'] ?? 0),
+                    'missing_empty_qty'      => (int) ($row['missing_empty_qty'] ?? 0),
+                    'additional_charge'      => (float) ($row['additional_charge'] ?? 0),
+                    'reconciliation_status'  => (string) ($row['reconciliation_status'] ?? 'NONE'),
+                    'items'                  => [],
                 ];
             }
 

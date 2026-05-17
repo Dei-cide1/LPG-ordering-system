@@ -172,6 +172,32 @@
             }).join('') + '</div>'
             : '<div class="fw-semibold">No item details available</div>';
 
+        var missingQty       = Number(delivery.missing_empty_qty || 0);
+        var additionalCharge = Number(delivery.additional_charge || 0);
+        var baseAmount       = Number(delivery.total_amount || 0);
+        var isReconciled     = missingQty > 0 && additionalCharge > 0;
+
+        var reconcileMarkup = isReconciled
+            ? '<div class="col-12">' +
+              '<div class="alert alert-warning border-0 p-3 mb-0" role="alert">' +
+              '<div class="customer-page-kicker mb-2">Missing Empty Cylinder Charge</div>' +
+              '<div class="d-flex justify-content-between mb-1">' +
+              '<span class="small">Base Amount (' + UI.escapeHtml(String(delivery.purchase_type || '')) + ')</span>' +
+              '<span class="fw-semibold">' + UI.money(baseAmount) + '</span>' +
+              '</div>' +
+              '<div class="d-flex justify-content-between mb-2">' +
+              '<span class="small">' + UI.escapeHtml(String(missingQty)) + ' missing empty cylinder' + (missingQty !== 1 ? 's' : '') + ' &times; charge difference</span>' +
+              '<span class="fw-semibold text-danger">+ ' + UI.money(additionalCharge) + '</span>' +
+              '</div>' +
+              '<hr class="my-2">' +
+              '<div class="d-flex justify-content-between">' +
+              '<span class="fw-bold">Final Total Collected</span>' +
+              '<span class="fw-bold">' + UI.money(baseAmount + additionalCharge) + '</span>' +
+              '</div>' +
+              '</div>' +
+              '</div>'
+            : '';
+
         return '' +
             '<div class="row g-3">' +
             '<div class="col-12 col-md-6"><div class="customer-soft-box"><div class="customer-page-kicker mb-2">Customer</div><div class="fw-semibold">' + UI.escapeHtml(customerName(delivery)) + '</div></div></div>' +
@@ -190,6 +216,7 @@
             (delivery.order_status === 'Cancelled'
                 ? '<div class="col-12"><div class="customer-soft-box"><div class="customer-page-kicker mb-2">Cancellation</div><div class="fw-semibold">' + UI.escapeHtml(cancelReasonText(delivery)) + '</div></div></div>'
                 : '') +
+            reconcileMarkup +
             '</div>';
     }
 

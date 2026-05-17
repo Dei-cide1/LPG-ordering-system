@@ -14,27 +14,29 @@ class Delivery
         $this->db = Database::getConnection();
     }
 
-    public function assignOrUpdate(int $orderId, int $staffId, ?string $notes = null): int
+    public function assignOrUpdate(int $orderId, int $staffId, int $expectedEmptyQty = 0, ?string $notes = null): int
     {
         $stmt = $this->db->prepare(
-            'INSERT INTO deliveries (order_id, staff_id, empty_received, notes)
-             VALUES (:order_id, :staff_id, :empty_received, :notes)
+            'INSERT INTO deliveries (order_id, staff_id, empty_received, expected_empty_qty, notes)
+             VALUES (:order_id, :staff_id, :empty_received, :expected_empty_qty, :notes)
              ON DUPLICATE KEY UPDATE
-                staff_id = VALUES(staff_id),
-                empty_received = VALUES(empty_received),
-                notes = VALUES(notes),
-                assigned_at = NOW(),
-                started_at = NULL,
-                delivered_at = NULL,
-                failed_at = NULL,
-                failure_reason = NULL,
-                failure_notes = NULL'
+                staff_id            = VALUES(staff_id),
+                empty_received      = VALUES(empty_received),
+                expected_empty_qty  = VALUES(expected_empty_qty),
+                notes               = VALUES(notes),
+                assigned_at         = NOW(),
+                started_at          = NULL,
+                delivered_at        = NULL,
+                failed_at           = NULL,
+                failure_reason      = NULL,
+                failure_notes       = NULL'
         );
         $stmt->execute([
-            'order_id' => $orderId,
-            'staff_id' => $staffId,
-            'empty_received' => 0,
-            'notes' => $notes,
+            'order_id'           => $orderId,
+            'staff_id'           => $staffId,
+            'empty_received'     => 0,
+            'expected_empty_qty' => $expectedEmptyQty,
+            'notes'              => $notes,
         ]);
 
         $deliveryId = (int) $this->db->lastInsertId();
@@ -108,7 +110,10 @@ class Delivery
         }
 
         $sql =
-            "SELECT d.id, d.order_id, d.staff_id, d.empty_received, d.assigned_at, d.started_at, d.delivered_at,
+            "SELECT d.id, d.order_id, d.staff_id, d.empty_received,
+                    d.expected_empty_qty, d.actual_empty_qty, d.missing_empty_qty,
+                    d.additional_charge, d.reconciliation_status,
+                    d.assigned_at, d.started_at, d.delivered_at,
                     d.failed_at, d.failure_reason, d.failure_notes, d.notes,
                     o.order_number, o.status AS order_status, o.delivery_date, o.time_slot, o.total_amount, o.purchase_type,
                     (
@@ -186,7 +191,10 @@ class Delivery
     public function findByOrder(int $orderId): ?array
     {
         $stmt = $this->db->prepare(
-            'SELECT id, order_id, staff_id, empty_received, assigned_at, started_at, delivered_at,
+            'SELECT id, order_id, staff_id, empty_received,
+                    expected_empty_qty, actual_empty_qty, missing_empty_qty,
+                    additional_charge, reconciliation_status,
+                    assigned_at, started_at, delivered_at,
                     failed_at, failure_reason, failure_notes, notes
              FROM deliveries
              WHERE order_id = :order_id
@@ -201,7 +209,10 @@ class Delivery
     public function findByOrderAndStaff(int $orderId, int $staffId): ?array
     {
         $stmt = $this->db->prepare(
-            'SELECT d.id, d.order_id, d.staff_id, d.empty_received, d.assigned_at, d.started_at, d.delivered_at,
+            'SELECT d.id, d.order_id, d.staff_id, d.empty_received,
+                    d.expected_empty_qty, d.actual_empty_qty, d.missing_empty_qty,
+                    d.additional_charge, d.reconciliation_status,
+                    d.assigned_at, d.started_at, d.delivered_at,
                     d.failed_at, d.failure_reason, d.failure_notes, d.notes,
                     o.status AS order_status
              FROM deliveries d
@@ -239,6 +250,34 @@ class Delivery
         );
         $stmt->execute([
             'delivery_id' => $deliveryId,
+        ]);
+
+        return $stmt->rowCount() > 0;
+    }
+
+    public function completeWithReconciliation(
+        int $deliveryId,
+        int $actualEmptyQty,
+        int $missingEmptyQty,
+        float $additionalCharge
+    ): bool {
+        $reconciliationStatus = $missingEmptyQty > 0 ? 'RECONCILED' : 'NONE';
+
+        $stmt = $this->db->prepare(
+            'UPDATE deliveries
+             SET delivered_at          = NOW(),
+                 actual_empty_qty      = :actual_empty_qty,
+                 missing_empty_qty     = :missing_empty_qty,
+                 additional_charge     = :additional_charge,
+                 reconciliation_status = :reconciliation_status
+             WHERE id = :delivery_id'
+        );
+        $stmt->execute([
+            'delivery_id'           => $deliveryId,
+            'actual_empty_qty'      => $actualEmptyQty,
+            'missing_empty_qty'     => $missingEmptyQty,
+            'additional_charge'     => $additionalCharge,
+            'reconciliation_status' => $reconciliationStatus,
         ]);
 
         return $stmt->rowCount() > 0;

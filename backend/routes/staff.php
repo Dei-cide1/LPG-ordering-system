@@ -78,8 +78,19 @@ switch ($action) {
             error_response('Invalid order id.', 422);
         }
 
+        // actual_empty_qty is optional.
+        // Omitting it = full return assumed = no additional charge (backward compatible).
+        // -1 is the sentinel value that DeliveryService interprets as "not supplied".
+        $actualEmptyQty = -1;
+        if (array_key_exists('actual_empty_qty', $payload)) {
+            $actualEmptyQty = sanitize_int_input($payload['actual_empty_qty']);
+            if ($actualEmptyQty < 0) {
+                error_response('actual_empty_qty must be 0 or greater.', 422);
+            }
+        }
+
         try {
-            $staffService->completeDelivery($staffId, $orderId);
+            $staffService->completeDelivery($staffId, $orderId, $actualEmptyQty);
             success_response([], 'Delivery completed successfully.');
         } catch (InvalidArgumentException $e) {
             error_response($e->getMessage(), 422);

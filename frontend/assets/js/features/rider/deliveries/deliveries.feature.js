@@ -184,6 +184,10 @@
 
         var isAssigned = delivery.order_status === 'Assigned';
         var canAct = currentTab === 'active';
+        var canComplete = canAct && !isAssigned;
+        var isExchange = String(delivery.purchase_type || '').toUpperCase() === 'EXCHANGE';
+        var expectedEmptyQty = Number(delivery.expected_empty_qty || 0);
+        var showReconcile = canComplete && isExchange && expectedEmptyQty > 0;
 
         var orderLabel = delivery.order_number || ('#' + delivery.order_id);
         elements.modalTitle.textContent = 'Order ' + orderLabel;
@@ -191,6 +195,18 @@
             ? (isAssigned ? 'Assigned Delivery' : 'Out for Delivery')
             : (currentTab === 'delivered' ? 'Delivered Delivery' : (currentTab === 'failed' ? 'Failed Delivery' : 'Cancelled Delivery'));
         elements.modalBody.innerHTML = global.RiderDeliveryUI.deliveryModalBody(delivery);
+
+        // Reconcile wrap: shown only for EXCHANGE orders the rider is about to complete
+        if (elements.modalReconcileWrap) {
+            elements.modalReconcileWrap.classList.toggle('d-none', !showReconcile);
+        }
+        if (elements.modalActualEmptyQtyInput) {
+            elements.modalActualEmptyQtyInput.max = String(expectedEmptyQty);
+            elements.modalActualEmptyQtyInput.value = String(expectedEmptyQty);
+        }
+        if (elements.modalExpectedEmptyLabel) {
+            elements.modalExpectedEmptyLabel.textContent = 'of ' + expectedEmptyQty + ' expected';
+        }
 
         if (canAct) {
             elements.modalActionBtn.classList.remove('d-none');
@@ -313,7 +329,10 @@
         modalFailureWrap: modalFailureWrap,
         modalFailureReason: modalFailureReason,
         modalFailureNotes: modalFailureNotes,
-        modalFailBtn: modalFailBtn
+        modalFailBtn: modalFailBtn,
+        modalReconcileWrap: document.getElementById('deliveryHistoryReconcileWrap'),
+        modalActualEmptyQtyInput: document.getElementById('deliveryHistoryActualEmptyQty'),
+        modalExpectedEmptyLabel: document.getElementById('deliveryHistoryExpectedEmptyLabel')
     };
 
     if (!summaryContainer || !panel || !pagination) {
@@ -652,8 +671,21 @@
                 await RiderDeliveryWorkflow.startDelivery(state.selectedDelivery.order_id, requestOptions());
                 setMessage('success', 'Delivery started successfully.');
             } else {
+                // Read actual empty qty from the reconcile input if it is visible
+                var reconcileWrap = elements.modalReconcileWrap;
+                var emptyQtyInput = elements.modalActualEmptyQtyInput;
+                var actualEmptyQty = null;
+
+                if (reconcileWrap && !reconcileWrap.classList.contains('d-none') && emptyQtyInput) {
+                    var parsedQty = parseInt(emptyQtyInput.value, 10);
+                    var expectedQty = Number(state.selectedDelivery.expected_empty_qty || 0);
+                    // Clamp in the UI as a safety net (backend also clamps)
+                    actualEmptyQty = Math.max(0, Math.min(isNaN(parsedQty) ? expectedQty : parsedQty, expectedQty));
+                }
+
                 await RiderDeliveryWorkflow.completeDelivery(
                     state.selectedDelivery.order_id,
+                    actualEmptyQty,
                     requestOptions()
                 );
                 setMessage('success', 'Delivery completed successfully.');

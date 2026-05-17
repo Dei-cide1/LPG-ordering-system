@@ -36,7 +36,7 @@ class StaffService
         $this->deliveryService->startDelivery($staffId, $orderId);
     }
 
-    public function completeDelivery(int $staffId, int $orderId): void
+    public function completeDelivery(int $staffId, int $orderId, int $actualEmptyQty = -1): void
     {
         $this->assertStaffUser($staffId);
 
@@ -44,7 +44,7 @@ class StaffService
             throw new RuntimeException('Invalid order id.');
         }
 
-        $this->deliveryService->completeDelivery($staffId, $orderId);
+        $this->deliveryService->completeDelivery($staffId, $orderId, $actualEmptyQty);
     }
 
     public function failDelivery(int $staffId, int $orderId, string $failureReason, ?string $failureNotes = null): void

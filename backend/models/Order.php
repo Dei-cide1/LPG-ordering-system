@@ -409,4 +409,28 @@ class Order
         return $stmt->rowCount() > 0;
     }
 
+    /**
+     * Returns EXCHANGE order_items joined with product prices.
+     * Used by DeliveryService to compute the missing-cylinder price differential.
+     * price_without_return = full purchase price (live from products)
+     * unit_price           = exchange price snapshotted at checkout
+     * differential per unit = price_without_return - unit_price
+     */
+    public function getExchangeItems(int $orderId): array
+    {
+        $stmt = $this->db->prepare(
+            "SELECT oi.id, oi.product_id, oi.quantity, oi.purchase_type,
+                    oi.unit_price, oi.subtotal,
+                    p.price_without_return, p.price_with_return
+             FROM order_items oi
+             INNER JOIN products p ON p.id = oi.product_id
+             WHERE oi.order_id = :order_id
+               AND oi.purchase_type = 'EXCHANGE'
+             ORDER BY oi.id ASC"
+        );
+        $stmt->execute(['order_id' => $orderId]);
+
+        return $stmt->fetchAll();
+    }
+
 }

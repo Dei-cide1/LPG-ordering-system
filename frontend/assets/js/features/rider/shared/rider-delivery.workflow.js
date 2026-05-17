@@ -9,10 +9,16 @@
         });
     }
 
-    function completeDelivery(orderId, options) {
+    function completeDelivery(orderId, actualEmptyQty, options) {
         var payload = {
             order_id: Number(orderId)
         };
+
+        // Only include actual_empty_qty if the caller supplied a valid count.
+        // Omitting it lets the backend treat the delivery as a full return (no penalty).
+        if (typeof actualEmptyQty === 'number' && actualEmptyQty >= 0) {
+            payload.actual_empty_qty = actualEmptyQty;
+        }
 
         return global.API.post('staff/complete', payload, options).then(function (response) {
             return global.UI.payloadOf(response);

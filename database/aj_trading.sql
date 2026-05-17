@@ -119,6 +119,11 @@ CREATE TABLE `deliveries` (
     order_id INT NOT NULL UNIQUE,
     staff_id INT NOT NULL,
     empty_received BOOLEAN DEFAULT FALSE,
+    expected_empty_qty    INT           NOT NULL DEFAULT 0,
+    actual_empty_qty      INT           NOT NULL DEFAULT 0,
+    missing_empty_qty     INT           NOT NULL DEFAULT 0,
+    additional_charge     DECIMAL(10,2) NOT NULL DEFAULT 0.00,
+    reconciliation_status ENUM('NONE','RECONCILED') NOT NULL DEFAULT 'NONE',
     assigned_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     started_at TIMESTAMP NULL,
     delivered_at TIMESTAMP NULL,
@@ -157,7 +162,8 @@ CREATE TABLE `transactions` (
     id INT AUTO_INCREMENT PRIMARY KEY,
     transaction_number VARCHAR(30) NULL UNIQUE,
     order_id INT NOT NULL UNIQUE,
-    amount DECIMAL(10,2) NOT NULL,
+    amount            DECIMAL(10,2) NOT NULL,
+    additional_charge DECIMAL(10,2) NOT NULL DEFAULT 0.00,
     payment_status ENUM('Paid', 'Unpaid') DEFAULT 'Unpaid',
     confirmed_by INT NULL,
     confirmed_at TIMESTAMP NULL,
@@ -263,20 +269,28 @@ INSERT INTO `order_items` (id, order_id, product_id, quantity, purchase_type, re
 (6, 5, 1, 2, 'EXCHANGE', 0, 920.00, 1840.00),
 (7, 6, 1, 1, 'EXCHANGE', 0, 920.00, 920.00);
 
-INSERT INTO `deliveries` (id, order_id, staff_id, empty_received, assigned_at, started_at, delivered_at, failed_at, failure_reason, failure_notes, notes) VALUES
-(1, 1, 2, 1, '2026-03-24 08:00:00', '2026-03-24 08:20:00', '2026-03-24 09:10:00', NULL, NULL, NULL, 'Paid and received expected empty tank.'),
-(2, 2, 2, 0, '2026-03-28 13:00:00', '2026-03-28 13:20:00', NULL, NULL, NULL, NULL, 'Customer requested contact before arrival.'),
-(3, 5, 3, 1, '2026-03-26 14:00:00', '2026-03-26 14:20:00', '2026-03-26 15:20:00', NULL, NULL, NULL, 'Delivered with one missing empty cylinder.'),
-(4, 6, 2, 0, '2026-03-28 17:00:00', '2026-03-28 17:20:00', NULL, '2026-03-28 17:45:00', 'NO_EMPTY_TANK_FOR_EXCHANGE', 'Customer could not provide the empty cylinder, so delivery was not completed.', 'Failed exchange delivery attempt.');
+INSERT INTO `deliveries` (id, order_id, staff_id, empty_received, expected_empty_qty, actual_empty_qty, missing_empty_qty, additional_charge, reconciliation_status, assigned_at, started_at, delivered_at, failed_at, failure_reason, failure_notes, notes) VALUES
+-- Order 1: 1 EXCHANGE cylinder, full return received — no reconciliation
+(1, 1, 2, 1, 1, 1, 0, 0.00, 'NONE',       '2026-03-24 08:00:00', '2026-03-24 08:20:00', '2026-03-24 09:10:00', NULL, NULL, NULL, 'Paid and received expected empty tank.'),
+-- Order 2: 1 EXCHANGE cylinder, out for delivery — reconciliation not yet done
+(2, 2, 2, 0, 1, 0, 0, 0.00, 'NONE',       '2026-03-28 13:00:00', '2026-03-28 13:20:00', NULL, NULL, NULL, NULL, 'Customer requested contact before arrival.'),
+-- Order 5: 2 EXCHANGE cylinders, only 1 returned — missing 1, charge = 2850 - 920 = 1930
+(3, 5, 3, 1, 2, 1, 1, 1930.00, 'RECONCILED', '2026-03-26 14:00:00', '2026-03-26 14:20:00', '2026-03-26 15:20:00', NULL, NULL, NULL, 'Delivered with one missing empty cylinder.'),
+-- Order 6: 1 EXCHANGE cylinder, failed — no empties exchanged
+(4, 6, 2, 0, 1, 0, 0, 0.00, 'NONE',       '2026-03-28 17:00:00', '2026-03-28 17:20:00', NULL, '2026-03-28 17:45:00', 'NO_EMPTY_TANK_FOR_EXCHANGE', 'Customer could not provide the empty cylinder, so delivery was not completed.', 'Failed exchange delivery attempt.');
 
 INSERT INTO `cancellation_requests` (id, order_id, requested_by, reason, status) VALUES
 (1, 3, 4, 'Customer changed schedule due to travel.', 'Pending');
 
-INSERT INTO `transactions` (id, transaction_number, order_id, amount, payment_status, confirmed_by, confirmed_at) VALUES
-(1, 'TXN-20260324-0001', 1, 920.00, 'Paid', 2, '2026-03-24 09:10:00'),
-(2, 'TXN-20260328-0002', 2, 1850.00, 'Unpaid', NULL, NULL),
-(3, 'TXN-20260326-0003', 5, 1840.00, 'Paid', 3, '2026-03-26 15:20:00'),
-(4, 'TXN-20260328-0004', 6, 920.00, 'Unpaid', NULL, NULL);
+INSERT INTO `transactions` (id, transaction_number, order_id, amount, additional_charge, payment_status, confirmed_by, confirmed_at) VALUES
+-- Order 1: full return, no reconciliation charge
+(1, 'TXN-20260324-0001', 1, 920.00,  0.00,    'Paid',   2, '2026-03-24 09:10:00'),
+-- Order 2: still out for delivery, no charge yet
+(2, 'TXN-20260328-0002', 2, 1850.00, 0.00,    'Unpaid', NULL, NULL),
+-- Order 5: 2 cylinders @ 920 = 1840 base, 1 missing tank penalty = 2850 - 920 = 1930
+(3, 'TXN-20260326-0003', 5, 1840.00, 1930.00, 'Paid',   3, '2026-03-26 15:20:00'),
+-- Order 6: failed delivery, no charge
+(4, 'TXN-20260328-0004', 6, 920.00,  0.00,    'Unpaid', NULL, NULL);
 
 INSERT INTO `activity_logs` (id, user_id, action, description, reference_id, reference_type, created_at) VALUES
 (1, 1, 'CREATE_PRODUCT', 'Admin created initial LPG products.', 1, 'product', '2026-03-23 08:00:00'),

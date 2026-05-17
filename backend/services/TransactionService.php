@@ -70,6 +70,27 @@ class TransactionService
         }
     }
 
+    /**
+     * Records the reconciliation penalty on the transaction.
+     * Does NOT mutate transactions.amount — that field is the immutable checkout total.
+     * Final payable = amount + additional_charge.
+     */
+    public function applyReconciliationCharge(int $orderId, float $additionalCharge): void
+    {
+        if ($orderId <= 0) {
+            throw new RuntimeException('Invalid order id for reconciliation charge.');
+        }
+
+        if ($additionalCharge < 0) {
+            throw new RuntimeException('Reconciliation charge cannot be negative.');
+        }
+
+        $updated = $this->transactionModel->setAdditionalCharge($orderId, $additionalCharge);
+        if (!$updated) {
+            throw new RuntimeException('Unable to apply reconciliation charge to transaction.');
+        }
+    }
+
     public function getByOrder(int $orderId): ?array
     {
         if ($orderId <= 0) {

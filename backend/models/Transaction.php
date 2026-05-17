@@ -83,9 +83,29 @@ class Transaction
              WHERE order_id = :order_id'
         );
         $stmt->execute([
-            'order_id' => $orderId,
-            'confirmed_by' => $confirmedBy,
+            'order_id'       => $orderId,
+            'confirmed_by'   => $confirmedBy,
             'payment_status' => 'Paid',
+        ]);
+
+        return $stmt->rowCount() > 0;
+    }
+
+    /**
+     * Set the reconciliation penalty on the transaction row.
+     * NEVER mutates amount — that field reflects the original checkout total.
+     * Final payable = amount + additional_charge.
+     */
+    public function setAdditionalCharge(int $orderId, float $additionalCharge): bool
+    {
+        $stmt = $this->db->prepare(
+            'UPDATE transactions
+             SET additional_charge = :additional_charge
+             WHERE order_id = :order_id'
+        );
+        $stmt->execute([
+            'order_id'          => $orderId,
+            'additional_charge' => $additionalCharge,
         ]);
 
         return $stmt->rowCount() > 0;
@@ -94,7 +114,9 @@ class Transaction
     public function getByOrder(int $orderId): ?array
     {
         $stmt = $this->db->prepare(
-            'SELECT t.id, t.transaction_number, t.order_id, o.customer_id, t.amount, t.payment_status, t.confirmed_by, t.confirmed_at
+            'SELECT t.id, t.transaction_number, t.order_id, o.customer_id,
+                    t.amount, t.additional_charge, t.payment_status,
+                    t.confirmed_by, t.confirmed_at
              FROM transactions t
              INNER JOIN orders o ON o.id = t.order_id
              WHERE t.order_id = :order_id
