@@ -179,7 +179,7 @@
 
         // ── Timeline ──────────────────────────────────────────────
         // Rider steps: Assigned → Out for Delivery → Delivered
-        var steps = ['Assigned', 'Out for Delivery', 'Delivered'];
+        var steps = ['Assigned', 'Out for Delivery', 'Delivered', 'Completed'];
         var currentIdx = steps.indexOf(status);
         var timelineHtml =
             '<div class="d-flex flex-wrap gap-2 align-items-center mb-3">' +

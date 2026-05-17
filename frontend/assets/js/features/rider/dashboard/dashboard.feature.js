@@ -173,6 +173,7 @@
     var elements = {
         offlineNotice: offlineNotice,
         toggleBtn: toggleBtn,
+        operationsWrap: dashboardActionsWrap,
         metricAssigned: document.getElementById('metricAssigned'),
         metricActive: document.getElementById('metricActive'),
         metricCompleted: document.getElementById('metricCompleted'),

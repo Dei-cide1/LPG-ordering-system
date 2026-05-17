@@ -112,6 +112,11 @@
 
         if (availabilityNode && resolvedAvailability) {
             availabilityNode.textContent = availabilityLabel(resolvedAvailability);
+            if (isOffline(resolvedAvailability)) {
+                availabilityNode.className = 'h5 fw-bold mb-0 text-secondary';
+            } else {
+                availabilityNode.className = 'h5 fw-bold mb-0 text-success';
+            }
         }
 
         if (availabilityBadgeNode && resolvedAvailability) {
