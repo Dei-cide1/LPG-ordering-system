@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8" />
@@ -79,6 +79,88 @@
                         </div>
                         <div class="col-12 d-grid pt-2">
                             <button id="createRiderBtn" type="submit" class="btn btn-primary">Create Rider</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Edit Profile Modal -->
+    <div class="modal fade" id="editProfileModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content border-0 shadow-lg">
+                <div class="modal-header border-0 pb-0">
+                    <h5 class="modal-title h5">Edit User Profile</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body pt-4">
+                    <form id="editProfileForm" class="row g-3">
+                        <input type="hidden" id="editProfileUserId" name="user_id" />
+                        <div class="col-12">
+                            <label for="editProfileName" class="form-label fw-semibold">Name</label>
+                            <input id="editProfileName" name="name" class="form-control" required />
+                        </div>
+                        <div class="col-12">
+                            <label for="editProfileContact" class="form-label fw-semibold">Contact Number</label>
+                            <input id="editProfileContact" name="contact_number" class="form-control" inputmode="numeric" maxlength="11" pattern="\d{11}" required />
+                            <div class="form-text">Use exactly 11 digits.</div>
+                        </div>
+                        <div class="col-12 d-grid pt-2">
+                            <button id="saveProfileBtn" type="submit" class="btn btn-primary">Save Changes</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Edit Email Modal -->
+    <div class="modal fade" id="editEmailModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content border-0 shadow-lg">
+                <div class="modal-header border-0 pb-0">
+                    <h5 class="modal-title h5">Change User Email</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body pt-4">
+                    <form id="editEmailForm" class="row g-3">
+                        <input type="hidden" id="editEmailUserId" name="user_id" />
+                        <div class="col-12">
+                            <label for="editEmailInput" class="form-label fw-semibold">New Email</label>
+                            <input id="editEmailInput" name="email" type="email" class="form-control" required />
+                        </div>
+                        <div class="col-12 d-grid pt-2">
+                            <button id="saveEmailBtn" type="submit" class="btn btn-primary">Change Email</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Edit Password Modal -->
+    <div class="modal fade" id="editPasswordModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content border-0 shadow-lg">
+                <div class="modal-header border-0 pb-0">
+                    <h5 class="modal-title h5">Change User Password</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body pt-4">
+                    <form id="editPasswordForm" class="row g-3">
+                        <input type="hidden" id="editPasswordUserId" name="user_id" />
+                        <div class="col-12">
+                            <label for="editNewPassword" class="form-label fw-semibold">New Password</label>
+                            <input id="editNewPassword" name="new_password" type="password" class="form-control" minlength="8" required />
+                            <div class="form-text">Use at least 8 characters with uppercase, lowercase, and a special character.</div>
+                        </div>
+                        <div class="col-12">
+                            <label for="editConfirmPassword" class="form-label fw-semibold">Re-enter New Password</label>
+                            <input id="editConfirmPassword" name="confirm_new_password" type="password" class="form-control" minlength="8" required />
+                        </div>
+                        <div class="col-12 d-grid pt-2">
+                            <button id="savePasswordBtn" type="submit" class="btn btn-danger">Force Password Change</button>
                         </div>
                     </form>
                 </div>

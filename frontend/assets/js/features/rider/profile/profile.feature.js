@@ -26,11 +26,25 @@
         });
     }
 
+    function requestEmailOtp(email, options) {
+        return global.API.post('profile/request-email-otp', { email: email }, options).then(function (response) {
+            return global.UI.payloadOf(response) || {};
+        });
+    }
+
+    function updateEmail(payload, options) {
+        return global.API.put('profile/email', payload, options).then(function (response) {
+            return global.UI.payloadOf(response) || {};
+        });
+    }
+
     global.RiderProfileApi = {
         getAuthUser: getAuthUser,
         getProfile: getProfile,
         updateProfile: updateProfile,
-        changePassword: changePassword
+        changePassword: changePassword,
+        requestEmailOtp: requestEmailOtp,
+        updateEmail: updateEmail
     };
 })(window);
 
@@ -68,7 +82,7 @@
 
     function renderProfile(context) {
         var merged = Object.assign({}, context.authUser || {}, context.profile || {});
-        var customerHeaderName = document.getElementById('customerHeaderName');
+        var riderHeaderName = document.getElementById('riderHeaderName');
 
         if (context.profileEyebrow) {
             context.profileEyebrow.textContent = 'Rider Account';
@@ -79,8 +93,8 @@
             context.homeLink.textContent = 'Rider Home';
         }
 
-        if (customerHeaderName) {
-            customerHeaderName.textContent = merged.name || 'Rider';
+        if (riderHeaderName) {
+            riderHeaderName.textContent = merged.name || 'Rider';
         }
 
         if (context.snapshotGrid) {
@@ -92,12 +106,14 @@
             ].join('');
         }
 
-        if (context.fields.name) {
-            context.fields.name.value = merged.name || '';
+        if (context.readOnlyNodes) {
+            if (context.readOnlyNodes.name) context.readOnlyNodes.name.textContent = merged.name || 'Not available';
+            if (context.readOnlyNodes.email) context.readOnlyNodes.email.textContent = merged.email || 'Not available';
+            if (context.readOnlyNodes.contact) context.readOnlyNodes.contact.textContent = merged.contact_number || 'Not set';
         }
 
-        if (context.fields.email) {
-            context.fields.email.value = merged.email || '';
+        if (context.fields.name) {
+            context.fields.name.value = merged.name || '';
         }
 
         if (context.fields.contact) {
@@ -139,15 +155,31 @@
     var snapshotGrid = document.getElementById('snapshotGrid');
     var profileEyebrow = document.getElementById('profileEyebrow');
     var homeLink = document.getElementById('homeLink');
+
     var profileForm = document.getElementById('profileForm');
+    var emailForm = document.getElementById('emailForm');
     var passwordForm = document.getElementById('passwordForm');
+
+    var profileFormMessage = document.getElementById('profileFormMessage');
+    var emailFormMessage = document.getElementById('emailFormMessage');
+    var passwordFormMessage = document.getElementById('passwordFormMessage');
+
     var saveProfileBtn = document.getElementById('saveProfileBtn');
+    var saveEmailBtn = document.getElementById('saveEmailBtn');
+    var requestEmailOtpBtn = document.getElementById('requestEmailOtpBtn');
     var changePasswordBtn = document.getElementById('changePasswordBtn');
+
+    var readOnlyNodes = {
+        name: document.getElementById('readOnlyName'),
+        email: document.getElementById('readOnlyEmail'),
+        contact: document.getElementById('readOnlyContact')
+    };
+
     var fields = {
         name: document.getElementById('profileName'),
-        email: document.getElementById('profileEmail'),
         contact: document.getElementById('profileContact')
     };
+
     var guard = UI.createAsyncGuard();
     var pageRequestController = new AbortController();
     var state = {
@@ -157,7 +189,7 @@
         profile: null
     };
 
-    if (!snapshotGrid || !profileForm || !passwordForm) {
+    if (!snapshotGrid) {
         return;
     }
 
@@ -171,26 +203,8 @@
         pageRequestController.abort();
     }
 
-    var contentNodes = [
-        snapshotGrid.closest('section'),
-        profileForm.closest('.col-12'),
-        passwordForm.closest('.col-12')
-    ];
-
-    function hideNodes(nodes) {
-        (Array.isArray(nodes) ? nodes : []).filter(Boolean).forEach(function (node) {
-            node.classList.add('d-none');
-        });
-    }
-
-    function showNodes(nodes) {
-        (Array.isArray(nodes) ? nodes : []).filter(Boolean).forEach(function (node) {
-            node.classList.remove('d-none');
-        });
-    }
-
-    function setMessage(type, text) {
-        UI.setAlert(pageMessage, type, text);
+    function setModalMessage(alertNode, type, text) {
+        UI.setAlert(alertNode, type, text);
     }
 
     function renderProfile() {
@@ -200,6 +214,7 @@
             snapshotGrid: snapshotGrid,
             profileEyebrow: profileEyebrow,
             homeLink: homeLink,
+            readOnlyNodes: readOnlyNodes,
             fields: fields
         });
     }
@@ -208,11 +223,6 @@
         var runId = guard.startRun();
         state.status = 'loading';
         state.error = null;
-        
-        // Hide only the forms, keep snapshot section visible for skeleton
-        [profileForm.closest('.col-12'), passwordForm.closest('.col-12')].forEach(function(node) {
-            if (node) node.classList.add('d-none');
-        });
         
         UI.setAlert(pageMessage, '', '');
         if (snapshotGrid) { 
@@ -231,85 +241,158 @@
         state.authUser = results[0];
         state.profile = results[1];
         renderProfile();
-        showNodes(contentNodes);
+        
         state.status = 'success';
         UI.setRequestState(pageMessage, 'success');
     }
 
-    profileForm.addEventListener('submit', async function (event) {
-        event.preventDefault();
-        setMessage('', '');
+    if (profileForm) {
+        profileForm.addEventListener('submit', async function (event) {
+            event.preventDefault();
+            setModalMessage(profileFormMessage, '', '');
 
-        var payload = {
-            name: String(fields.name.value || '').trim(),
-            contact_number: String(fields.contact.value || '').trim()
-        };
+            var payload = {
+                name: String(fields.name.value || '').trim(),
+                contact_number: String(fields.contact.value || '').trim()
+            };
 
-        if (!payload.name) {
-            setMessage('danger', 'Name is required.');
-            return;
-        }
-
-        UI.setButtonLoading(saveProfileBtn, true, 'Saving...');
-
-        try {
-            state.profile = await RiderProfileApi.updateProfile(payload, requestOptions());
-            renderProfile();
-            setMessage('success', 'Profile updated successfully.');
-        } catch (error) {
-            if (API.isAbortError(error)) {
+            if (!payload.name) {
+                setModalMessage(profileFormMessage, 'danger', 'Name is required.');
                 return;
             }
-            setMessage('danger', AppUI.getErrorMessage(error));
-        } finally {
-            UI.setButtonLoading(saveProfileBtn, false);
-        }
-    });
 
-    passwordForm.addEventListener('submit', async function (event) {
-        event.preventDefault();
-        setMessage('', '');
+            UI.setButtonLoading(saveProfileBtn, true, 'Saving...');
 
-        var formData = new FormData(passwordForm);
-        var payload = {
-            current_password: String(formData.get('current_password') || ''),
-            new_password: String(formData.get('new_password') || ''),
-            confirm_new_password: String(formData.get('confirm_new_password') || '')
-        };
+            try {
+                state.profile = await RiderProfileApi.updateProfile(payload, requestOptions());
+                renderProfile();
+                
+                var modal = bootstrap.Modal.getInstance(document.getElementById('editProfileModal'));
+                if (modal) modal.hide();
+                
+                UI.showToast('Profile updated successfully.', 'success');
+            } catch (error) {
+                if (API.isAbortError(error)) {
+                    return;
+                }
+                setModalMessage(profileFormMessage, 'danger', AppUI.getErrorMessage(error));
+            } finally {
+                UI.setButtonLoading(saveProfileBtn, false);
+            }
+        });
+    }
 
-        if (!payload.current_password || !payload.new_password || !payload.confirm_new_password) {
-            setMessage('danger', 'Current password, new password, and re-enter password are required.');
-            return;
-        }
-
-        if (!PASSWORD_POLICY.test(payload.new_password)) {
-            setMessage('danger', 'New password must be at least 8 characters and include uppercase, lowercase, and a special character.');
-            return;
-        }
-
-        if (payload.confirm_new_password !== payload.new_password) {
-            setMessage('danger', 'Passwords do not match.');
-            return;
-        }
-
-        UI.setButtonLoading(changePasswordBtn, true, 'Updating...');
-
-        try {
-            await RiderProfileApi.changePassword(payload, requestOptions());
-            passwordForm.reset();
-            setMessage('success', 'Password changed successfully. Redirecting to login...');
-            setTimeout(function () {
-                Auth.logoutAndRedirect();
-            }, 700);
-        } catch (error) {
-            if (API.isAbortError(error)) {
+    if (emailForm) {
+        requestEmailOtpBtn.addEventListener('click', async function() {
+            var newEmail = String(document.getElementById('newEmail').value || '').trim();
+            setModalMessage(emailFormMessage, '', '');
+            
+            if (!newEmail) {
+                setModalMessage(emailFormMessage, 'danger', 'Please enter a new email address.');
                 return;
             }
-            setMessage('danger', AppUI.getErrorMessage(error));
-        } finally {
-            UI.setButtonLoading(changePasswordBtn, false);
-        }
-    });
+
+            UI.setButtonLoading(requestEmailOtpBtn, true, 'Sending...');
+
+            try {
+                var response = await RiderProfileApi.requestEmailOtp(newEmail, requestOptions());
+                setModalMessage(emailFormMessage, 'success', response.message || 'OTP sent successfully. Please check your inbox.');
+            } catch (error) {
+                if (API.isAbortError(error)) {
+                    return;
+                }
+                setModalMessage(emailFormMessage, 'danger', AppUI.getErrorMessage(error));
+            } finally {
+                UI.setButtonLoading(requestEmailOtpBtn, false);
+            }
+        });
+
+        emailForm.addEventListener('submit', async function (event) {
+            event.preventDefault();
+            setModalMessage(emailFormMessage, '', '');
+
+            var formData = new FormData(emailForm);
+            var payload = {
+                email: String(formData.get('email') || '').trim(),
+                otp_code: String(formData.get('otp_code') || '').trim()
+            };
+
+            if (!payload.email || !payload.otp_code) {
+                setModalMessage(emailFormMessage, 'danger', 'New email and OTP code are required.');
+                return;
+            }
+
+            UI.setButtonLoading(saveEmailBtn, true, 'Updating...');
+
+            try {
+                await RiderProfileApi.updateEmail(payload, requestOptions());
+                var modal = bootstrap.Modal.getInstance(document.getElementById('changeEmailModal'));
+                if (modal) modal.hide();
+                
+                UI.showToast('Email updated successfully. Redirecting to login...', 'success');
+                setTimeout(function () {
+                    Auth.logoutAndRedirect();
+                }, 1000);
+            } catch (error) {
+                if (API.isAbortError(error)) {
+                    return;
+                }
+                setModalMessage(emailFormMessage, 'danger', AppUI.getErrorMessage(error));
+            } finally {
+                UI.setButtonLoading(saveEmailBtn, false);
+            }
+        });
+    }
+
+    if (passwordForm) {
+        passwordForm.addEventListener('submit', async function (event) {
+            event.preventDefault();
+            setModalMessage(passwordFormMessage, '', '');
+
+            var formData = new FormData(passwordForm);
+            var payload = {
+                current_password: String(formData.get('current_password') || ''),
+                new_password: String(formData.get('new_password') || ''),
+                confirm_new_password: String(formData.get('confirm_new_password') || '')
+            };
+
+            if (!payload.current_password || !payload.new_password || !payload.confirm_new_password) {
+                setModalMessage(passwordFormMessage, 'danger', 'Current password, new password, and re-enter password are required.');
+                return;
+            }
+
+            if (!PASSWORD_POLICY.test(payload.new_password)) {
+                setModalMessage(passwordFormMessage, 'danger', 'New password must be at least 8 characters and include uppercase, lowercase, and a special character.');
+                return;
+            }
+
+            if (payload.confirm_new_password !== payload.new_password) {
+                setModalMessage(passwordFormMessage, 'danger', 'Passwords do not match.');
+                return;
+            }
+
+            UI.setButtonLoading(changePasswordBtn, true, 'Updating...');
+
+            try {
+                await RiderProfileApi.changePassword(payload, requestOptions());
+                passwordForm.reset();
+                var modal = bootstrap.Modal.getInstance(document.getElementById('changePasswordModal'));
+                if (modal) modal.hide();
+                
+                UI.showToast('Password changed successfully. Redirecting to login...', 'success');
+                setTimeout(function () {
+                    Auth.logoutAndRedirect();
+                }, 1000);
+            } catch (error) {
+                if (API.isAbortError(error)) {
+                    return;
+                }
+                setModalMessage(passwordFormMessage, 'danger', AppUI.getErrorMessage(error));
+            } finally {
+                UI.setButtonLoading(changePasswordBtn, false);
+            }
+        });
+    }
 
     async function startPage() {
         try {
@@ -320,7 +403,6 @@
             }
             state.status = 'error';
             state.error = error;
-            hideNodes(contentNodes);
             UI.setRequestState(pageMessage, 'error', AppUI.getErrorMessage(error), startPage);
         }
     }

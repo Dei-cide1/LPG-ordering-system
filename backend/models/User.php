@@ -190,6 +190,21 @@ class User
         return $stmt->rowCount() > 0;
     }
 
+    public function updateEmail(int $id, string $newEmail): bool
+    {
+        $stmt = $this->db->prepare(
+            'UPDATE users
+             SET email = :email, token_version = token_version + 1
+             WHERE id = :id'
+        );
+        $stmt->execute([
+            'id' => $id,
+            'email' => strtolower($newEmail),
+        ]);
+
+        return $stmt->rowCount() > 0;
+    }
+
     private function baseSelectSql(bool $includePassword = false): string
     {
         return 'SELECT

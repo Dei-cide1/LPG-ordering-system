@@ -62,6 +62,24 @@ class BrevoMailService implements MailServiceInterface
         );
     }
 
+    public function sendEmailUpdateOtp(string $email, string $code): void
+    {
+        if (filter_var($email, FILTER_VALIDATE_EMAIL) === false) {
+            throw new RuntimeException('Unable to send email to an invalid address.');
+        }
+
+        $this->sendTransactionalEmail(
+            $email,
+            'Your AJ Trading LPG email update code',
+            implode("\n", [
+                'Your AJ Trading LPG email update verification code is: ' . $code,
+                '',
+                'This code expires in 5 minutes.',
+                'If you did not request an email update, please secure your account.',
+            ])
+        );
+    }
+
     private function sendTransactionalEmail(string $toEmail, string $subject, string $textContent): void
     {
         $payload = [

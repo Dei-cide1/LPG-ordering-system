@@ -48,13 +48,34 @@
         });
     }
 
+    function updateUserProfile(userId, payload, options) {
+        return global.API.put('admin/users/profile', Object.assign({ user_id: Number(userId) }, payload), options).then(function (response) {
+            return global.UI.payloadOf(response);
+        });
+    }
+
+    function updateUserEmail(userId, email, options) {
+        return global.API.put('admin/users/email', { user_id: Number(userId), email: email }, options).then(function (response) {
+            return global.UI.payloadOf(response);
+        });
+    }
+
+    function updateUserPassword(userId, password, options) {
+        return global.API.put('admin/users/password', { user_id: Number(userId), password: password }, options).then(function (response) {
+            return global.UI.payloadOf(response);
+        });
+    }
+
     global.AdminUsersApi = {
         listUsers: listUsers,
         listStaff: listStaff,
         requestOtp: requestOtp,
         createRider: createRider,
         updateUserStatus: updateUserStatus,
-        updateRiderAvailability: updateRiderAvailability
+        updateRiderAvailability: updateRiderAvailability,
+        updateUserProfile: updateUserProfile,
+        updateUserEmail: updateUserEmail,
+        updateUserPassword: updateUserPassword
     };
 })(window);
 
@@ -115,6 +136,9 @@
                             '<div class="d-flex flex-wrap gap-2 pt-2 border-top mt-2" style="border-color: var(--admin-border) !important;">' +
                                 '<button type="button" class="btn btn-outline-secondary btn-sm" data-action="status" data-status="' + nextStatus + '">Set ' + nextStatus + '</button>' +
                                 '<button type="button" class="btn btn-outline-primary btn-sm" data-action="availability" data-availability="' + nextAvailability + '">Set ' + nextAvailability + '</button>' +
+                                '<button type="button" class="btn btn-outline-secondary btn-sm ms-auto" data-action="edit-profile" data-name="' + global.UI.escapeHtml(rider.name || '') + '" data-contact="' + global.UI.escapeHtml(rider.contact_number || '') + '">Edit</button>' +
+                                '<button type="button" class="btn btn-outline-secondary btn-sm" data-action="edit-email">Email</button>' +
+                                '<button type="button" class="btn btn-outline-secondary btn-sm" data-action="edit-password">Password</button>' +
                             '</div>' +
                         '</article>' +
                         '</div>';
@@ -156,6 +180,9 @@
                             '</div>' +
                             '<div class="d-flex flex-wrap gap-2 pt-2 border-top mt-2" style="border-color: var(--admin-border) !important;">' +
                                 '<button type="button" class="btn btn-outline-secondary btn-sm" data-action="customer-status" data-status="' + nextStatus + '">Set ' + nextStatus + '</button>' +
+                                '<button type="button" class="btn btn-outline-secondary btn-sm ms-auto" data-action="edit-profile" data-name="' + global.UI.escapeHtml(customer.name || '') + '" data-contact="' + global.UI.escapeHtml(customer.contact_number || '') + '">Edit</button>' +
+                                '<button type="button" class="btn btn-outline-secondary btn-sm" data-action="edit-email">Email</button>' +
+                                '<button type="button" class="btn btn-outline-secondary btn-sm" data-action="edit-password">Password</button>' +
                             '</div>' +
                         '</article>' +
                         '</div>';
@@ -388,6 +415,153 @@
         pollingHandle = null;
     }
 
+    // Shared Edit User Logic
+    var editProfileModalElement = document.getElementById('editProfileModal');
+    var editEmailModalElement = document.getElementById('editEmailModal');
+    var editPasswordModalElement = document.getElementById('editPasswordModal');
+
+    var editProfileModal = editProfileModalElement ? new bootstrap.Modal(editProfileModalElement) : null;
+    var editEmailModal = editEmailModalElement ? new bootstrap.Modal(editEmailModalElement) : null;
+    var editPasswordModal = editPasswordModalElement ? new bootstrap.Modal(editPasswordModalElement) : null;
+
+    var editProfileForm = document.getElementById('editProfileForm');
+    var editEmailForm = document.getElementById('editEmailForm');
+    var editPasswordForm = document.getElementById('editPasswordForm');
+
+    document.body.addEventListener('click', function (event) {
+        var actionBtn = event.target.closest('button[data-action^="edit-"]');
+        if (!actionBtn) return;
+
+        var row = actionBtn.closest('[data-rider-id]') || actionBtn.closest('[data-customer-id]');
+        if (!row) return;
+
+        var userId = Number(row.getAttribute('data-rider-id') || row.getAttribute('data-customer-id'));
+        var action = actionBtn.getAttribute('data-action');
+
+        if (action === 'edit-profile' && editProfileForm && editProfileModal) {
+            editProfileForm.reset();
+            document.getElementById('editProfileUserId').value = userId;
+            document.getElementById('editProfileName').value = actionBtn.getAttribute('data-name') || '';
+            document.getElementById('editProfileContact').value = actionBtn.getAttribute('data-contact') || '';
+            editProfileModal.show();
+        } else if (action === 'edit-email' && editEmailForm && editEmailModal) {
+            editEmailForm.reset();
+            document.getElementById('editEmailUserId').value = userId;
+            editEmailModal.show();
+        } else if (action === 'edit-password' && editPasswordForm && editPasswordModal) {
+            editPasswordForm.reset();
+            document.getElementById('editPasswordUserId').value = userId;
+            editPasswordModal.show();
+        }
+    });
+
+    if (editProfileForm) {
+        editProfileForm.addEventListener('submit', async function (event) {
+            event.preventDefault();
+            var formData = new FormData(editProfileForm);
+            var payload = {
+                name: String(formData.get('name') || '').trim(),
+                contact_number: String(formData.get('contact_number') || '').trim()
+            };
+            var userId = formData.get('user_id');
+
+            if (!payload.name || !payload.contact_number) {
+                setMessage('danger', 'Name and Contact Number are required.');
+                return;
+            }
+
+            if (!CONTACT_NUMBER_PATTERN.test(payload.contact_number)) {
+                setMessage('danger', 'Contact number must be exactly 11 digits.');
+                return;
+            }
+
+            var submitBtn = document.getElementById('saveProfileBtn');
+            UI.setButtonLoading(submitBtn, true, 'Saving...');
+
+            try {
+                await AdminUsersApi.updateUserProfile(userId, payload, requestOptions());
+                setMessage('success', 'User profile updated successfully.');
+                editProfileModal.hide();
+                if (view === 'riders') await loadRiders(false);
+                else await loadCustomers();
+            } catch (error) {
+                if (API.isAbortError(error)) return;
+                setMessage('danger', AppUI.getErrorMessage(error));
+            } finally {
+                UI.setButtonLoading(submitBtn, false);
+            }
+        });
+    }
+
+    if (editEmailForm) {
+        editEmailForm.addEventListener('submit', async function (event) {
+            event.preventDefault();
+            var formData = new FormData(editEmailForm);
+            var email = String(formData.get('email') || '').trim().toLowerCase();
+            var userId = formData.get('user_id');
+
+            if (!email) {
+                setMessage('danger', 'Email is required.');
+                return;
+            }
+
+            var submitBtn = document.getElementById('saveEmailBtn');
+            UI.setButtonLoading(submitBtn, true, 'Saving...');
+
+            try {
+                await AdminUsersApi.updateUserEmail(userId, email, requestOptions());
+                setMessage('success', 'User email updated successfully.');
+                editEmailModal.hide();
+                if (view === 'riders') await loadRiders(false);
+                else await loadCustomers();
+            } catch (error) {
+                if (API.isAbortError(error)) return;
+                setMessage('danger', AppUI.getErrorMessage(error));
+            } finally {
+                UI.setButtonLoading(submitBtn, false);
+            }
+        });
+    }
+
+    if (editPasswordForm) {
+        editPasswordForm.addEventListener('submit', async function (event) {
+            event.preventDefault();
+            var formData = new FormData(editPasswordForm);
+            var password = String(formData.get('new_password') || '');
+            var confirmPassword = String(formData.get('confirm_new_password') || '');
+            var userId = formData.get('user_id');
+
+            if (!password || !confirmPassword) {
+                setMessage('danger', 'Both password fields are required.');
+                return;
+            }
+
+            if (!PASSWORD_PATTERN.test(password)) {
+                setMessage('danger', 'Password must be at least 8 characters and include uppercase, lowercase, and a special character.');
+                return;
+            }
+
+            if (password !== confirmPassword) {
+                setMessage('danger', 'Passwords do not match.');
+                return;
+            }
+
+            var submitBtn = document.getElementById('savePasswordBtn');
+            UI.setButtonLoading(submitBtn, true, 'Changing...');
+
+            try {
+                await AdminUsersApi.updateUserPassword(userId, password, requestOptions());
+                setMessage('success', 'User password changed successfully.');
+                editPasswordModal.hide();
+            } catch (error) {
+                if (API.isAbortError(error)) return;
+                setMessage('danger', AppUI.getErrorMessage(error));
+            } finally {
+                UI.setButtonLoading(submitBtn, false);
+            }
+        });
+    }
+
     if (view === 'riders') {
         if (!addRiderForm || !ridersPanel) {
             return;
@@ -525,6 +699,10 @@
             }
 
             var action = button.getAttribute('data-action');
+            if (action !== 'status' && action !== 'availability') {
+                return;
+            }
+
             var riderId = Number(row.getAttribute('data-rider-id'));
 
             setMessage('', '');

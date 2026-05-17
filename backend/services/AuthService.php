@@ -327,6 +327,85 @@ class AuthService
         }
     }
 
+    public function requestEmailUpdateOtp(int $userId, string $newEmail): void
+    {
+        $normalizedEmail = strtolower(trim($newEmail));
+        if ($normalizedEmail === '' || filter_var($normalizedEmail, FILTER_VALIDATE_EMAIL) === false) {
+            throw new InvalidArgumentException('Invalid email address.', 422);
+        }
+
+        $currentUser = $this->getActiveUserById($userId);
+        if (!$currentUser) {
+            throw new RuntimeException('User not found.', 422);
+        }
+
+        if (strtolower(trim((string) $currentUser['email'])) === $normalizedEmail) {
+            throw new RuntimeException('New email must be different from your current email.', 422);
+        }
+
+        $existingUser = $this->userModel->findByEmail($normalizedEmail);
+        if ($existingUser) {
+            throw new RuntimeException('This email is already registered to another account.', 409);
+        }
+
+        $this->requestOtpForPurpose($normalizedEmail, EmailOtp::PURPOSE_UPDATE_EMAIL);
+    }
+
+    public function updateEmailByOtp(int $userId, string $newEmail, string $otpCode): void
+    {
+        $normalizedEmail = strtolower(trim($newEmail));
+        if ($normalizedEmail === '' || filter_var($normalizedEmail, FILTER_VALIDATE_EMAIL) === false) {
+            throw new InvalidArgumentException('Invalid email address.', 422);
+        }
+
+        $normalizedOtpCode = trim($otpCode);
+        if ($normalizedOtpCode === '') {
+            throw new RuntimeException('OTP code is required.', 422);
+        }
+
+        $this->db->beginTransaction();
+
+        try {
+            $currentUser = $this->getActiveUserById($userId);
+            if (!$currentUser) {
+                throw new RuntimeException('User not found.', 422);
+            }
+
+            $existingUser = $this->userModel->findByEmail($normalizedEmail);
+            if ($existingUser && (int) $existingUser['id'] !== $userId) {
+                throw new RuntimeException('This email is already registered to another account.', 409);
+            }
+
+            $otpRow = $this->emailOtpModel->findByEmailForUpdate($normalizedEmail, EmailOtp::PURPOSE_UPDATE_EMAIL);
+            $this->assertOtpState($otpRow, EmailOtp::PURPOSE_UPDATE_EMAIL);
+
+            if (!password_verify($normalizedOtpCode, (string) $otpRow['code_hash'])) {
+                $attempts = $this->emailOtpModel->incrementAttempts($normalizedEmail, EmailOtp::PURPOSE_UPDATE_EMAIL);
+                $this->db->commit();
+
+                if ($attempts >= self::OTP_MAX_ATTEMPTS) {
+                    throw new RuntimeException('OTP verification attempts exceeded. Request a new OTP.', 422);
+                }
+
+                throw new RuntimeException('Invalid OTP code.', 422);
+            }
+
+            $updated = $this->userModel->updateEmail($userId, $normalizedEmail);
+            if (!$updated) {
+                throw new RuntimeException('Unable to update email.', 500);
+            }
+
+            $this->emailOtpModel->deleteByEmail($normalizedEmail, EmailOtp::PURPOSE_UPDATE_EMAIL);
+            $this->db->commit();
+        } catch (Throwable $error) {
+            if ($this->db->inTransaction()) {
+                $this->db->rollBack();
+            }
+
+            throw $error;
+        }
+    }
+
     private function normalizeContactNumber(mixed $contactNumber): ?string
     {
         $normalized = trim((string) $contactNumber);
@@ -426,6 +505,8 @@ class AuthService
 
             if ($purpose === EmailOtp::PURPOSE_REGISTER) {
                 $this->mailer()->sendRegistrationOtp($email, $otpCode);
+            } elseif ($purpose === EmailOtp::PURPOSE_UPDATE_EMAIL) {
+                $this->mailer()->sendEmailUpdateOtp($email, $otpCode);
             } else {
                 $this->mailer()->sendPasswordResetOtp($email, $otpCode);
             }

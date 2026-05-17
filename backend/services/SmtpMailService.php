@@ -76,6 +76,23 @@ class SmtpMailService implements MailServiceInterface
         $this->send($email, $subject, $body);
     }
 
+    public function sendEmailUpdateOtp(string $email, string $code): void
+    {
+        if (filter_var($email, FILTER_VALIDATE_EMAIL) === false) {
+            throw new RuntimeException('Unable to send email to an invalid address.');
+        }
+
+        $subject = 'Your AJ Trading LPG email update code';
+        $body = implode("\r\n", [
+            'Your AJ Trading LPG email update verification code is: ' . $code,
+            '',
+            'This code expires in 5 minutes.',
+            'If you did not request an email update, please secure your account.',
+        ]);
+
+        $this->send($email, $subject, $body);
+    }
+
     public function send(string $toEmail, string $subject, string $plainTextBody): void
     {
         $this->connect();

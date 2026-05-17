@@ -8,6 +8,7 @@ class EmailOtp
 {
     public const PURPOSE_REGISTER = 'REGISTER';
     public const PURPOSE_RESET = 'RESET';
+    public const PURPOSE_UPDATE_EMAIL = 'UPDATE_EMAIL';
 
     private PDO $db;
 

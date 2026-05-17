@@ -60,47 +60,130 @@
         <div class="row g-4">
             <div class="col-12 col-xl-6">
                 <section class="profile-panel h-100">
-                    <h2 class="h5 mb-3">Profile Information</h2>
-                    <form id="profileForm" class="row g-3">
-                        <div class="col-12">
-                            <label for="profileName" class="form-label">Name</label>
-                            <input id="profileName" name="name" class="form-control" required />
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+                        <h2 class="h5 mb-0">Personal Information</h2>
+                        <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-toggle="modal" data-bs-target="#editProfileModal">Edit</button>
+                    </div>
+                    <div class="mb-3">
+                        <div class="small text-secondary mb-1">Name</div>
+                        <div id="readOnlyName" class="fw-medium"></div>
+                    </div>
+                    <div class="mb-3">
+                        <div class="small text-secondary mb-1">Email</div>
+                        <div class="d-flex justify-content-between align-items-center">
+                            <div id="readOnlyEmail" class="fw-medium"></div>
+                            <button type="button" class="btn btn-sm btn-link text-decoration-none p-0 text-primary" data-bs-toggle="modal" data-bs-target="#changeEmailModal">Change</button>
                         </div>
-                        <div class="col-12">
-                            <label for="profileEmail" class="form-label">Email</label>
-                            <input id="profileEmail" name="email" class="form-control" disabled />
-                        </div>
-                        <div class="col-12">
-                            <label for="profileContact" class="form-label">Contact Number</label>
-                            <input id="profileContact" name="contact_number" class="form-control" />
-                        </div>
-                        <div class="col-12 d-grid">
-                            <button id="saveProfileBtn" type="submit" class="btn btn-aj">Save Profile</button>
-                        </div>
-                    </form>
+                    </div>
+                    <div class="mb-0">
+                        <div class="small text-secondary mb-1">Contact Number</div>
+                        <div id="readOnlyContact" class="fw-medium"></div>
+                    </div>
                 </section>
             </div>
             <div class="col-12 col-xl-6">
                 <section class="profile-panel h-100">
-                    <h2 class="h5 mb-3">Change Password</h2>
-                    <form id="passwordForm" class="row g-3">
-                        <div class="col-12">
-                            <label for="currentPassword" class="form-label">Current Password</label>
-                            <input id="currentPassword" name="current_password" type="password" class="form-control" required />
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+                        <h2 class="h5 mb-0">Security</h2>
+                        <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-toggle="modal" data-bs-target="#changePasswordModal">Change Password</button>
+                    </div>
+                    <p class="text-secondary small mb-0">Keep your account secure by using a strong password. You can change your password anytime using the button above.</p>
+                </section>
+            </div>
+        </div>
+
+        <!-- Edit Profile Modal -->
+        <div class="modal fade" id="editProfileModal" tabindex="-1" aria-labelledby="editProfileModalLabel" aria-hidden="true">
+            <div class="modal-dialog modal-dialog-centered">
+                <div class="modal-content">
+                    <div class="modal-header border-0 pb-0">
+                        <h5 class="modal-title" id="editProfileModalLabel">Edit Personal Information</h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                    </div>
+                    <form id="profileForm">
+                        <div class="modal-body">
+                            <div id="profileFormMessage" class="alert d-none"></div>
+                            <div class="mb-3">
+                                <label for="profileName" class="form-label">Name</label>
+                                <input id="profileName" name="name" class="form-control" required />
+                            </div>
+                            <div class="mb-3">
+                                <label for="profileContact" class="form-label">Contact Number</label>
+                                <input id="profileContact" name="contact_number" class="form-control" />
+                            </div>
                         </div>
-                        <div class="col-12">
-                            <label for="newPassword" class="form-label">New Password</label>
-                            <input id="newPassword" name="new_password" type="password" class="form-control" minlength="8" required />
-                        </div>
-                        <div class="col-12">
-                            <label for="confirmNewPassword" class="form-label">Re-enter Password</label>
-                            <input id="confirmNewPassword" name="confirm_new_password" type="password" class="form-control" minlength="8" required />
-                        </div>
-                        <div class="col-12 d-grid">
-                            <button id="changePasswordBtn" type="submit" class="btn btn-outline-primary">Update Password</button>
+                        <div class="modal-footer border-0 pt-0">
+                            <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+                            <button id="saveProfileBtn" type="submit" class="btn btn-aj">Save Changes</button>
                         </div>
                     </form>
-                </section>
+                </div>
+            </div>
+        </div>
+
+        <!-- Change Email Modal -->
+        <div class="modal fade" id="changeEmailModal" tabindex="-1" aria-labelledby="changeEmailModalLabel" aria-hidden="true">
+            <div class="modal-dialog modal-dialog-centered">
+                <div class="modal-content">
+                    <div class="modal-header border-0 pb-0">
+                        <h5 class="modal-title" id="changeEmailModalLabel">Change Email Address</h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                    </div>
+                    <form id="emailForm">
+                        <div class="modal-body">
+                            <div id="emailFormMessage" class="alert d-none"></div>
+                            <div class="mb-3">
+                                <label for="newEmail" class="form-label">New Email Address</label>
+                                <div class="input-group">
+                                    <input type="email" id="newEmail" name="email" class="form-control" required />
+                                    <button type="button" id="requestEmailOtpBtn" class="btn btn-outline-primary">Send OTP</button>
+                                </div>
+                                <div class="form-text">A verification code will be sent to the new email address.</div>
+                            </div>
+                            <div class="mb-3">
+                                <label for="emailOtpCode" class="form-label">Verification Code (OTP)</label>
+                                <input type="text" id="emailOtpCode" name="otp_code" class="form-control" placeholder="6-digit code" maxlength="6" required />
+                            </div>
+                        </div>
+                        <div class="modal-footer border-0 pt-0">
+                            <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+                            <button id="saveEmailBtn" type="submit" class="btn btn-aj">Update Email</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <!-- Change Password Modal -->
+        <div class="modal fade" id="changePasswordModal" tabindex="-1" aria-labelledby="changePasswordModalLabel" aria-hidden="true">
+            <div class="modal-dialog modal-dialog-centered">
+                <div class="modal-content">
+                    <div class="modal-header border-0 pb-0">
+                        <h5 class="modal-title" id="changePasswordModalLabel">Change Password</h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                    </div>
+                    <form id="passwordForm">
+                        <div class="modal-body">
+                            <div id="passwordFormMessage" class="alert d-none"></div>
+                            <div class="mb-3">
+                                <label for="currentPassword" class="form-label">Current Password</label>
+                                <input id="currentPassword" name="current_password" type="password" class="form-control" required />
+                            </div>
+                            <div class="mb-3">
+                                <label for="newPassword" class="form-label">New Password</label>
+                                <input id="newPassword" name="new_password" type="password" class="form-control" minlength="8" required />
+                            </div>
+                            <div class="mb-3">
+                                <label for="confirmNewPassword" class="form-label">Re-enter New Password</label>
+                                <input id="confirmNewPassword" name="confirm_new_password" type="password" class="form-control" minlength="8" required />
+                            </div>
+                        </div>
+                        <div class="modal-footer border-0 pt-0">
+                            <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+                            <button id="changePasswordBtn" type="submit" class="btn btn-aj">Update Password</button>
+                        </div>
+                    </form>
+                </div>
             </div>
         </div>
     </template>

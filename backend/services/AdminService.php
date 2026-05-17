@@ -96,6 +96,89 @@ class AdminService
         return $this->userModel->findById($userId) ?: $user;
     }
 
+    public function updateUserProfile(int $adminId, int $userId, string $name, string $contactNumber): array
+    {
+        if ($userId <= 0) {
+            throw new RuntimeException('Invalid user id.');
+        }
+
+        $user = $this->userModel->findById($userId);
+        if (!$user) {
+            throw new RuntimeException('User not found.');
+        }
+
+        $nameParts = array_filter(explode(' ', trim($name)));
+        $firstName = array_shift($nameParts) ?: '';
+        $lastName = array_pop($nameParts) ?: '';
+        $middleName = implode(' ', $nameParts) ?: null;
+
+        if ($firstName === '' && $lastName !== '') {
+            $firstName = $lastName;
+            $lastName = '';
+        } elseif ($firstName !== '' && $lastName === '') {
+            $lastName = $firstName;
+        }
+
+        $this->userModel->updateProfile($userId, $firstName, $middleName, $lastName, $contactNumber);
+
+        $this->logService->logAdminAction(
+            $adminId,
+            'UPDATE_USER_PROFILE',
+            sprintf('Admin updated user #%d profile (name/contact).', $userId)
+        );
+
+        return $this->userModel->findById($userId) ?: $user;
+    }
+
+    public function updateUserEmail(int $adminId, int $userId, string $email): array
+    {
+        if ($userId <= 0) {
+            throw new RuntimeException('Invalid user id.');
+        }
+
+        $user = $this->userModel->findById($userId);
+        if (!$user) {
+            throw new RuntimeException('User not found.');
+        }
+
+        // Check if email is already taken by another user
+        $existing = $this->userModel->findByEmail($email);
+        if ($existing && (int)$existing['id'] !== $userId) {
+            throw new RuntimeException('Email is already in use by another account.');
+        }
+
+        $this->userModel->updateEmail($userId, $email);
+
+        $this->logService->logAdminAction(
+            $adminId,
+            'UPDATE_USER_EMAIL',
+            sprintf('Admin updated user #%d email to %s.', $userId, $email)
+        );
+
+        return $this->userModel->findById($userId) ?: $user;
+    }
+
+    public function updateUserPassword(int $adminId, int $userId, string $newPassword): void
+    {
+        if ($userId <= 0) {
+            throw new RuntimeException('Invalid user id.');
+        }
+
+        $user = $this->userModel->findById($userId);
+        if (!$user) {
+            throw new RuntimeException('User not found.');
+        }
+
+        $hashedPassword = password_hash($newPassword, PASSWORD_DEFAULT);
+        $this->userModel->updatePasswordAndInvalidateSessions($userId, $hashedPassword);
+
+        $this->logService->logAdminAction(
+            $adminId,
+            'UPDATE_USER_PASSWORD',
+            sprintf('Admin updated user #%d password.', $userId)
+        );
+    }
+
     public function listStaff(): array
     {
         return $this->userModel->listByRole('staff');

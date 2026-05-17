@@ -316,8 +316,80 @@ switch ($action) {
                 }
                 break;
 
+            case 'PUT':
+                $subAction = $segments[2] ?? null;
+
+                if ($subAction === 'profile') {
+                    $payload = get_json_input();
+                    validate_required_fields($payload, ['user_id', 'name', 'contact_number']);
+
+                    $userId = sanitize_int_input($payload['user_id']);
+                    if ($userId <= 0) {
+                        error_response('Invalid user id.', 422);
+                    }
+
+                    try {
+                        $user = $adminService->updateUserProfile(
+                            $adminId,
+                            $userId,
+                            sanitize_string($payload['name']),
+                            sanitize_string($payload['contact_number'])
+                        );
+                        success_response(['user' => $user], 'User profile updated successfully.');
+                    } catch (RuntimeException $e) {
+                        error_response($e->getMessage(), 422);
+                    } catch (Throwable $e) {
+                        error_response('Unable to update user profile at the moment.', 500);
+                    }
+                } elseif ($subAction === 'email') {
+                    $payload = get_json_input();
+                    validate_required_fields($payload, ['user_id', 'email']);
+
+                    $userId = sanitize_int_input($payload['user_id']);
+                    if ($userId <= 0) {
+                        error_response('Invalid user id.', 422);
+                    }
+
+                    try {
+                        $user = $adminService->updateUserEmail(
+                            $adminId,
+                            $userId,
+                            sanitize_email($payload['email'])
+                        );
+                        success_response(['user' => $user], 'User email updated successfully.');
+                    } catch (RuntimeException $e) {
+                        error_response($e->getMessage(), 422);
+                    } catch (Throwable $e) {
+                        error_response('Unable to update user email at the moment.', 500);
+                    }
+                } elseif ($subAction === 'password') {
+                    $payload = get_json_input();
+                    validate_required_fields($payload, ['user_id', 'password']);
+
+                    $userId = sanitize_int_input($payload['user_id']);
+                    if ($userId <= 0) {
+                        error_response('Invalid user id.', 422);
+                    }
+
+                    try {
+                        $adminService->updateUserPassword(
+                            $adminId,
+                            $userId,
+                            $payload['password']
+                        );
+                        success_response(null, 'User password updated successfully.');
+                    } catch (RuntimeException $e) {
+                        error_response($e->getMessage(), 422);
+                    } catch (Throwable $e) {
+                        error_response('Unable to update user password at the moment.', 500);
+                    }
+                } else {
+                    error_response('Invalid user update action.', 404);
+                }
+                break;
+
             default:
-                header('Allow: GET, PATCH');
+                header('Allow: GET, PATCH, PUT');
                 error_response('Method not allowed.', 405);
         }
         break;
