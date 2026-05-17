@@ -20,9 +20,6 @@ $receiptDate = date('F j, Y, g:i a');
 $deliveryDate = date('F j, Y', strtotime((string)$order['delivery_date']));
 
 ?>
-<!-- DBG:additional_charge=<?= htmlspecialchars((string)($order['additional_charge'] ?? 'MISSING')) ?> missing_empty_qty=<?= htmlspecialchars((string)($order['missing_empty_qty'] ?? 'MISSING')) ?> reconciliation_status=<?= htmlspecialchars((string)($order['reconciliation_status'] ?? 'MISSING')) ?> -->
-<?php
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
