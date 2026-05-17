@@ -145,10 +145,6 @@
             '<div><h2 class="h4 mb-1">' + global.UI.escapeHtml(orderLabel) + '</h2><div class="text-secondary">' + global.AppUI.statusBadge(order.status) + '</div></div>' +
             '<div class="text-end">' +
             '<div class="small text-secondary">Total</div><div class="fw-semibold">' + global.UI.money(order.total_amount) + '</div>' +
-            (order.status === 'Delivered' || order.status === 'Completed'
-                ? '<div class="mt-2"><button type="button" data-action="view-receipt" data-url="' + global.API_CONFIG.baseUrl + '/orders/' + order.id + '/receipt?token=' + encodeURIComponent(global.Auth.getToken() || '') + '" class="btn btn-outline-primary btn-sm">Download Receipt</button></div>' : '') +
-            (order.status === 'Delivered'
-                ? '<div class="mt-2"><button type="button" id="confirmDeliveryBtn" data-action="confirm" class="btn btn-success btn-sm">✓ Confirm Delivery</button></div>' : '') +
             '</div>' +
             '</div>' +
             '<div class="mb-3">' + orderTimeline(order) + '</div>' +
@@ -184,7 +180,13 @@
                   '<hr class="my-2">' +
                   '<div class="d-flex justify-content-between fw-bold"><span>Final Total Collected</span><span>' + global.UI.money(Number(order.total_amount || 0) + Number(order.additional_charge || 0)) + '</span></div>' +
                   '</div>'
-                : '');
+                : '') +
+            '<div class="d-flex flex-wrap gap-2 mt-4 pt-3 border-top justify-content-end">' +
+            (order.status === 'Delivered' || order.status === 'Completed'
+                ? '<button type="button" data-action="view-receipt" data-url="' + global.API_CONFIG.baseUrl + '/orders/' + order.id + '/receipt?token=' + encodeURIComponent(global.Auth.getToken() || '') + '" class="btn btn-outline-primary btn-sm">Download Receipt</button>' : '') +
+            (order.status === 'Delivered'
+                ? '<button type="button" id="confirmDeliveryBtn" data-action="confirm" class="btn btn-success btn-sm">✓ Confirm Delivery</button>' : '') +
+            '</div>';
     }
 
     function renderOrdersList(container, orders, options) {

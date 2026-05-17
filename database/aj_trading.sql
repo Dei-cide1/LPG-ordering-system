@@ -88,7 +88,7 @@ CREATE TABLE `orders` (
     delivery_address_line TEXT NOT NULL,
     delivery_barangay VARCHAR(100) NOT NULL,
     delivery_city VARCHAR(100) NOT NULL,
-    status ENUM('Pending', 'Assigned', 'Out for Delivery', 'Delivered', 'Failed', 'Cancelled') DEFAULT 'Pending',
+    status ENUM('Pending', 'Assigned', 'Out for Delivery', 'Delivered', 'Completed', 'Failed', 'Cancelled') DEFAULT 'Pending',
     delivery_date DATE NOT NULL,
     time_slot ENUM('MORNING', 'AFTERNOON', 'EVENING') NOT NULL,
     payment_method ENUM('Cash on Delivery') NOT NULL,
