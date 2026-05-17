@@ -614,6 +614,19 @@
             });
         }
 
+        var DEFAULT_RIDER_PASSWORD = 'Password_12345';
+        var useDefaultPasswordBtn = document.getElementById('useDefaultPasswordBtn');
+        var riderPasswordInput = document.getElementById('riderPassword');
+        var riderConfirmPasswordInput = document.getElementById('riderConfirmPassword');
+
+        if (useDefaultPasswordBtn && riderPasswordInput && riderConfirmPasswordInput) {
+            useDefaultPasswordBtn.addEventListener('click', function () {
+                riderPasswordInput.value = DEFAULT_RIDER_PASSWORD;
+                riderConfirmPasswordInput.value = DEFAULT_RIDER_PASSWORD;
+                riderPasswordInput.focus();
+            });
+        }
+
         if (riderEmailInput) {
             riderEmailInput.addEventListener('input', function () {
                 var currentEmail = String(riderEmailInput.value || '').trim().toLowerCase();
