@@ -362,6 +362,24 @@
                     <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
                 </div>
                 <div class="modal-body pt-3">
+                    <div class="row g-2 mb-3">
+                        <div class="col-md-4">
+                            <input type="text" class="form-control" id="inventoryLogSearch" placeholder="Search logs...">
+                        </div>
+                        <div class="col-md-4">
+                            <select class="form-select" id="inventoryLogFilter">
+                                <option value="">All Movements</option>
+                                <option value="RETURN_EMPTY">Returned Empties</option>
+                                <option value="RESTOCK_REFILL">Restocked/Refilled</option>
+                                <option value="MANUAL_ADJUSTMENT">Manual Adjustments</option>
+                                <option value="SALE_FILLED">Sales</option>
+                                <option value="DAMAGED">Damaged/Lost</option>
+                            </select>
+                        </div>
+                        <div class="col-md-4">
+                            <input type="date" class="form-control" id="inventoryLogDateFilter">
+                        </div>
+                    </div>
                     <div id="inventoryLogBody">
                         <div class="text-center text-secondary py-5">Loading movements...</div>
                     </div>

@@ -343,7 +343,12 @@
     var inventoryLogModalTitle     = document.getElementById('inventoryLogModalTitle');
     var inventoryLogModalSubtitle  = document.getElementById('inventoryLogModalSubtitle');
     var inventoryLogBody           = document.getElementById('inventoryLogBody');
+    var inventoryLogSearch         = document.getElementById('inventoryLogSearch');
+    var inventoryLogFilter         = document.getElementById('inventoryLogFilter');
+    var inventoryLogDateFilter     = document.getElementById('inventoryLogDateFilter');
     var editProductImagePreview = document.getElementById('editProductImagePreview');
+    
+    var currentInventoryMovements = [];
     var guard = UI.createAsyncGuard();
     var pageRequestController = new AbortController();
     var createProductModal = createProductModalElement ? new bootstrap.Modal(createProductModalElement) : null;
@@ -698,9 +703,11 @@
 
         try {
             var movements = await AdminProductsApi.getMovements(productId, requestOptions());
-            if (inventoryLogBody) {
-                inventoryLogBody.innerHTML = renderMovementsTable(movements);
-            }
+            currentInventoryMovements = movements;
+            if (inventoryLogSearch) inventoryLogSearch.value = '';
+            if (inventoryLogFilter) inventoryLogFilter.value = '';
+            if (inventoryLogDateFilter) inventoryLogDateFilter.value = '';
+            renderFilteredMovements();
         } catch (err) {
             if (!API.isAbortError(err) && inventoryLogBody) {
                 inventoryLogBody.innerHTML =
@@ -709,6 +716,36 @@
                     '</div>';
             }
         }
+    }
+
+    function renderFilteredMovements() {
+        if (!inventoryLogBody) return;
+        
+        var searchQuery = inventoryLogSearch ? inventoryLogSearch.value.toLowerCase() : '';
+        var filterValue = inventoryLogFilter ? inventoryLogFilter.value : '';
+        var dateFilter = inventoryLogDateFilter ? inventoryLogDateFilter.value : '';
+        
+        var filtered = currentInventoryMovements.filter(function (movement) {
+            if (filterValue && movement.type !== filterValue) {
+                return false;
+            }
+            if (dateFilter) {
+                if (!movement.created_at || movement.created_at.indexOf(dateFilter) !== 0) {
+                    return false;
+                }
+            }
+            if (searchQuery) {
+                var notes = (movement.notes || '').toLowerCase();
+                var ref = (movement.reference_type || '').toLowerCase();
+                var by = (movement.created_by_name || '').toLowerCase();
+                if (notes.indexOf(searchQuery) === -1 && ref.indexOf(searchQuery) === -1 && by.indexOf(searchQuery) === -1) {
+                    return false;
+                }
+            }
+            return true;
+        });
+        
+        inventoryLogBody.innerHTML = renderMovementsTable(filtered);
     }
 
     async function loadProducts(isSilent) {
@@ -910,6 +947,16 @@
             openInventoryLogModal(productId);
         }
     });
+
+    if (inventoryLogSearch) {
+        inventoryLogSearch.addEventListener('input', renderFilteredMovements);
+    }
+    if (inventoryLogFilter) {
+        inventoryLogFilter.addEventListener('change', renderFilteredMovements);
+    }
+    if (inventoryLogDateFilter) {
+        inventoryLogDateFilter.addEventListener('change', renderFilteredMovements);
+    }
 
     saveProductButton.addEventListener('click', async function () {
         var productId = Number(editProductForm.elements.product_id.value);
