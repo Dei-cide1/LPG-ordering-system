@@ -92,7 +92,7 @@
         });
 
         return (Array.isArray(users) ? users : []).map(function (user) {
-            return Object.assign({}, user, staffMap[user.id] || {});
+            return Object.assign({}, staffMap[user.id] || {}, user);
         });
     }
 
@@ -257,8 +257,13 @@
         error: null,
         requestInFlight: false,
         ridersSignature: '',
-        riderOtpEmail: ''
+        riderOtpEmail: '',
+        cachedRiders: [],
+        cachedCustomers: [],
+        statusFilter: ''
     };
+
+    var userStatusQuickFilter = document.getElementById('userStatusQuickFilter');
 
     if (!pageMessage) {
         return;
@@ -278,6 +283,23 @@
 
     function setMessage(type, text) {
         UI.setAlert(pageMessage, type, text);
+    }
+
+    function syncUserStatusFilter(value) {
+        if (!userStatusQuickFilter) return;
+        Array.prototype.forEach.call(
+            userStatusQuickFilter.querySelectorAll('[data-user-status]'),
+            function (btn) {
+                var isActive = btn.getAttribute('data-user-status') === (value || '');
+                btn.classList.toggle('btn-primary', isActive);
+                btn.classList.toggle('btn-outline-secondary', !isActive);
+            }
+        );
+    }
+
+    function filterByStatus(list) {
+        if (!state.statusFilter) return list;
+        return list.filter(function (u) { return u.status === state.statusFilter; });
     }
 
     function ridersSignature(riders) {
@@ -325,7 +347,8 @@
 
             if (isInitialLoad || nextSignature !== state.ridersSignature) {
                 state.ridersSignature = nextSignature;
-                AdminUsersUI.renderRiders(ridersPanel, mergedRiders);
+                state.cachedRiders = mergedRiders;
+                AdminUsersUI.renderRiders(ridersPanel, filterByStatus(mergedRiders));
             }
 
             if (isInitialLoad) {
@@ -374,7 +397,8 @@
                 return;
             }
 
-            AdminUsersUI.renderCustomers(customersPanel, customers);
+            state.cachedCustomers = customers;
+            AdminUsersUI.renderCustomers(customersPanel, filterByStatus(customers));
             state.status = 'success';
             UI.setRequestState(pageMessage, 'success');
         } catch (error) {
@@ -390,6 +414,21 @@
             state.error = error;
             UI.setRequestState(pageMessage, 'error', AppUI.getErrorMessage(error), loadCustomers);
         }
+    }
+
+    // User Status Quick Filter
+    if (userStatusQuickFilter) {
+        userStatusQuickFilter.addEventListener('click', function (event) {
+            var btn = event.target.closest('[data-user-status]');
+            if (!btn) return;
+            state.statusFilter = btn.getAttribute('data-user-status') || '';
+            syncUserStatusFilter(state.statusFilter);
+            if (view === 'riders') {
+                AdminUsersUI.renderRiders(ridersPanel, filterByStatus(state.cachedRiders));
+            } else {
+                AdminUsersUI.renderCustomers(customersPanel, filterByStatus(state.cachedCustomers));
+            }
+        });
     }
 
     function startPolling() {
