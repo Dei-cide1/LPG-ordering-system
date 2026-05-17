@@ -86,29 +86,38 @@
         }
 
         container.innerHTML =
-            '<div class="admin-users-list">' +
+            '<div class="row g-3">' +
                 riders.map(function (rider) {
                     var nextStatus = rider.status === 'active' ? 'inactive' : 'active';
                     var nextAvailability = rider.availability === 'Available' ? 'Unavailable' : 'Available';
 
                     return '' +
-                        '<article class="admin-users-row" data-rider-id="' + rider.id + '">' +
-                            '<div class="admin-users-row__main">' +
-                                '<div class="admin-users-row__identity">' +
-                                    '<h3 class="admin-users-row__title">' + global.UI.escapeHtml(rider.name || 'Unknown rider') + '</h3>' +
-                                    '<div class="admin-users-row__subtext">' + global.UI.escapeHtml(rider.email || 'No email') + '</div>' +
+                        '<div class="col-12">' +
+                        '<article class="admin-surface-card border rounded-3 p-3 h-100 d-flex flex-column gap-2" data-rider-id="' + rider.id + '">' +
+                            '<div class="row align-items-center g-2">' +
+                                '<div class="col-12 col-md-4">' +
+                                    '<h3 class="h5 mb-1">' + global.UI.escapeHtml(rider.name || 'Unknown rider') + '</h3>' +
+                                    '<div class="small text-secondary">' + global.UI.escapeHtml(rider.email || 'No email') + '</div>' +
                                 '</div>' +
-                                '<div class="admin-users-row__meta">' +
-                                    '<div class="admin-users-row__meta-item"><span>Contact</span><strong>' + global.UI.escapeHtml(rider.contact_number || 'Not set') + '</strong></div>' +
-                                    '<div class="admin-users-row__meta-item"><span>Status</span><strong>' + global.AppUI.statusBadge(rider.status || 'inactive') + '</strong></div>' +
-                                    '<div class="admin-users-row__meta-item"><span>Availability</span><strong>' + global.AppUI.statusBadge(rider.availability || 'Unavailable') + '</strong></div>' +
+                                '<div class="col-12 col-md-3">' +
+                                    '<div class="small text-secondary mb-1">Contact</div>' +
+                                    '<div class="fw-semibold">' + global.UI.escapeHtml(rider.contact_number || 'Not set') + '</div>' +
+                                '</div>' +
+                                '<div class="col-6 col-md-2">' +
+                                    '<div class="small text-secondary mb-1">Status</div>' +
+                                    '<div>' + global.AppUI.statusBadge(rider.status || 'inactive') + '</div>' +
+                                '</div>' +
+                                '<div class="col-6 col-md-3 text-md-end">' +
+                                    '<div class="small text-secondary mb-1">Availability</div>' +
+                                    '<div>' + global.AppUI.statusBadge(rider.availability || 'Unavailable') + '</div>' +
                                 '</div>' +
                             '</div>' +
-                            '<div class="admin-users-row__actions">' +
-                                '<button type="button" class="btn btn-outline-secondary" data-action="status" data-status="' + nextStatus + '">Set ' + nextStatus + '</button>' +
-                                '<button type="button" class="btn btn-outline-primary" data-action="availability" data-availability="' + nextAvailability + '">Set ' + nextAvailability + '</button>' +
+                            '<div class="d-flex flex-wrap gap-2 pt-2 border-top mt-2" style="border-color: var(--admin-border) !important;">' +
+                                '<button type="button" class="btn btn-outline-secondary btn-sm" data-action="status" data-status="' + nextStatus + '">Set ' + nextStatus + '</button>' +
+                                '<button type="button" class="btn btn-outline-primary btn-sm" data-action="availability" data-availability="' + nextAvailability + '">Set ' + nextAvailability + '</button>' +
                             '</div>' +
-                        '</article>';
+                        '</article>' +
+                        '</div>';
                 }).join('') +
             '</div>';
     }
@@ -124,49 +133,51 @@
         }
 
         container.innerHTML =
-            '<div class="admin-users-list">' +
+            '<div class="row g-3">' +
                 customers.map(function (customer) {
                     var nextStatus = customer.status === 'active' ? 'inactive' : 'active';
 
                     return '' +
-                        '<article class="admin-users-row" data-customer-id="' + customer.id + '">' +
-                            '<div class="admin-users-row__main">' +
-                                '<div class="admin-users-row__identity">' +
-                                    '<h3 class="admin-users-row__title">' + global.UI.escapeHtml(customer.name || 'Unknown customer') + '</h3>' +
-                                    '<div class="admin-users-row__subtext">' + global.UI.escapeHtml(customer.email || 'No email') + '</div>' +
+                        '<div class="col-12">' +
+                        '<article class="admin-surface-card border rounded-3 p-3 h-100 d-flex flex-column gap-2" data-customer-id="' + customer.id + '">' +
+                            '<div class="row align-items-center g-2">' +
+                                '<div class="col-12 col-md-4">' +
+                                    '<h3 class="h5 mb-1">' + global.UI.escapeHtml(customer.name || 'Unknown customer') + '</h3>' +
+                                    '<div class="small text-secondary">' + global.UI.escapeHtml(customer.email || 'No email') + '</div>' +
                                 '</div>' +
-                                '<div class="admin-users-row__meta">' +
-                                    '<div class="admin-users-row__meta-item"><span>Contact</span><strong>' + global.UI.escapeHtml(customer.contact_number || 'Not set') + '</strong></div>' +
-                                    '<div class="admin-users-row__meta-item"><span>Status</span><strong>' + global.AppUI.statusBadge(customer.status || 'inactive') + '</strong></div>' +
+                                '<div class="col-12 col-md-4">' +
+                                    '<div class="small text-secondary mb-1">Contact</div>' +
+                                    '<div class="fw-semibold">' + global.UI.escapeHtml(customer.contact_number || 'Not set') + '</div>' +
+                                '</div>' +
+                                '<div class="col-12 col-md-4 text-md-end">' +
+                                    '<div class="small text-secondary mb-1">Status</div>' +
+                                    '<div>' + global.AppUI.statusBadge(customer.status || 'inactive') + '</div>' +
                                 '</div>' +
                             '</div>' +
-                            '<div class="admin-users-row__actions">' +
-                                '<button type="button" class="btn btn-outline-secondary" data-action="customer-status" data-status="' + nextStatus + '">Set ' + nextStatus + '</button>' +
+                            '<div class="d-flex flex-wrap gap-2 pt-2 border-top mt-2" style="border-color: var(--admin-border) !important;">' +
+                                '<button type="button" class="btn btn-outline-secondary btn-sm" data-action="customer-status" data-status="' + nextStatus + '">Set ' + nextStatus + '</button>' +
                             '</div>' +
-                        '</article>';
+                        '</article>' +
+                        '</div>';
                 }).join('') +
             '</div>';
     }
 
     function userRowSkeleton() {
         return '' +
-            '<article class="admin-users-row skeleton-loader">' +
-                '<div class="admin-users-row__main">' +
-                    '<div class="admin-users-row__identity">' +
-                        '<div class="skeleton-line mb-2" style="width: 50%; height: 20px;"></div>' +
-                        '<div class="skeleton-line" style="width: 70%; height: 14px;"></div>' +
-                    '</div>' +
-                    '<div class="admin-users-row__meta">' +
-                        '<div class="admin-users-row__meta-item"><div class="skeleton-line" style="width: 80px; height: 14px;"></div></div>' +
-                        '<div class="admin-users-row__meta-item"><div class="skeleton-line" style="width: 60px; height: 22px; border-radius: 10px;"></div></div>' +
-                        '<div class="admin-users-row__meta-item"><div class="skeleton-line" style="width: 80px; height: 22px; border-radius: 10px;"></div></div>' +
-                    '</div>' +
+            '<div class="col-12">' +
+            '<article class="admin-surface-card border rounded-3 p-3 skeleton-loader">' +
+                '<div class="row align-items-center g-2">' +
+                    '<div class="col-12 col-md-4"><div class="skeleton-line mb-2" style="width: 50%; height: 20px;"></div><div class="skeleton-line" style="width: 70%; height: 14px;"></div></div>' +
+                    '<div class="col-12 col-md-4"><div class="skeleton-line mb-2" style="width: 40px; height: 14px;"></div><div class="skeleton-line" style="width: 100px; height: 16px;"></div></div>' +
+                    '<div class="col-12 col-md-4 d-flex flex-column align-items-md-end"><div class="skeleton-line mb-2" style="width: 40px; height: 14px;"></div><div class="skeleton-line" style="width: 80px; height: 24px; border-radius: 12px;"></div></div>' +
                 '</div>' +
-                '<div class="admin-users-row__actions">' +
-                    '<div class="skeleton-line" style="width: 100px; height: 36px; border-radius: 4px;"></div>' +
-                    '<div class="skeleton-line" style="width: 120px; height: 36px; border-radius: 4px;"></div>' +
+                '<div class="d-flex flex-wrap gap-2 pt-2 border-top mt-2" style="border-color: var(--admin-border) !important;">' +
+                    '<div class="skeleton-line" style="width: 90px; height: 31px; border-radius: 4px;"></div>' +
+                    '<div class="skeleton-line" style="width: 110px; height: 31px; border-radius: 4px;"></div>' +
                 '</div>' +
-            '</article>';
+            '</article>' +
+            '</div>';
     }
 
     global.AdminUsersUI = {
@@ -262,7 +273,7 @@
             state.error = null;
             UI.setAlert(pageMessage, '', '');
             if (ridersPanel) {
-                ridersPanel.innerHTML = '<div class="admin-users-list">' +
+                ridersPanel.innerHTML = '<div class="row g-3">' +
                     AdminUsersUI.userRowSkeleton() + AdminUsersUI.userRowSkeleton() + AdminUsersUI.userRowSkeleton() +
                 '</div>';
             }
@@ -325,7 +336,7 @@
         state.error = null;
         UI.setAlert(pageMessage, '', '');
         if (customersPanel) {
-            customersPanel.innerHTML = '<div class="admin-users-list">' +
+            customersPanel.innerHTML = '<div class="row g-3">' +
                 AdminUsersUI.userRowSkeleton() + AdminUsersUI.userRowSkeleton() + AdminUsersUI.userRowSkeleton() +
             '</div>';
         }
