@@ -60,7 +60,8 @@
             </div>
             <div id="deliveriesSummary" class="row g-3 mb-4"></div>
             <div class="d-flex gap-2 mb-4 overflow-x-auto pb-2" style="-webkit-overflow-scrolling: touch; scrollbar-width: none;">
-                <button type="button" class="btn rider-tab flex-shrink-0 active" data-tab="active">Active</button>
+                <button type="button" class="btn rider-tab flex-shrink-0 active" data-tab="all">All</button>
+                <button type="button" class="btn rider-tab flex-shrink-0" data-tab="active">Active</button>
                 <button type="button" class="btn rider-tab flex-shrink-0" data-tab="delivered">Delivered</button>
                 <button type="button" class="btn rider-tab flex-shrink-0" data-tab="failed">Failed</button>
                 <button type="button" class="btn rider-tab flex-shrink-0" data-tab="cancelled">Cancelled</button>
@@ -106,20 +107,6 @@
                     <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
                 </div>
                 <div class="modal-body" id="deliveryHistoryBody"></div>
-
-                <div id="deliveryHistoryReconcileWrap" class="border rounded-3 p-3 m-3 d-none">
-                    <label class="form-label fw-semibold" for="deliveryHistoryActualEmptyQty">
-                        Empty Cylinders Returned by Customer
-                    </label>
-                    <div class="input-group">
-                        <input type="number" class="form-control" id="deliveryHistoryActualEmptyQty"
-                               min="0" value="0" inputmode="numeric" />
-                        <span class="input-group-text" id="deliveryHistoryExpectedEmptyLabel">of 0 expected</span>
-                    </div>
-                    <div class="form-text text-warning-emphasis">
-                        If the customer returns fewer empties than expected, the price difference will be added as an additional charge.
-                    </div>
-                </div>
 
                 <div id="deliveryHistoryFailureWrap" class="border rounded-3 p-3 m-3 d-none">
                     <label class="form-label fw-semibold" for="deliveryHistoryFailureReason">Failure reason</label>

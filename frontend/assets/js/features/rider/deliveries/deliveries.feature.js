@@ -3,8 +3,11 @@
     'use strict';
 
     function buildListPath(status, page, pageSize) {
-        return 'staff/deliveries?status=' + encodeURIComponent(String(status || 'active')) +
-            '&page=' + encodeURIComponent(String(page || 1)) +
+        var qs = (status !== null && status !== undefined && status !== '')
+            ? 'status=' + encodeURIComponent(String(status)) + '&'
+            : '';
+        return 'staff/deliveries?' + qs +
+            'page=' + encodeURIComponent(String(page || 1)) +
             '&per_page=' + encodeURIComponent(String(pageSize || 5));
     }
 
@@ -39,6 +42,10 @@
     'use strict';
 
     function statusForTab(tab) {
+        if (tab === 'all') {
+            return ''; // empty → backend returns all statuses
+        }
+
         if (tab === 'delivered' || tab === 'failed' || tab === 'cancelled') {
             return tab;
         }
@@ -159,19 +166,7 @@
         }
 
         panel.innerHTML = filteredDeliveries.map(function (delivery) {
-            var isAssigned = delivery.order_status === 'Assigned';
-            var action = currentTab === 'active'
-                ? (isAssigned ? 'start' : 'complete')
-                : '';
-            var actionLabel = isAssigned ? 'Start Delivery' : 'Mark as Delivered';
-
-            return global.RiderDeliveryUI.deliveryCard(delivery, {
-                action: action,
-                actionLabel: actionLabel,
-                canStart: currentTab === 'active' && isAssigned,
-                canComplete: currentTab === 'active' && !isAssigned,
-                disabled: global.RiderShared.isOffline(availability)
-            });
+            return global.RiderDeliveryUI.deliveryCard(delivery);
         }).join('');
 
         renderPagination(pagination, page, hasNextPage);
@@ -183,30 +178,25 @@
         }
 
         var isAssigned = delivery.order_status === 'Assigned';
-        var canAct = currentTab === 'active';
-        var canComplete = canAct && !isAssigned;
+        // deliveries.html is the Order History page — always view-only.
+        // Actions (Start / Mark as Delivered) are handled exclusively in queue.html.
+        var canAct = false;
+        var canComplete = false;
         var isExchange = String(delivery.purchase_type || '').toUpperCase() === 'EXCHANGE';
         var expectedEmptyQty = Number(delivery.expected_empty_qty || 0);
-        var showReconcile = canComplete && isExchange && expectedEmptyQty > 0;
+        var showReconcileInput = false; // never in history
 
         var orderLabel = delivery.order_number || ('#' + delivery.order_id);
         elements.modalTitle.textContent = 'Order ' + orderLabel;
-        elements.modalKicker.textContent = currentTab === 'active'
-            ? (isAssigned ? 'Assigned Delivery' : 'Out for Delivery')
-            : (currentTab === 'delivered' ? 'Delivered Delivery' : (currentTab === 'failed' ? 'Failed Delivery' : 'Cancelled Delivery'));
-        elements.modalBody.innerHTML = global.RiderDeliveryUI.deliveryModalBody(delivery);
-
-        // Reconcile wrap: shown only for EXCHANGE orders the rider is about to complete
-        if (elements.modalReconcileWrap) {
-            elements.modalReconcileWrap.classList.toggle('d-none', !showReconcile);
-        }
-        if (elements.modalActualEmptyQtyInput) {
-            elements.modalActualEmptyQtyInput.max = String(expectedEmptyQty);
-            elements.modalActualEmptyQtyInput.value = String(expectedEmptyQty);
-        }
-        if (elements.modalExpectedEmptyLabel) {
-            elements.modalExpectedEmptyLabel.textContent = 'of ' + expectedEmptyQty + ' expected';
-        }
+        elements.modalKicker.textContent = currentTab === 'all'
+            ? (delivery.order_status || 'Delivery Detail')
+            : currentTab === 'active'
+                ? (isAssigned ? 'Assigned Delivery' : 'Out for Delivery')
+                : (currentTab === 'delivered' ? 'Delivered' : (currentTab === 'failed' ? 'Failed' : 'Cancelled'));
+        elements.modalBody.innerHTML = global.RiderDeliveryUI.deliveryModalBody(delivery, {
+            showReconcileInput: showReconcileInput,
+            expectedEmptyQty: expectedEmptyQty
+        });
 
         if (canAct) {
             elements.modalActionBtn.classList.remove('d-none');
@@ -293,7 +283,7 @@
         status: 'init',
         error: null,
         availability: null,
-        currentTab: 'active',
+        currentTab: 'all',
         deliveries: [],
         summary: {
             delivered: 0,
@@ -323,16 +313,10 @@
         modalTitle: modalTitle,
         modalKicker: modalKicker,
         modalActionBtn: modalActionBtn,
-        modalReturnWrap: modalReturnWrap,
-        modalReturnedQty: modalReturnedQty,
-        modalReturnHelp: modalReturnHelp,
         modalFailureWrap: modalFailureWrap,
         modalFailureReason: modalFailureReason,
         modalFailureNotes: modalFailureNotes,
-        modalFailBtn: modalFailBtn,
-        modalReconcileWrap: document.getElementById('deliveryHistoryReconcileWrap'),
-        modalActualEmptyQtyInput: document.getElementById('deliveryHistoryActualEmptyQty'),
-        modalExpectedEmptyLabel: document.getElementById('deliveryHistoryExpectedEmptyLabel')
+        modalFailBtn: modalFailBtn
     };
 
     if (!summaryContainer || !panel || !pagination) {
@@ -671,16 +655,14 @@
                 await RiderDeliveryWorkflow.startDelivery(state.selectedDelivery.order_id, requestOptions());
                 setMessage('success', 'Delivery started successfully.');
             } else {
-                // Read actual empty qty from the reconcile input if it is visible
-                var reconcileWrap = elements.modalReconcileWrap;
-                var emptyQtyInput = elements.modalActualEmptyQtyInput;
+                // Read the embedded reconcile input rendered inside the modal body
+                var emptyQtyInput = document.getElementById('deliveryHistoryActualEmptyQty');
                 var actualEmptyQty = null;
 
-                if (reconcileWrap && !reconcileWrap.classList.contains('d-none') && emptyQtyInput) {
-                    var parsedQty = parseInt(emptyQtyInput.value, 10);
-                    var expectedQty = Number(state.selectedDelivery.expected_empty_qty || 0);
-                    // Clamp in the UI as a safety net (backend also clamps)
-                    actualEmptyQty = Math.max(0, Math.min(isNaN(parsedQty) ? expectedQty : parsedQty, expectedQty));
+                if (emptyQtyInput) {
+                    var parsed = parseInt(emptyQtyInput.value, 10);
+                    var maxQty = Number(state.selectedDelivery.expected_empty_qty || 0);
+                    actualEmptyQty = Math.max(0, Math.min(isNaN(parsed) ? maxQty : parsed, maxQty));
                 }
 
                 await RiderDeliveryWorkflow.completeDelivery(

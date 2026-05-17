@@ -75,7 +75,9 @@ switch ($method) {
                     require __DIR__ . '/../views/receipt.php';
                     $html = ob_get_clean();
 
-                    header('Content-Type: text/html');
+                    header('Content-Type: text/html; charset=UTF-8');
+                    header('Cache-Control: no-store, no-cache, must-revalidate');
+                    header('Pragma: no-cache');
                     echo $html;
                     exit;
                 }

@@ -267,17 +267,23 @@ class AdminService
                 $isActive = in_array($orderStatus, ['Pending', 'Assigned', 'Out for Delivery'], true);
                 $items = $this->orderItemModel->getByOrder((int) $order['id']);
                 $expectedReturn = $this->orderItemModel->sumExchangeQuantityByOrder((int) $order['id']);
+                $delivery = $this->deliveryModel->findByOrder((int) $order['id']);
 
                 return array_merge(
                     $order,
                     $schedule,
                     [
-                        'items' => $items,
-                        'expected_return' => $expectedReturn,
-                        'is_unassigned' => $isUnassigned ? 1 : 0,
-                        'is_active_overdue' => ($isActive && (int) $schedule['is_overdue'] === 1) ? 1 : 0,
-                        'is_unassigned_overdue' => ($isActive && $isUnassigned && (int) $schedule['is_overdue'] === 1) ? 1 : 0,
-                        'schedule_context' => $this->resolveScheduleContext($orderStatus, (int) $schedule['is_overdue']),
+                        'items'                  => $items,
+                        'expected_return'        => $expectedReturn,
+                        'expected_empty_qty'     => (int)    ($delivery['expected_empty_qty']    ?? 0),
+                        'actual_empty_qty'       => (int)    ($delivery['actual_empty_qty']      ?? 0),
+                        'missing_empty_qty'      => (int)    ($delivery['missing_empty_qty']     ?? 0),
+                        'additional_charge'      => (float)  ($delivery['additional_charge']     ?? 0.0),
+                        'reconciliation_status'  => (string) ($delivery['reconciliation_status'] ?? 'NONE'),
+                        'is_unassigned'          => $isUnassigned ? 1 : 0,
+                        'is_active_overdue'      => ($isActive && (int) $schedule['is_overdue'] === 1) ? 1 : 0,
+                        'is_unassigned_overdue'  => ($isActive && $isUnassigned && (int) $schedule['is_overdue'] === 1) ? 1 : 0,
+                        'schedule_context'       => $this->resolveScheduleContext($orderStatus, (int) $schedule['is_overdue']),
                     ]
                 );
             },

@@ -6,6 +6,7 @@ require_once __DIR__ . '/../config/database.php';
 require_once __DIR__ . '/../models/Address.php';
 require_once __DIR__ . '/../models/CartItem.php';
 require_once __DIR__ . '/../models/Order.php';
+require_once __DIR__ . '/../models/Delivery.php';
 require_once __DIR__ . '/../models/OrderItem.php';
 require_once __DIR__ . '/../models/ServiceArea.php';
 require_once __DIR__ . '/LogService.php';
@@ -25,6 +26,7 @@ class OrderService
     private Address $addressModel;
     private CartItem $cartItemModel;
     private Order $orderModel;
+    private Delivery $deliveryModel;
     private OrderItem $orderItemModel;
     private ServiceArea $serviceAreaModel;
     private LogService $logService;
@@ -40,6 +42,7 @@ class OrderService
         $this->addressModel = new Address();
         $this->cartItemModel = new CartItem();
         $this->orderModel = new Order();
+        $this->deliveryModel  = new Delivery();
         $this->orderItemModel = new OrderItem();
         $this->serviceAreaModel = new ServiceArea();
         $this->logService = new LogService();
@@ -320,6 +323,17 @@ class OrderService
         }
 
         $order['items'] = $this->orderItemModel->getByOrder($orderId);
+
+        // Attach delivery reconciliation data for display purposes.
+        // The model owns the query; the service merges and casts the fields.
+        // orders.total_amount is immutable — this is display enrichment only.
+        $delivery = $this->deliveryModel->findByOrder($orderId);
+        $order['expected_empty_qty']    = (int)    ($delivery['expected_empty_qty']    ?? 0);
+        $order['actual_empty_qty']      = (int)    ($delivery['actual_empty_qty']      ?? 0);
+        $order['missing_empty_qty']     = (int)    ($delivery['missing_empty_qty']     ?? 0);
+        $order['additional_charge']     = (float)  ($delivery['additional_charge']     ?? 0.0);
+        $order['reconciliation_status'] = (string) ($delivery['reconciliation_status'] ?? 'NONE');
+
         return $this->attachScheduleState($order);
     }
 

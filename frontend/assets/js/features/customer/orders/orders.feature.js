@@ -163,7 +163,16 @@
                     return '<tr><td>' + global.UI.escapeHtml(item.product_name || ('Product #' + item.product_id)) + '</td><td>' + Number(item.quantity || 0) + '</td><td>' + global.UI.money(item.subtotal) + '</td></tr>';
                 }).join('') +
                 '</tbody></table></div>'
-                : '<p class="text-secondary mb-0">No item breakdown returned by the backend.</p>');
+                : '<p class="text-secondary mb-0">No item breakdown returned by the backend.</p>') +
+            (Number(order.additional_charge || 0) > 0
+                ? '<div class="alert alert-warning border-warning mt-3 mb-0">' +
+                  '<div class="fw-semibold mb-2">Missing Empty Cylinder Charge</div>' +
+                  '<div class="d-flex justify-content-between mb-1"><span class="small">Base Amount (' + global.UI.escapeHtml(String(order.purchase_type || '')) + ')</span><span class="fw-semibold">' + global.UI.money(order.total_amount) + '</span></div>' +
+                  '<div class="d-flex justify-content-between mb-2"><span class="small">' + Number(order.missing_empty_qty || 0) + ' missing cylinder' + (Number(order.missing_empty_qty || 0) !== 1 ? 's' : '') + ' \xd7 charge difference</span><span class="fw-semibold text-danger">+ ' + global.UI.money(order.additional_charge) + '</span></div>' +
+                  '<hr class="my-2">' +
+                  '<div class="d-flex justify-content-between fw-bold"><span>Final Total Collected</span><span>' + global.UI.money(Number(order.total_amount || 0) + Number(order.additional_charge || 0)) + '</span></div>' +
+                  '</div>'
+                : '');
     }
 
     function renderOrdersList(container, orders, options) {

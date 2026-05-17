@@ -20,6 +20,9 @@ $receiptDate = date('F j, Y, g:i a');
 $deliveryDate = date('F j, Y', strtotime((string)$order['delivery_date']));
 
 ?>
+<!-- DBG:additional_charge=<?= htmlspecialchars((string)($order['additional_charge'] ?? 'MISSING')) ?> missing_empty_qty=<?= htmlspecialchars((string)($order['missing_empty_qty'] ?? 'MISSING')) ?> reconciliation_status=<?= htmlspecialchars((string)($order['reconciliation_status'] ?? 'MISSING')) ?> -->
+<?php
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -214,15 +217,31 @@ $deliveryDate = date('F j, Y', strtotime((string)$order['delivery_date']));
             </tbody>
         </table>
 
+        <?php
+            $missingQty      = (int)   ($order['missing_empty_qty']  ?? 0);
+            $additionalCharge = (float) ($order['additional_charge']  ?? 0.0);
+            $finalTotal       = (float) $order['total_amount'] + $additionalCharge;
+        ?>
+
         <div class="totals">
             <div class="totals-row">
                 <span>Subtotal</span>
                 <span>PHP <?= number_format((float) $order['total_amount'], 2) ?></span>
             </div>
-            <!-- Add delivery fee if applicable later, currently total_amount includes everything or we just show total -->
+            <?php if ($additionalCharge > 0): ?>
+            <div class="totals-row" style="color: #c0392b;">
+                <span>
+                    Missing Cylinder Charge
+                    <small style="display:block;font-size:12px;color:#999;">
+                        <?= $missingQty ?> missing cylinder<?= $missingQty !== 1 ? 's' : '' ?> × charge difference
+                    </small>
+                </span>
+                <span>+ PHP <?= number_format($additionalCharge, 2) ?></span>
+            </div>
+            <?php endif; ?>
             <div class="totals-row grand-total">
-                <span>Total</span>
-                <span>PHP <?= number_format((float) $order['total_amount'], 2) ?></span>
+                <span>Total Collected</span>
+                <span>PHP <?= number_format($finalTotal, 2) ?></span>
             </div>
         </div>
 

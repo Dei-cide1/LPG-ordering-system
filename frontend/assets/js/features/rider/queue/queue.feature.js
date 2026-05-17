@@ -94,10 +94,18 @@
         var disableStart = mode === 'start' && offline;
         var disableComplete = mode === 'complete' && offline;
 
+        // Reconciliation input: only for EXCHANGE orders being completed with expected empties
+        var isExchange = String(delivery.purchase_type || '').toUpperCase() === 'EXCHANGE';
+        var expectedEmptyQty = Number(delivery.expected_empty_qty || 0);
+        var showReconcileInput = mode === 'complete' && isExchange && expectedEmptyQty > 0;
+
         var orderLabel = delivery.order_number || ('#' + delivery.order_id);
         elements.modalTitle.textContent = 'Order ' + orderLabel;
         elements.modalKicker.textContent = mode === 'complete' ? 'Out for Delivery' : 'Assigned Delivery';
-        elements.modalBody.innerHTML = global.RiderDeliveryUI.deliveryModalBody(delivery);
+        elements.modalBody.innerHTML = global.RiderDeliveryUI.deliveryModalBody(delivery, {
+            showReconcileInput: showReconcileInput,
+            expectedEmptyQty: expectedEmptyQty
+        });
 
         if (mode === 'complete') {
             elements.modalConfirmBtn.classList.remove('d-none');
@@ -454,10 +462,15 @@
         }
 
         if (action === 'complete') {
-            await RiderDeliveryWorkflow.completeDelivery(
-                delivery.order_id,
-                requestOptions()
-            );
+            // Read the embedded reconciliation input rendered by deliveryModalBody()
+            var emptyQtyInput = document.getElementById('deliveryHistoryActualEmptyQty');
+            var actualEmptyQty = null;
+            if (emptyQtyInput) {
+                var parsed = parseInt(emptyQtyInput.value, 10);
+                var maxQty = Number(delivery.expected_empty_qty || 0);
+                actualEmptyQty = Math.max(0, Math.min(isNaN(parsed) ? maxQty : parsed, maxQty));
+            }
+            await RiderDeliveryWorkflow.completeDelivery(delivery.order_id, actualEmptyQty, requestOptions());
             setMessage('success', 'Delivery completed successfully.');
         }
     }

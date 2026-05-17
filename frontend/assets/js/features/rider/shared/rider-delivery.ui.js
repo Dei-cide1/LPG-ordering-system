@@ -101,15 +101,7 @@
         };
     }
 
-    function deliveryCard(delivery, options) {
-        var config = options || {};
-        var canStart = !!config.canStart;
-        var canComplete = !!config.canComplete;
-        var actionLabel = config.actionLabel || '';
-        var action = config.action || '';
-        var actionClass = action === 'complete' ? 'btn-success' : 'btn-aj';
-        var disabledAttr = config.disabled ? 'disabled' : '';
-
+    function deliveryCard(delivery) {
         var orderLabel = delivery.order_number || ('#' + delivery.order_id);
 
         return '' +
@@ -127,13 +119,9 @@
             '<div class="fw-semibold">' + UI.money(delivery.total_amount) + '</div>' +
             '<div class="small customer-muted">Created: ' + UI.dateTime(delivery.order_created_at) + '</div>' +
             '</div>' +
-            '<div class="d-flex gap-2 flex-wrap justify-content-lg-end">' +
-            '<button type="button" class="btn btn-outline-secondary btn-sm" data-action="view">View</button>' +
-            (action ? '<button type="button" class="btn ' + actionClass + ' btn-sm" data-action="' + action + '" ' + disabledAttr + '>' + UI.escapeHtml(actionLabel) + '</button>' : '') +
+            '<button type="button" class="btn btn-outline-secondary btn-sm" data-action="view">View Details</button>' +
             '</div>' +
             '</div>' +
-            '</div>' +
-            ((canStart || canComplete) ? '<div class="d-none" data-role="action-flags" data-can-start="' + (canStart ? '1' : '0') + '" data-can-complete="' + (canComplete ? '1' : '0') + '"></div>' : '') +
             '</article>';
     }
 
@@ -165,59 +153,161 @@
             '</article>';
     }
 
-    function deliveryModalBody(delivery) {
-        var itemsMarkup = Array.isArray(delivery.items) && delivery.items.length
-            ? '<div class="d-flex flex-column gap-2">' + delivery.items.map(function (item) {
-                return '<div class="customer-soft-box"><div class="fw-semibold">' + UI.escapeHtml(item.product_name || 'Item') + '</div><div class="small customer-muted">' + UI.escapeHtml(String(item.quantity)) + ' qty | ' + UI.escapeHtml(item.purchase_type || delivery.purchase_type || 'PURCHASE') + '</div><div class="small customer-muted">' + UI.money(item.subtotal) + '</div></div>';
-            }).join('') + '</div>'
-            : '<div class="fw-semibold">No item details available</div>';
+    function deliveryModalBody(delivery, options) {
+        var opts = options || {};
+        var showReconcileInput = !!opts.showReconcileInput;
+        var expectedEmptyQty  = Number(opts.expectedEmptyQty || 0);
 
-        var missingQty       = Number(delivery.missing_empty_qty || 0);
-        var additionalCharge = Number(delivery.additional_charge || 0);
-        var baseAmount       = Number(delivery.total_amount || 0);
-        var isReconciled     = missingQty > 0 && additionalCharge > 0;
+        var orderLabel = delivery.order_number || ('ORD-' + delivery.order_id);
+        var status     = String(delivery.order_status || '');
+        var isFailed   = status === 'Failed';
+        var isCancelled = status === 'Cancelled';
 
-        var reconcileMarkup = isReconciled
-            ? '<div class="col-12">' +
-              '<div class="alert alert-warning border-0 p-3 mb-0" role="alert">' +
-              '<div class="customer-page-kicker mb-2">Missing Empty Cylinder Charge</div>' +
-              '<div class="d-flex justify-content-between mb-1">' +
-              '<span class="small">Base Amount (' + UI.escapeHtml(String(delivery.purchase_type || '')) + ')</span>' +
-              '<span class="fw-semibold">' + UI.money(baseAmount) + '</span>' +
+        // ── Header ───────────────────────────────────────────────
+        // Exactly like customer: order# + status badge left, total right
+        var headerHtml =
+            '<div class="d-flex justify-content-between align-items-start gap-3 mb-3">' +
+            '<div>' +
+            '<h2 class="h4 mb-1">' + UI.escapeHtml(orderLabel) + '</h2>' +
+            '<div class="text-secondary">' + AppUI.statusBadge(status) + '</div>' +
+            '</div>' +
+            '<div class="text-end">' +
+            '<div class="small text-secondary">Total</div>' +
+            '<div class="fw-semibold">' + UI.money(delivery.total_amount) + '</div>' +
+            '</div>' +
+            '</div>';
+
+        // ── Timeline ──────────────────────────────────────────────
+        // Rider steps: Assigned → Out for Delivery → Delivered
+        var steps = ['Assigned', 'Out for Delivery', 'Delivered'];
+        var currentIdx = steps.indexOf(status);
+        var timelineHtml =
+            '<div class="d-flex flex-wrap gap-2 align-items-center mb-3">' +
+            steps.map(function (step, i) {
+                var active = i <= currentIdx && !isFailed && !isCancelled;
+                var cls = active
+                    ? 'bg-success-subtle border-success text-success'
+                    : 'bg-light text-secondary';
+                return '<span class="badge border ' + cls + '">' + UI.escapeHtml(step) + '</span>';
+            }).join('') +
+            (isFailed    ? '<span class="badge text-bg-danger">Failed</span>'     : '') +
+            (isCancelled ? '<span class="badge text-bg-secondary">Cancelled</span>' : '') +
+            '</div>';
+
+        // ── Delivery Details card ─────────────────────────────────
+        // Matches customer: h6, name bold, phone small muted, address small muted
+        var dName  = delivery.customer_name  || delivery.delivery_name  || '';
+        var dPhone = delivery.customer_phone || delivery.delivery_phone || '';
+        var dAddr  = delivery.full_address   || '';
+        var detailsCardHtml =
+            '<div class="card bg-light border-0 mb-3">' +
+            '<div class="card-body">' +
+            '<h3 class="h6 mb-2">Delivery Details</h3>' +
+            '<div class="fw-semibold">'                          + UI.escapeHtml(dName)  + '</div>' +
+            '<div class="text-secondary small mb-1">'            + UI.escapeHtml(dPhone) + '</div>' +
+            '<div class="text-secondary small">'                 + UI.escapeHtml(dAddr)  + '</div>' +
+            '</div></div>';
+
+        // ── Info grid ─────────────────────────────────────────────
+        // col-12 col-md-6 boxes with border rounded-3 p-3 h-100 — matches customer exactly
+        var expectedQty = Number(delivery.expected_empty_qty || 0);
+        var missingQty  = Number(delivery.missing_empty_qty  || 0);
+        var returnStatus;
+        if (expectedQty === 0) {
+            returnStatus = 'No empty-cylinder return required';
+        } else if (delivery.reconciliation_status === 'RECONCILED' && missingQty > 0) {
+            returnStatus = 'Missing (' + missingQty + ' not returned)';
+        } else if (delivery.reconciliation_status === 'RECONCILED') {
+            returnStatus = 'Complete';
+        } else {
+            returnStatus = 'Pending (' + expectedQty + ' expected)';
+        }
+
+        function infoBox(label, value) {
+            return '<div class="col-12 col-md-6"><div class="border rounded-3 p-3 h-100">' +
+                '<div class="small text-secondary">' + label + '</div>' +
+                '<div class="fw-semibold">' + value + '</div>' +
+                '</div></div>';
+        }
+
+        var infoGridHtml =
+            '<div class="row g-3 mb-3">' +
+            infoBox('Assigned',            UI.dateTime(delivery.assigned_at)) +
+            infoBox('Started',             UI.dateTime(delivery.started_at)) +
+            infoBox('Delivery Schedule',   UI.escapeHtml(scheduleText(delivery))) +
+            infoBox('Payment',             UI.escapeHtml(paymentStatusText(delivery))) +
+            infoBox('Purchase Type',       UI.escapeHtml(delivery.purchase_type || 'PURCHASE')) +
+            '<div class="col-12"><div class="border rounded-3 p-3 h-100">' +
+            '<div class="small text-secondary">Empty-cylinder return</div>' +
+            '<div class="fw-semibold">' + UI.escapeHtml(returnStatus) + '</div>' +
+            '</div></div>' +
+            '</div>';
+
+        // ── Items table ───────────────────────────────────────────
+        // Matches customer: Product | Qty | Subtotal (3 cols, no Type)
+        var items = Array.isArray(delivery.items) ? delivery.items : [];
+        var itemsHtml = items.length
+            ? '<div class="table-responsive"><table class="table table-sm align-middle">' +
+              '<thead><tr><th>Product</th><th>Qty</th><th>Subtotal</th></tr></thead><tbody>' +
+              items.map(function (item) {
+                  return '<tr><td>' + UI.escapeHtml(item.product_name || ('Product #' + item.product_id)) +
+                      '</td><td>' + Number(item.quantity || 0) +
+                      '</td><td>' + UI.money(item.subtotal) + '</td></tr>';
+              }).join('') + '</tbody></table></div>'
+            : '<p class="text-secondary mb-0">No item breakdown available.</p>';
+
+        // ── Reconciliation input ──────────────────────────────────
+        // Queue only: EXCHANGE + Out for Delivery + expected_empty_qty > 0
+        var reconcileInputHtml = showReconcileInput
+            ? '<div class="alert alert-warning border border-warning p-3 mt-3 mb-0">' +
+              '<div class="fw-semibold mb-2">Empty Cylinder Return</div>' +
+              '<label class="form-label small mb-1" for="deliveryHistoryActualEmptyQty">' +
+              'How many empty cylinders did the customer return?</label>' +
+              '<div class="input-group">' +
+              '<input type="number" class="form-control" id="deliveryHistoryActualEmptyQty"' +
+              ' min="0" max="' + expectedEmptyQty + '" value="' + expectedEmptyQty + '" inputmode="numeric" />' +
+              '<span class="input-group-text">of ' + expectedEmptyQty + ' expected</span>' +
               '</div>' +
-              '<div class="d-flex justify-content-between mb-2">' +
-              '<span class="small">' + UI.escapeHtml(String(missingQty)) + ' missing empty cylinder' + (missingQty !== 1 ? 's' : '') + ' &times; charge difference</span>' +
-              '<span class="fw-semibold text-danger">+ ' + UI.money(additionalCharge) + '</span>' +
-              '</div>' +
-              '<hr class="my-2">' +
-              '<div class="d-flex justify-content-between">' +
-              '<span class="fw-bold">Final Total Collected</span>' +
-              '<span class="fw-bold">' + UI.money(baseAmount + additionalCharge) + '</span>' +
-              '</div>' +
-              '</div>' +
+              '<div class="form-text mt-1">Fewer returns = missing cylinder charge added to final amount.</div>' +
               '</div>'
             : '';
 
-        return '' +
-            '<div class="row g-3">' +
-            '<div class="col-12 col-md-6"><div class="customer-soft-box"><div class="customer-page-kicker mb-2">Customer</div><div class="fw-semibold">' + UI.escapeHtml(customerName(delivery)) + '</div></div></div>' +
-            '<div class="col-12 col-md-6"><div class="customer-soft-box"><div class="customer-page-kicker mb-2">Address</div><div class="fw-semibold">' + UI.escapeHtml(addressText(delivery)) + '</div></div></div>' +
-            '<div class="col-12 col-md-6"><div class="customer-soft-box"><div class="customer-page-kicker mb-2">Delivery Schedule</div><div class="fw-semibold">' + UI.escapeHtml(scheduleText(delivery)) + '</div><div class="mt-2">' + scheduleBadge(delivery) + '</div></div></div>' +
-            '<div class="col-12 col-md-6"><div class="customer-soft-box"><div class="customer-page-kicker mb-2">Payment Status</div><div class="fw-semibold">' + UI.escapeHtml(paymentStatusText(delivery)) + '</div></div></div>' +
-            '<div class="col-12"><div class="customer-soft-box"><div class="customer-page-kicker mb-2">Items</div>' + itemsMarkup + '</div></div>' +
-            '<div class="col-12 col-md-6"><div class="customer-soft-box"><div class="customer-page-kicker mb-2">Assigned</div><div class="fw-semibold">' + UI.dateTime(delivery.assigned_at) + '</div></div></div>' +
-            '<div class="col-12 col-md-6"><div class="customer-soft-box"><div class="customer-page-kicker mb-2">Started</div><div class="fw-semibold">' + UI.dateTime(delivery.started_at) + '</div></div></div>' +
-            '<div class="col-12 col-md-6"><div class="customer-soft-box"><div class="customer-page-kicker mb-2">Delivered</div><div class="fw-semibold">' + UI.dateTime(delivery.delivered_at) + '</div></div></div>' +
-            '<div class="col-12 col-md-6"><div class="customer-soft-box"><div class="customer-page-kicker mb-2">Failed</div><div class="fw-semibold">' + UI.dateTime(delivery.failed_at) + '</div></div></div>' +
-            '<div class="col-12 col-md-6"><div class="customer-soft-box"><div class="customer-page-kicker mb-2">Status</div><div class="fw-semibold">' + UI.escapeHtml(delivery.order_status || 'Not available') + '</div></div></div>' +
-            (delivery.order_status === 'Failed'
-                ? '<div class="col-12"><div class="customer-soft-box"><div class="customer-page-kicker mb-2">Failure</div><div class="fw-semibold">' + UI.escapeHtml(failureReasonText(delivery)) + '</div><div class="small customer-muted">' + UI.escapeHtml(delivery.failure_notes || '') + '</div></div></div>'
-                : '') +
-            (delivery.order_status === 'Cancelled'
-                ? '<div class="col-12"><div class="customer-soft-box"><div class="customer-page-kicker mb-2">Cancellation</div><div class="fw-semibold">' + UI.escapeHtml(cancelReasonText(delivery)) + '</div></div></div>'
-                : '') +
-            reconcileMarkup +
-            '</div>';
+        // ── Reconciliation receipt ────────────────────────────────
+        var addCharge = Number(delivery.additional_charge || 0);
+        var baseAmt   = Number(delivery.total_amount || 0);
+        var receiptHtml = (missingQty > 0 && addCharge > 0)
+            ? '<div class="alert alert-warning border-0 p-3 mt-3 mb-0">' +
+              '<div class="fw-semibold mb-2">Missing Empty Cylinder Charge</div>' +
+              '<div class="d-flex justify-content-between mb-1">' +
+              '<span class="small">Base Amount (' + UI.escapeHtml(String(delivery.purchase_type || '')) + ')</span>' +
+              '<span class="fw-semibold">' + UI.money(baseAmt) + '</span></div>' +
+              '<div class="d-flex justify-content-between mb-2">' +
+              '<span class="small">' + missingQty + ' missing cylinder' + (missingQty !== 1 ? 's' : '') + ' &times; charge difference</span>' +
+              '<span class="fw-semibold text-danger">+ ' + UI.money(addCharge) + '</span></div>' +
+              '<hr class="my-2">' +
+              '<div class="d-flex justify-content-between fw-bold">' +
+              '<span>Final Total Collected</span><span>' + UI.money(baseAmt + addCharge) + '</span></div>' +
+              '</div>'
+            : '';
+
+        // ── Failure section ───────────────────────────────────────
+        var failureHtml = isFailed
+            ? '<div class="border border-danger-subtle rounded-3 p-3 mt-3 bg-danger-subtle">' +
+              '<div class="small text-secondary mb-1">Failure Reason</div>' +
+              '<div class="fw-semibold">' + UI.escapeHtml(failureReasonText(delivery)) + '</div>' +
+              (delivery.failure_notes ? '<div class="small text-secondary mt-1">' + UI.escapeHtml(delivery.failure_notes) + '</div>' : '') +
+              '</div>'
+            : '';
+
+        return headerHtml +
+            timelineHtml +
+            detailsCardHtml +
+            infoGridHtml +
+            '<h3 class="h5 mb-3">Items</h3>' +
+            itemsHtml +
+            reconcileInputHtml +
+            receiptHtml +
+            failureHtml;
     }
 
     global.RiderDeliveryUI = {
