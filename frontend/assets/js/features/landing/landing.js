@@ -296,7 +296,9 @@
         // Actually, to keep it perfectly identical UX, we'll embed the register logic here.
         if (registerForm) {
             var regEmailInput = document.getElementById('regEmail');
-            var regNameInput = document.getElementById('regName');
+            var regFirstNameInput = document.getElementById('regFirstName');
+            var regMiddleNameInput = document.getElementById('regMiddleName');
+            var regLastNameInput = document.getElementById('regLastName');
             var regOtpInput = document.getElementById('regOtpCode');
             var regPasswordInput = document.getElementById('regPassword');
             var regConfirmPasswordInput = document.getElementById('regConfirmPassword');
@@ -304,12 +306,27 @@
             var regRequestOtpBtn = document.getElementById('regRequestOtpBtn');
             var regSubmitBtn = document.getElementById('regSubmitBtn');
             var regMessage = document.getElementById('registerFormMessage');
-            var regDetailsFieldset = document.getElementById('regDetailsFieldset');
-            var regDetailsStepCard = document.getElementById('regDetailsStepCard');
             
             var otpRequestedForEmail = '';
             var otpCooldownRemaining = 0;
             var otpCooldownHandle = null;
+
+            function clearRegErrors() {
+                var inputs = registerForm.querySelectorAll('.is-invalid');
+                for (var i = 0; i < inputs.length; i++) {
+                    inputs[i].classList.remove('is-invalid');
+                }
+                global.AuthPagesUI.setMessage(regMessage, '', false);
+            }
+
+            function setRegError(inputId, message) {
+                var input = document.getElementById(inputId);
+                var errorDiv = document.getElementById(inputId + 'Error');
+                if (input && errorDiv) {
+                    input.classList.add('is-invalid');
+                    errorDiv.textContent = message;
+                }
+            }
 
             function updateRegOtpCooldownUi() {
                 if (otpCooldownRemaining > 0) {
@@ -322,21 +339,19 @@
             }
 
             regRequestOtpBtn.addEventListener('click', async function () {
+                clearRegErrors();
                 var email = regEmailInput.value.trim();
                 if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-                    document.getElementById('regEmailError').textContent = 'Enter a valid email.';
-                    regEmailInput.classList.add('is-invalid');
+                    setRegError('regEmail', 'Enter a valid email.');
                     return;
                 }
-                regEmailInput.classList.remove('is-invalid');
+                
                 if (otpCooldownRemaining > 0) return;
 
                 global.AuthPagesUI.setLoading(regRequestOtpBtn, true, 'Sending...', 'Request OTP');
                 try {
                     await global.Auth.requestOtp(email);
                     otpRequestedForEmail = email;
-                    regDetailsFieldset.disabled = false;
-                    regDetailsStepCard.classList.remove('is-disabled');
                     global.AuthPagesUI.setMessage(regMessage, 'OTP sent successfully. Check your email.', false);
                     
                     otpCooldownRemaining = 60;
@@ -347,7 +362,7 @@
                         if (otpCooldownRemaining <= 0) clearInterval(otpCooldownHandle);
                     }, 1000);
                 } catch (e) {
-                    global.AuthPagesUI.setMessage(regMessage, global.AuthPagesUI.getActionErrorMessage('request-otp', e), true);
+                    setRegError('regEmail', global.AuthPagesUI.getActionErrorMessage('request-otp', e));
                 } finally {
                     if(otpCooldownRemaining <= 0) global.AuthPagesUI.setLoading(regRequestOtpBtn, false, '', 'Request OTP');
                 }
@@ -355,13 +370,50 @@
 
             registerForm.addEventListener('submit', async function(e) {
                 e.preventDefault();
+                clearRegErrors();
+                
+                var hasError = false;
+                var firstName = regFirstNameInput.value.trim();
+                var lastName = regLastNameInput.value.trim();
+                var email = regEmailInput.value.trim();
+                var password = regPasswordInput.value;
+                var confirmPassword = regConfirmPasswordInput.value;
+                var otpCode = regOtpInput.value.trim();
+                var contactNumber = regContactNumberInput.value.trim();
+
+                if (!firstName) { setRegError('regFirstName', 'First name is required.'); hasError = true; }
+                if (!lastName) { setRegError('regLastName', 'Last name is required.'); hasError = true; }
+                if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { setRegError('regEmail', 'Enter a valid email.'); hasError = true; }
+                if (!otpCode) { setRegError('regOtpCode', 'OTP is required.'); hasError = true; }
+                
+                if (!password || password.length < 8) { 
+                    setRegError('regPassword', 'Password must be at least 8 characters.'); 
+                    hasError = true; 
+                } else if (!/^(?=.*[a-z])(?=.*[A-Z])(?=.*[^A-Za-z0-9]).{8,}$/.test(password)) {
+                    setRegError('regPassword', 'Must include uppercase, lowercase, & special char.');
+                    hasError = true;
+                }
+                
+                if (password !== confirmPassword) { 
+                    setRegError('regConfirmPassword', 'Passwords do not match.'); 
+                    hasError = true; 
+                }
+                
+                if (!contactNumber || !/^\d{11}$/.test(contactNumber)) { 
+                    setRegError('regContactNumber', 'Use exactly 11 digits.'); 
+                    hasError = true; 
+                }
+
+                if (hasError) return;
+
                 var payload = {
-                    name: regNameInput.value.trim(),
-                    email: regEmailInput.value.trim(),
-                    password: regPasswordInput.value,
-                    confirm_password: regConfirmPasswordInput.value,
-                    otp_code: regOtpInput.value.trim(),
-                    contact_number: regContactNumberInput.value.trim()
+                    first_name: firstName,
+                    middle_name: regMiddleNameInput.value.trim(),
+                    last_name: lastName,
+                    email: email,
+                    password: password,
+                    otp_code: otpCode,
+                    contact_number: contactNumber
                 };
                 
                 global.AuthPagesUI.setLoading(regSubmitBtn, true, 'Creating...', 'Create Account');
@@ -370,7 +422,14 @@
                     global.AuthPagesUI.setMessage(regMessage, 'Registration successful. Redirecting...', false);
                     global.Auth.redirectByRole(result.user ? result.user.role : 'customer');
                 } catch (e) {
-                    global.AuthPagesUI.setMessage(regMessage, global.AuthPagesUI.getActionErrorMessage('register', e), true);
+                    var msg = global.AuthPagesUI.getActionErrorMessage('register', e);
+                    if (msg.toLowerCase().indexOf('otp') !== -1) {
+                        setRegError('regOtpCode', msg);
+                    } else if (msg.toLowerCase().indexOf('email') !== -1) {
+                        setRegError('regEmail', msg);
+                    } else {
+                        global.AuthPagesUI.setMessage(regMessage, msg, true);
+                    }
                     global.AuthPagesUI.setLoading(regSubmitBtn, false, '', 'Create Account');
                 }
             });

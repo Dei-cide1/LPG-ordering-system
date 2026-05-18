@@ -449,66 +449,52 @@
 
                     <form id="registerForm" novalidate>
                         <div class="row g-3">
+                            <div class="col-12 col-md-4">
+                                <label for="regFirstName" class="form-label fw-semibold">First Name</label>
+                                <input id="regFirstName" name="first_name" type="text" class="form-control auth-form-control" autocomplete="given-name" required />
+                                <div id="regFirstNameError" class="invalid-feedback"></div>
+                            </div>
+                            <div class="col-12 col-md-4">
+                                <label for="regMiddleName" class="form-label fw-semibold">Middle Name</label>
+                                <input id="regMiddleName" name="middle_name" type="text" class="form-control auth-form-control" autocomplete="additional-name" placeholder="Optional" />
+                                <div id="regMiddleNameError" class="invalid-feedback"></div>
+                            </div>
+                            <div class="col-12 col-md-4">
+                                <label for="regLastName" class="form-label fw-semibold">Last Name</label>
+                                <input id="regLastName" name="last_name" type="text" class="form-control auth-form-control" autocomplete="family-name" required />
+                                <div id="regLastNameError" class="invalid-feedback"></div>
+                            </div>
+
+                            <div class="col-12 col-md-8">
+                                <label for="regEmail" class="form-label fw-semibold">Email</label>
+                                <input id="regEmail" name="email" type="email" class="form-control auth-form-control" autocomplete="email" required />
+                                <div id="regEmailError" class="invalid-feedback"></div>
+                            </div>
+                            <div class="col-12 col-md-4 d-grid align-self-end">
+                                <button id="regRequestOtpBtn" type="button" class="btn btn-outline-success">Request OTP</button>
+                            </div>
+                            
                             <div class="col-12">
-                                <label for="regName" class="form-label fw-semibold">Name</label>
-                                <input id="regName" name="name" type="text" class="form-control auth-form-control" autocomplete="name" required />
-                                <div id="regNameError" class="invalid-feedback"></div>
+                                <label for="regOtpCode" class="form-label fw-semibold">OTP Code</label>
+                                <input id="regOtpCode" name="otp_code" type="text" inputmode="numeric" maxlength="6" class="form-control auth-form-control" autocomplete="one-time-code" placeholder="Enter 6-digit code" required />
+                                <div id="regOtpCodeError" class="invalid-feedback"></div>
+                            </div>
+
+                            <div class="col-12 col-md-6">
+                                <label for="regPassword" class="form-label fw-semibold">Password</label>
+                                <input id="regPassword" name="password" type="password" class="form-control auth-form-control" autocomplete="new-password" minlength="8" required />
+                                <div id="regPasswordError" class="invalid-feedback"></div>
+                            </div>
+                            <div class="col-12 col-md-6">
+                                <label for="regConfirmPassword" class="form-label fw-semibold">Re-enter Password</label>
+                                <input id="regConfirmPassword" name="confirm_password" type="password" class="form-control auth-form-control" autocomplete="new-password" minlength="8" required />
+                                <div id="regConfirmPasswordError" class="invalid-feedback"></div>
                             </div>
 
                             <div class="col-12">
-                                <section id="regOtpStepCard" class="auth-step border rounded-4 p-3 bg-light">
-                                    <div class="auth-kicker mb-2">Step 1</div>
-                                    <h5 class="auth-step-title mb-1 fw-bold">Request OTP</h5>
-                                    <p class="text-secondary small mb-3">Enter the customer email first. No account is created until the OTP is verified.</p>
-                                    <div class="row g-3">
-                                        <div class="col-12 col-md-8">
-                                            <label for="regEmail" class="form-label fw-semibold">Email</label>
-                                            <input id="regEmail" name="email" type="email" class="form-control auth-form-control bg-white" autocomplete="email" required />
-                                            <div id="regEmailError" class="invalid-feedback"></div>
-                                        </div>
-                                        <div class="col-12 col-md-4 d-grid align-self-end">
-                                            <button id="regRequestOtpBtn" type="button" class="btn btn-outline-success">Request OTP</button>
-                                        </div>
-                                        <div class="col-12">
-                                            <div id="regOtpRequestHint" class="form-text">You can request a new OTP every 60 seconds.</div>
-                                        </div>
-                                    </div>
-                                </section>
-                            </div>
-
-                            <div class="col-12">
-                                <section id="regDetailsStepCard" class="auth-step is-disabled border rounded-4 p-3 bg-light">
-                                    <div class="auth-kicker mb-2">Step 2</div>
-                                    <h5 class="auth-step-title mb-1 fw-bold">Verify OTP And Create Account</h5>
-                                    <p class="text-secondary small mb-3">Complete the same core fields used in rider creation, with OTP verification added.</p>
-                                    <fieldset id="regDetailsFieldset" disabled>
-                                        <div class="row g-3">
-                                            <div class="col-12">
-                                                <label for="regOtpCode" class="form-label fw-semibold">OTP Code</label>
-                                                <input id="regOtpCode" name="otp_code" type="text" inputmode="numeric" maxlength="6" class="form-control auth-form-control bg-white" autocomplete="one-time-code" required />
-                                                <div id="regOtpCodeError" class="invalid-feedback"></div>
-                                                <div id="regOtpAttemptsHint" class="form-text">You have 5 OTP verification attempts per code.</div>
-                                            </div>
-                                            <div class="col-12 col-md-6">
-                                                <label for="regPassword" class="form-label fw-semibold">Password</label>
-                                                <input id="regPassword" name="password" type="password" class="form-control auth-form-control bg-white" autocomplete="new-password" minlength="8" required />
-                                                <div id="regPasswordError" class="invalid-feedback"></div>
-                                                <div class="form-text" style="font-size: 0.7rem;">Use at least 8 chars with uppercase, lowercase, & special char.</div>
-                                            </div>
-                                            <div class="col-12 col-md-6">
-                                                <label for="regConfirmPassword" class="form-label fw-semibold">Re-enter Password</label>
-                                                <input id="regConfirmPassword" name="confirm_password" type="password" class="form-control auth-form-control bg-white" autocomplete="new-password" minlength="8" required />
-                                                <div id="regConfirmPasswordError" class="invalid-feedback"></div>
-                                            </div>
-                                            <div class="col-12">
-                                                <label for="regContactNumber" class="form-label fw-semibold">Contact Number</label>
-                                                <input id="regContactNumber" name="contact_number" type="text" class="form-control auth-form-control bg-white" autocomplete="tel" inputmode="numeric" maxlength="11" pattern="\d{11}" required />
-                                                <div id="regContactNumberError" class="invalid-feedback"></div>
-                                                <div class="form-text">Use exactly 11 digits.</div>
-                                            </div>
-                                        </div>
-                                    </fieldset>
-                                </section>
+                                <label for="regContactNumber" class="form-label fw-semibold">Contact Number</label>
+                                <input id="regContactNumber" name="contact_number" type="text" class="form-control auth-form-control" autocomplete="tel" inputmode="numeric" maxlength="11" pattern="\d{11}" placeholder="09xxxxxxxxx" required />
+                                <div id="regContactNumberError" class="invalid-feedback"></div>
                             </div>
                         </div>
 
