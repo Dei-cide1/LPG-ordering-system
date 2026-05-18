@@ -1,26 +1,32 @@
 (function (global) {
     'use strict';
 
-    // 1. Navigation Slider Animation
+    // 1. Navigation Slider Animation (now handled by Bootstrap and CSS)
     var navLinks = document.querySelectorAll('.landing-nav-link');
-    var tabContent = document.getElementById('landingContent');
-
-    function slideContent(targetId) {
-        if (!tabContent) return;
-        var index = 0;
-        if (targetId === '#productsSection') index = 1;
-        if (targetId === '#aboutSection') index = 2;
-        tabContent.style.transform = 'translateX(-' + (index * 100) + 'vw)';
-    }
-
+    
     navLinks.forEach(function (link) {
         link.addEventListener('click', function (e) {
             e.preventDefault();
             navLinks.forEach(function (l) { l.classList.remove('active'); });
             this.classList.add('active');
-            slideContent(this.getAttribute('data-bs-target'));
+            
+            // Bootstrap handles the actual pane switching due to data-bs-toggle="pill"
+            // We just need to scroll window to top so the new tab starts fresh
+            window.scrollTo({ top: 0, behavior: 'smooth' });
         });
     });
+
+    // Header scroll animation
+    var header = document.querySelector('.customer-header');
+    if (header) {
+        window.addEventListener('scroll', function () {
+            if (window.scrollY > 15) {
+                header.classList.add('header-scrolled');
+            } else {
+                header.classList.remove('header-scrolled');
+            }
+        });
+    }
 
     // 2. Fetch Settings and Service Areas
     async function loadDynamicContent() {
@@ -86,7 +92,7 @@
 
         if (visible.length === 0) {
             productsGrid.innerHTML = '<div class="col-12 py-5 text-center text-secondary">' +
-                                     '<div class="empty-state w-100">' +
+                                     '<div class="empty-state w-100 mx-auto" style="max-width: 500px;">' +
                                      '<svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" fill="currentColor" class="bi bi-box-seam text-secondary mb-3 opacity-50" viewBox="0 0 16 16"><path d="M8.186 1.113a.5.5 0 0 0-.372 0L1.846 3.5l2.404.961L10.404 2l-2.218-.887zm3.564 1.426L5.596 5 8 5.961 14.154 3.5l-2.404-.961zm3.25 1.7-6.5 2.6v7.922l6.5-2.6V4.24zM7.5 14.762V6.838L1 4.239v7.923l6.5 2.6zM7.443.184a1.5 1.5 0 0 1 1.114 0l7.129 2.852A.5.5 0 0 1 16 3.5v8.662a1 1 0 0 1-.629.928l-7.185 2.874a.5.5 0 0 1-.372 0L.63 13.09a1 1 0 0 1-.63-.928V3.5a.5.5 0 0 1 .314-.464L7.443.184z"/></svg>' +
                                      '<h4 class="h5 fw-bold text-dark">No Products Found</h4>' +
                                      '<p class="text-secondary small mb-0">We currently do not have products available in this category.</p>' +
@@ -128,6 +134,8 @@
                 state.products = products;
                 products.forEach(function (p) { productMap[String(p.id)] = p; });
                 renderProducts();
+            } else {
+                throw new Error("CustomerProductsApi not found");
             }
         } catch (e) {
             console.error('Failed to load products', e);

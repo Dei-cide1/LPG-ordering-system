@@ -90,10 +90,27 @@
 }
 
 .landing-container {
-    height: calc(100vh - 150px); /* Account for header + footer roughly */
-    overflow: hidden;
     position: relative;
     width: 100%;
+}
+
+.tab-pane {
+    opacity: 0;
+}
+
+.tab-pane.active {
+    animation: fadeSlideIn 0.35s ease forwards;
+}
+
+@keyframes fadeSlideIn {
+    0% {
+        opacity: 0;
+        transform: translateX(15px);
+    }
+    100% {
+        opacity: 1;
+        transform: translateX(0);
+    }
 }
 
 /* Category Filter Bar */
