@@ -22,6 +22,16 @@ class LogService
         return $this->activityLogModel->insertLog($action, $description, $adminUserId);
     }
 
+    /**
+     * Log a system-generated warning with no human actor (user_id = NULL).
+     * Used for automated fallback events that admins should be aware of,
+     * such as when a configured fixed reward product no longer exists.
+     */
+    public function logSystemWarning(string $action, string $description): int
+    {
+        return $this->activityLogModel->insertLog($action, $description, null);
+    }
+
     public function logOrderStatusChange(int $actorUserId, int $orderId, string $fromStatus, string $toStatus): int
     {
         if ($actorUserId <= 0) {

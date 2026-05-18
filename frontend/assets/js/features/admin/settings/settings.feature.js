@@ -19,6 +19,12 @@
         });
     }
 
+    function getRewardProducts(options) {
+        return global.API.get('admin/reward-products', options).then(function (response) {
+            return global.UI.payloadOf(response).products || [];
+        });
+    }
+
     async function downloadDatabaseBackup(format) {
         var normalizedFormat = String(format || 'sql').trim().toLowerCase();
         var result = await global.API.download('admin/settings/backup?format=' + encodeURIComponent(normalizedFormat), {
@@ -55,14 +61,80 @@
         form.session_timeout_seconds.value = String(settings.session_timeout_seconds || 300);
     }
 
-    function buildSettingsPayload(form) {
+    /**
+     * Set the reward mode radio and show/hide the fixed product row.
+     * Preserves the stored fixed_product_id selection in the dropdown.
+     */
+    function fillRewardDistributionForm(rewardNodes, settings) {
+        var mode = settings.reward_distribution_mode || 'random';
+        var fixedId = settings.reward_fixed_product_id;
+
+        if (mode === 'fixed') {
+            rewardNodes.modeFixed.checked = true;
+        } else {
+            rewardNodes.modeRandom.checked = true;
+        }
+
+        // Restore the stored fixed product selection in the dropdown.
+        if (fixedId != null && fixedId !== '' && String(fixedId) !== '0') {
+            rewardNodes.productSelect.value = String(fixedId);
+        }
+
+        syncFixedProductRowVisibility(rewardNodes, mode);
+    }
+
+    function syncFixedProductRowVisibility(rewardNodes, mode) {
+        var show = mode === 'fixed';
+        rewardNodes.fixedRow.style.display = show ? '' : 'none';
+        syncModeCardHighlight(rewardNodes, mode);
+    }
+
+    function syncModeCardHighlight(rewardNodes, mode) {
+        rewardNodes.randomCard.classList.toggle('border-primary', mode === 'random');
+        rewardNodes.fixedCard.classList.toggle('border-primary', mode === 'fixed');
+    }
+
+    function populateRewardProductDropdown(rewardNodes, products) {
+        var select = rewardNodes.productSelect;
+        var currentValue = select.value;
+
+        select.innerHTML = '';
+
+        var placeholder = global.document.createElement('option');
+        placeholder.value = '';
+        placeholder.textContent = products.length === 0
+            ? '— No reward products available —'
+            : '— Select a reward product —';
+        select.appendChild(placeholder);
+
+        products.forEach(function (product) {
+            var option = global.document.createElement('option');
+            option.value = String(product.id);
+            option.textContent = product.name + (product.size ? ' (' + product.size + ')' : '');
+            select.appendChild(option);
+        });
+
+        // Restore previous selection if it still exists in the list.
+        if (currentValue && currentValue !== '') {
+            select.value = currentValue;
+        }
+    }
+
+    function buildSettingsPayload(form, rewardNodes) {
+        var modeFixed = rewardNodes.modeFixed.checked;
+        var fixedProductId = modeFixed
+            ? (rewardNodes.productSelect.value || null)
+            : null; // When random, send null — backend preserves the stored value internally.
+
         return {
             delivery_fee: String(form.delivery_fee.value || '').trim(),
             opening_time: String(form.opening_time.value || '').trim(),
             closing_time: String(form.closing_time.value || '').trim(),
             contact_email: String(form.contact_email.value || '').trim(),
             contact_phone: String(form.contact_phone.value || '').trim(),
-            session_timeout_seconds: Number(form.session_timeout_seconds.value || 0)
+            session_timeout_seconds: Number(form.session_timeout_seconds.value || 0),
+            reward_distribution_mode: modeFixed ? 'fixed' : 'random',
+            reward_fixed_product_id: fixedProductId ? Number(fixedProductId) : null
         };
     }
 
@@ -106,14 +178,27 @@
             contact_phone: document.getElementById('contactPhoneInput'),
             session_timeout_seconds: document.getElementById('sessionTimeoutInput')
         };
+        var rewardNodes = {
+            modeRandom: document.getElementById('rewardModeRandom'),
+            modeFixed: document.getElementById('rewardModeFixed'),
+            randomCard: document.getElementById('rewardModeRandomCard'),
+            fixedCard: document.getElementById('rewardModeFixedCard'),
+            fixedRow: document.getElementById('rewardFixedProductRow'),
+            productSelect: document.getElementById('rewardFixedProductSelect')
+        };
         var guard = global.UI.createAsyncGuard();
         var pageRequestController = new AbortController();
         var state = {
             settings: null,
-            overview: null
+            overview: null,
+            rewardProducts: []
         };
 
         if (!settingsFormNode || !refreshBtn || !saveSettingsBtnTop || !saveSettingsBtn || !openBackupModalBtn || !backupFormatModal || !downloadSqlBackupBtn || !downloadJsonBackupBtn || !downloadCsvBackupBtn) {
+            return;
+        }
+
+        if (!rewardNodes.modeRandom || !rewardNodes.modeFixed || !rewardNodes.fixedRow || !rewardNodes.productSelect) {
             return;
         }
 
@@ -136,6 +221,8 @@
             if (state.settings) {
                 fillSettingsForm(settingsForm, state.settings);
                 renderPreview(state.settings, previewNodes);
+                populateRewardProductDropdown(rewardNodes, state.rewardProducts);
+                fillRewardDistributionForm(rewardNodes, state.settings);
             }
 
             if (state.overview) {
@@ -157,7 +244,8 @@
             try {
                 var results = await Promise.all([
                     getSettings(requestOptions()),
-                    getSettingsOverview(requestOptions())
+                    getSettingsOverview(requestOptions()),
+                    getRewardProducts(requestOptions())
                 ]);
 
                 if (!guard.isRunActive(runId)) {
@@ -166,6 +254,7 @@
 
                 state.settings = results[0];
                 state.overview = results[1];
+                state.rewardProducts = results[2];
                 render();
                 if (!silent) {
                     global.UI.setRequestState(pageMessage, 'success');
@@ -187,7 +276,7 @@
 
         async function saveSettings() {
             setMessage('', '');
-            var payload = buildSettingsPayload(settingsForm);
+            var payload = buildSettingsPayload(settingsForm, rewardNodes);
 
             global.UI.setButtonLoading(saveSettingsBtn, true, 'Saving...');
             global.UI.setButtonLoading(saveSettingsBtnTop, true, 'Saving...');
@@ -195,6 +284,7 @@
             try {
                 state.settings = await updateSettings(payload, requestOptions());
                 fillSettingsForm(settingsForm, state.settings);
+                fillRewardDistributionForm(rewardNodes, state.settings);
                 renderPreview(state.settings, previewNodes);
                 setMessage('success', 'Settings updated successfully.');
             } catch (error) {
@@ -208,6 +298,31 @@
                 global.UI.setButtonLoading(saveSettingsBtnTop, false);
             }
         }
+
+        // Reward mode radio — show/hide fixed product dropdown on change.
+        [rewardNodes.modeRandom, rewardNodes.modeFixed].forEach(function (radio) {
+            radio.addEventListener('change', function () {
+                var mode = rewardNodes.modeFixed.checked ? 'fixed' : 'random';
+                syncFixedProductRowVisibility(rewardNodes, mode);
+            });
+        });
+
+        // Clicking the card area toggles the radio (guards against double-fire
+        // that would occur if the label click also triggers the change event).
+        rewardNodes.randomCard.addEventListener('click', function (e) {
+            if (e.target === rewardNodes.modeRandom || e.target.tagName === 'LABEL' || e.target.tagName === 'SPAN') {
+                return; // Let the native label/radio interaction handle it.
+            }
+            rewardNodes.modeRandom.checked = true;
+            syncFixedProductRowVisibility(rewardNodes, 'random');
+        });
+        rewardNodes.fixedCard.addEventListener('click', function (e) {
+            if (e.target === rewardNodes.modeFixed || e.target.tagName === 'LABEL' || e.target.tagName === 'SPAN') {
+                return;
+            }
+            rewardNodes.modeFixed.checked = true;
+            syncFixedProductRowVisibility(rewardNodes, 'fixed');
+        });
 
         refreshBtn.addEventListener('click', async function () {
             global.UI.setButtonLoading(refreshBtn, true, 'Refreshing...');
@@ -259,7 +374,7 @@
 
         [settingsForm.delivery_fee, settingsForm.opening_time, settingsForm.closing_time, settingsForm.contact_email, settingsForm.contact_phone].forEach(function (input) {
             input.addEventListener('input', function () {
-                renderPreview(buildSettingsPayload(settingsForm), previewNodes);
+                renderPreview(buildSettingsPayload(settingsForm, rewardNodes), previewNodes);
             });
         });
 
@@ -270,6 +385,7 @@
                 setMessage('', '');
             }
         });
+
         loadPage(false);
         global.addEventListener('beforeunload', cleanupPage);
         global.addEventListener('pagehide', cleanupPage);

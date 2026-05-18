@@ -5,22 +5,27 @@ declare(strict_types=1);
 require_once __DIR__ . '/../models/Order.php';
 require_once __DIR__ . '/../models/Product.php';
 require_once __DIR__ . '/../models/RewardLedger.php';
+require_once __DIR__ . '/LogService.php';
 require_once __DIR__ . '/ProductService.php';
+require_once __DIR__ . '/SettingsService.php';
 
 class RewardService
 {
     private const REWARD_INTERVAL = 5;
-    private const DEFAULT_REWARD_PRODUCT_NAME = 'free soap';
 
     private Order $orderModel;
     private ProductService $productService;
     private RewardLedger $rewardLedgerModel;
+    private SettingsService $settingsService;
+    private LogService $logService;
 
     public function __construct()
     {
-        $this->orderModel = new Order();
-        $this->productService = new ProductService();
+        $this->orderModel        = new Order();
+        $this->productService    = new ProductService();
         $this->rewardLedgerModel = new RewardLedger();
+        $this->settingsService   = new SettingsService();
+        $this->logService        = new LogService();
     }
 
     public function countCompletedOrders(int $customerId): int
@@ -44,12 +49,13 @@ class RewardService
             throw new RuntimeException('Invalid reward award payload.');
         }
 
-        $defaultRewardProduct = $this->resolveDefaultRewardProduct();
-        if ($defaultRewardProduct === null) {
+        $product = $this->resolveRewardProduct();
+        if ($product === null) {
+            // No reward products are available — silently skip award.
             return;
         }
 
-        $this->rewardLedgerModel->incrementQuantity($customerId, (int) $defaultRewardProduct['id'], $quantity);
+        $this->rewardLedgerModel->incrementQuantity($customerId, (int) $product['id'], $quantity);
     }
 
     public function getRewardProgress(int $customerId): array
@@ -65,9 +71,9 @@ class RewardService
         }
 
         return [
-            'completed_orders' => $completed,
-            'next_reward_at' => $next,
-            'orders_left' => max(0, $next - $completed),
+            'completed_orders'      => $completed,
+            'next_reward_at'        => $next,
+            'orders_left'           => max(0, $next - $completed),
             'available_redemptions' => $this->rewardLedgerModel->getTotalAvailableQuantity($customerId),
         ];
     }
@@ -92,7 +98,7 @@ class RewardService
 
         return [
             'available_redemptions' => $availableRedemptions,
-            'products' => $products,
+            'products'              => $products,
         ];
     }
 
@@ -141,12 +147,12 @@ class RewardService
             }
 
             $preparedItems[] = [
-                'product_id' => $productId,
-                'quantity' => $quantity,
+                'product_id'   => $productId,
+                'quantity'     => $quantity,
                 'purchase_type' => 'PURCHASE',
                 'return_empty' => false,
-                'unit_price' => 0.0,
-                'subtotal' => 0.0,
+                'unit_price'   => 0.0,
+                'subtotal'     => 0.0,
             ];
         }
 
@@ -157,7 +163,7 @@ class RewardService
     {
         foreach ($preparedRewardItems as $item) {
             $productId = (int) ($item['product_id'] ?? 0);
-            $quantity = (int) ($item['quantity'] ?? 0);
+            $quantity  = (int) ($item['quantity'] ?? 0);
             if ($productId <= 0 || $quantity <= 0) {
                 throw new RuntimeException('Invalid reward deduction payload.');
             }
@@ -173,7 +179,7 @@ class RewardService
     {
         foreach ($rewardItems as $item) {
             $productId = (int) ($item['product_id'] ?? 0);
-            $quantity = (int) ($item['quantity'] ?? 0);
+            $quantity  = (int) ($item['quantity'] ?? 0);
             if ($productId <= 0 || $quantity <= 0) {
                 continue;
             }
@@ -182,20 +188,60 @@ class RewardService
         }
     }
 
-    private function resolveDefaultRewardProduct(): ?array
+    /**
+     * Resolve which reward product to award based on the admin-configured
+     * distribution mode:
+     *
+     *   random — pick uniformly at random from all available reward products.
+     *   fixed  — award the admin-selected product. If the configured product no
+     *             longer exists or is unavailable, log a REWARD_PRODUCT_FALLBACK
+     *             warning and fall back to the first available reward product so
+     *             the award is not silently lost.
+     *
+     * Returns null only when no reward products exist at all.
+     */
+    private function resolveRewardProduct(): ?array
     {
         $rewardProducts = $this->productService->listRewardProducts();
         if ($rewardProducts === []) {
             return null;
         }
 
-        foreach ($rewardProducts as $product) {
-            $name = strtolower(trim((string) ($product['name'] ?? '')));
-            if ($name === self::DEFAULT_REWARD_PRODUCT_NAME) {
-                return $product;
+        $mode = $this->settingsService->getRewardDistributionMode();
+
+        if ($mode === 'fixed') {
+            $fixedId = $this->settingsService->getRewardFixedProductId();
+
+            if ($fixedId !== null) {
+                foreach ($rewardProducts as $product) {
+                    if ((int) $product['id'] === $fixedId) {
+                        return $product;
+                    }
+                }
+
+                // Configured fixed product not found among available reward products.
+                // Log a system warning so admins are notified, then fall back.
+                try {
+                    $this->logService->logSystemWarning(
+                        'REWARD_PRODUCT_FALLBACK',
+                        sprintf(
+                            'Configured fixed reward product (id=%d) is no longer available. '
+                            . 'Falling back to first available reward product. '
+                            . 'Update the reward distribution setting in Admin > Settings.',
+                            $fixedId
+                        )
+                    );
+                } catch (Throwable) {
+                    // Never let logging failures block the reward award.
+                }
             }
+
+            // Fall back to the first available reward product.
+            return $rewardProducts[0];
         }
 
-        return $rewardProducts[0] ?? null;
+        // mode === 'random' — pick uniformly at random.
+        $index = random_int(0, count($rewardProducts) - 1);
+        return $rewardProducts[$index];
     }
 }

@@ -25,6 +25,12 @@ class SettingsService
         'session_timeout_seconds' => [
             'public' => false,
         ],
+        'reward_distribution_mode' => [
+            'public' => false,
+        ],
+        'reward_fixed_product_id' => [
+            'public' => false,
+        ],
     ];
 
     private static ?array $cache = null;
@@ -86,6 +92,16 @@ class SettingsService
             'opening_time' => (string) $this->get('opening_time'),
             'closing_time' => (string) $this->get('closing_time'),
         ];
+    }
+
+    public function getRewardDistributionMode(): string
+    {
+        return (string) $this->get('reward_distribution_mode');
+    }
+
+    public function getRewardFixedProductId(): ?int
+    {
+        return $this->get('reward_fixed_product_id');
     }
 
     public function assertCheckoutAllowedForSchedule(string $deliveryDate, ?DateTimeImmutable $now = null): void
@@ -191,6 +207,8 @@ class SettingsService
             'contact_email' => $this->normalizeContactEmail($value),
             'contact_phone' => $this->normalizeContactPhone($value),
             'session_timeout_seconds' => $this->normalizeSessionTimeout($value),
+            'reward_distribution_mode' => $this->normalizeRewardMode($value),
+            'reward_fixed_product_id' => $this->normalizeRewardFixedProductId($value),
             default => throw new InvalidArgumentException('Unsupported setting key: ' . $key . '.'),
         };
     }
@@ -200,6 +218,7 @@ class SettingsService
         return match ($key) {
             'delivery_fee' => number_format((float) $value, 2, '.', ''),
             'session_timeout_seconds' => (string) ((int) $value),
+            'reward_fixed_product_id' => $value === null ? '' : (string) ((int) $value),
             default => (string) $value,
         };
     }
@@ -264,6 +283,30 @@ class SettingsService
         }
 
         return $timeout;
+    }
+
+    private function normalizeRewardMode(mixed $value): string
+    {
+        $normalized = strtolower(trim((string) $value));
+        if (!in_array($normalized, ['random', 'fixed'], true)) {
+            throw new InvalidArgumentException('Reward distribution mode must be "random" or "fixed".');
+        }
+
+        return $normalized;
+    }
+
+    private function normalizeRewardFixedProductId(mixed $value): ?int
+    {
+        if ($value === null || $value === '' || $value === '0' || $value === 0) {
+            return null;
+        }
+
+        $id = filter_var($value, FILTER_VALIDATE_INT);
+        if ($id === false || $id <= 0) {
+            return null;
+        }
+
+        return $id;
     }
 
     private function assertTimeWindowOrder(array $values): void

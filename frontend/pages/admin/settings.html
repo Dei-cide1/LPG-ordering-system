@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8" />
@@ -114,6 +114,42 @@
                                             <div class="fw-semibold">JWT expiry for future sessions</div>
                                             <div class="small text-secondary mt-2">This does not retroactively rewrite already issued tokens.</div>
                                         </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="col-12">
+                                <h3 class="h5 mb-1">Reward Distribution</h3>
+                                <p class="text-secondary small mb-3">Controls how milestone rewards are awarded to customers when they reach every 5th completed order.</p>
+                                <div class="row g-3">
+                                    <div class="col-12">
+                                        <div class="d-flex flex-column flex-sm-row gap-3">
+                                            <div class="flex-fill border rounded-3 p-3 admin-inline-note" id="rewardModeRandomCard" style="cursor:pointer;">
+                                                <div class="form-check mb-0">
+                                                    <input class="form-check-input" type="radio" name="reward_distribution_mode" id="rewardModeRandom" value="random" />
+                                                    <label class="form-check-label" for="rewardModeRandom">
+                                                        <span class="fw-semibold d-block">Random</span>
+                                                        <span class="text-secondary small">Award a randomly selected product from all available reward items.</span>
+                                                    </label>
+                                                </div>
+                                            </div>
+                                            <div class="flex-fill border rounded-3 p-3 admin-inline-note" id="rewardModeFixedCard" style="cursor:pointer;">
+                                                <div class="form-check mb-0">
+                                                    <input class="form-check-input" type="radio" name="reward_distribution_mode" id="rewardModeFixed" value="fixed" />
+                                                    <label class="form-check-label" for="rewardModeFixed">
+                                                        <span class="fw-semibold d-block">Fixed</span>
+                                                        <span class="text-secondary small">Always award the same product selected below.</span>
+                                                    </label>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div class="col-12 col-md-6" id="rewardFixedProductRow" style="display:none;">
+                                        <label for="rewardFixedProductSelect" class="form-label fw-semibold">Fixed Reward Product</label>
+                                        <select id="rewardFixedProductSelect" name="reward_fixed_product_id" class="form-select">
+                                            <option value="">— Loading reward products... —</option>
+                                        </select>
+                                        <div class="form-text">Only <em>available</em> reward products are listed here.</div>
                                     </div>
                                 </div>
                             </div>

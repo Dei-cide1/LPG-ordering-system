@@ -13,15 +13,15 @@ class ActivityLog
         $this->db = Database::getConnection();
     }
 
-    public function insertLog(string $action, string $description, int $userId): int
+    public function insertLog(string $action, string $description, ?int $userId): int
     {
         $stmt = $this->db->prepare(
             'INSERT INTO activity_logs (user_id, action, description)
              VALUES (:user_id, :action, :description)'
         );
         $stmt->execute([
-            'user_id' => $userId,
-            'action' => $action,
+            'user_id'     => $userId,
+            'action'      => $action,
             'description' => $description,
         ]);
 

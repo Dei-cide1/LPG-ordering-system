@@ -174,13 +174,12 @@ CREATE TABLE `transactions` (
 
 CREATE TABLE `activity_logs` (
     id INT AUTO_INCREMENT PRIMARY KEY,
-    user_id INT NOT NULL,
+    user_id INT NULL,
     action VARCHAR(100) NOT NULL,
     description TEXT,
     reference_id INT NULL,
     reference_type VARCHAR(50) NULL,
-    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-    CONSTRAINT fk_activity_logs_user_id FOREIGN KEY (user_id) REFERENCES users(id)
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 
 CREATE TABLE `email_otps` (
@@ -265,7 +264,9 @@ INSERT INTO `settings` (`key`, `value`) VALUES
 ('closing_time', '20:00'),
 ('contact_email', 'support@ajtrading.com'),
 ('contact_phone', '09123456789'),
-('session_timeout_seconds', '86400');
+('session_timeout_seconds', '86400'),
+('reward_distribution_mode', 'random'),
+('reward_fixed_product_id', '');
 
 INSERT INTO `customer_addresses` (id, customer_id, label, house_street, barangay_id, recipient_name, contact_number, is_default) VALUES
 (1, 4, 'Home', 'Blk 3 Lot 12, Sto Nino St.', 1, 'Ana Reyes', '09170000004', 1),

@@ -142,21 +142,50 @@ switch ($action) {
                     'contact_email',
                     'contact_phone',
                     'session_timeout_seconds',
+                    'reward_distribution_mode',
                 ];
-                $unexpectedKeys = array_diff(array_keys($payload), $requiredKeys);
+                // reward_fixed_product_id is optional — may be absent or null.
+                $allowedKeys = array_merge($requiredKeys, ['reward_fixed_product_id']);
+                $unexpectedKeys = array_diff(array_keys($payload), $allowedKeys);
                 if ($unexpectedKeys !== []) {
                     error_response('Unsupported settings keys: ' . implode(', ', $unexpectedKeys) . '.', 422);
                 }
                 validate_required_fields($payload, $requiredKeys);
 
+                $rewardMode = sanitize_string($payload['reward_distribution_mode']);
+                $rewardFixedProductIdRaw = $payload['reward_fixed_product_id'] ?? null;
+
+                // Server-side validation: when mode is fixed, the product must exist,
+                // be marked is_reward = 1, and have status = 'available'.
+                if ($rewardMode === 'fixed') {
+                    require_once __DIR__ . '/../services/ProductService.php';
+                    $fixedProductId = sanitize_int_input($rewardFixedProductIdRaw ?? 0);
+                    if ($fixedProductId <= 0) {
+                        error_response('A reward product must be selected when distribution mode is "fixed".', 422);
+                    }
+
+                    $rewardProductService = new ProductService();
+                    $fixedProduct = $rewardProductService->getProductById($fixedProductId);
+                    if (
+                        !$fixedProduct ||
+                        (string) ($fixedProduct['status'] ?? '') !== 'available' ||
+                        !Product::isRewardRecord($fixedProduct)
+                    ) {
+                        error_response('The selected fixed reward product does not exist or is not an available reward item.', 422);
+                    }
+                }
+
                 try {
                     $settings = $settingsService->setMany([
-                        'delivery_fee' => $payload['delivery_fee'],
-                        'opening_time' => $payload['opening_time'],
-                        'closing_time' => $payload['closing_time'],
-                        'contact_email' => $payload['contact_email'],
-                        'contact_phone' => $payload['contact_phone'],
-                        'session_timeout_seconds' => $payload['session_timeout_seconds'],
+                        'delivery_fee'             => $payload['delivery_fee'],
+                        'opening_time'             => $payload['opening_time'],
+                        'closing_time'             => $payload['closing_time'],
+                        'contact_email'            => $payload['contact_email'],
+                        'contact_phone'            => $payload['contact_phone'],
+                        'session_timeout_seconds'  => $payload['session_timeout_seconds'],
+                        'reward_distribution_mode' => $payload['reward_distribution_mode'],
+                        // Preserve stored value when mode is random (null keeps previous).
+                        'reward_fixed_product_id'  => $rewardFixedProductIdRaw ?? null,
                     ]);
                     success_response(['settings' => $settings], 'Settings updated successfully.');
                 } catch (InvalidArgumentException|RuntimeException $e) {
@@ -906,6 +935,25 @@ switch ($action) {
             error_response($e->getMessage(), 422);
         } catch (Throwable $e) {
             error_response('Unable to generate reports at the moment.', 500);
+        }
+        break;
+
+    case 'reward-products':
+        // GET /admin/reward-products — list available reward items for the
+        // admin settings dropdown (is_reward = 1 AND status = 'available').
+        if ($method !== 'GET') {
+            header('Allow: GET');
+            error_response('Method not allowed.', 405);
+        }
+
+        require_once __DIR__ . '/../services/ProductService.php';
+
+        try {
+            $rewardProductService = new ProductService();
+            $rewardProducts = $rewardProductService->listRewardProducts();
+            success_response(['products' => $rewardProducts], 'Reward products retrieved successfully.');
+        } catch (Throwable $e) {
+            error_response('Unable to retrieve reward products at the moment.', 500);
         }
         break;
 
