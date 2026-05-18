@@ -356,7 +356,7 @@ switch ($action) {
                         $user = $adminService->updateUserEmail(
                             $adminId,
                             $userId,
-                            sanitize_email($payload['email'])
+                            sanitize_email_input($payload['email'])
                         );
                         success_response(['user' => $user], 'User email updated successfully.');
                     } catch (RuntimeException $e) {
@@ -957,6 +957,16 @@ switch ($action) {
         } catch (Throwable $e) {
             error_response('Unable to retrieve reward products at the moment.', 500);
         }
+        break;
+
+    case 'profile':
+        // Delegate admin profile actions (/api/admin/profile/*) to the shared profile route.
+        // This prevents 'Invalid admin route.' for callers (e.g. Postman) that prefix with /admin/.
+        // Re-index $segments so profile.php reads sub-actions correctly:
+        //   /api/admin/profile/password -> segments was ['admin','profile','password']
+        //   After re-index: ['profile','password'] so $segments[1] = 'password'
+        $segments = array_values(array_slice($segments, 1));
+        require_once __DIR__ . '/../routes/profile.php';
         break;
 
     default:

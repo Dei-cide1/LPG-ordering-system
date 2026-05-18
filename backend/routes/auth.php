@@ -86,8 +86,10 @@ switch ($action) {
         } catch (InvalidArgumentException $e) {
             error_response($e->getMessage(), auth_exception_status($e));
         } catch (RuntimeException $e) {
-            if ((string) $authUser['role'] === 'guest' && auth_exception_status($e) === 409) {
-                success_response([], auth_public_otp_message());
+            // For both guest and admin callers, swallow 409 (email already has a pending OTP)
+            // and return a neutral success so the flow is not blocked.
+            if (auth_exception_status($e) === 409) {
+                success_response([], (string) $authUser['role'] === 'guest' ? auth_public_otp_message() : 'OTP sent successfully.');
             }
 
             error_response($e->getMessage(), auth_exception_status($e));
@@ -162,8 +164,10 @@ switch ($action) {
         // Rate limit: max 5 password reset OTP requests per 15 minutes per IP
         enforce_rate_limit('auth:request-password-reset-otp', 5, 900);
 
+        // Allow guests (forgot-password page) and do not block authenticated testers.
+        // The service layer enforces that the email must belong to an existing account.
         $authUser = require_auth_or_guest();
-        enforce_roles((string) $authUser['role'], ['guest']);
+        enforce_roles((string) $authUser['role'], ['guest', 'customer', 'staff', 'admin']);
 
         $payload = get_json_input();
         validate_required_fields($payload, ['email']);
@@ -196,8 +200,10 @@ switch ($action) {
         // Rate limit: max 10 password reset attempts per 15 minutes per IP
         enforce_rate_limit('auth:reset-password', 10, 900);
 
+        // Allow all roles so authenticated callers (e.g., Postman testing) are not blocked.
+        // Business enforcement (OTP match, email existence) is handled in the service layer.
         $authUser = require_auth_or_guest();
-        enforce_roles((string) $authUser['role'], ['guest']);
+        enforce_roles((string) $authUser['role'], ['guest', 'customer', 'staff', 'admin']);
 
         $payload = get_json_input();
         validate_required_fields($payload, ['email', 'otp_code', 'new_password']);
