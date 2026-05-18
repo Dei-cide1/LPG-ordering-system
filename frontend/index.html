@@ -56,15 +56,16 @@
         <div class="tab-content w-100" id="landingContent">
             
             <!-- HOME SECTION -->
-            <div class="tab-pane fade show active" id="homeSection" role="tabpanel">
-                <div class="container py-5">
+            <div class="tab-pane fade show active position-relative" id="homeSection" role="tabpanel" style="background-image: url('/assets/images/image2.jpg'); background-size: cover; background-position: center; background-attachment: fixed;">
+                <div class="position-absolute top-0 start-0 w-100 h-100 bg-white opacity-75"></div>
+                <div class="container py-5 position-relative z-1">
                     <div class="row align-items-center py-5">
-                        <div class="col-lg-6 mb-5 mb-lg-0">
+                        <div class="col-lg-8 mb-5 mb-lg-0">
                             <span class="badge text-bg-success-subtle text-success mb-3 px-3 py-2 rounded-pill fw-semibold">Reliable Delivery & Exchange</span>
                             <h1 class="display-4 fw-bold mb-4 text-dark lh-sm">Reliable LPG Delivery for Homes and Businesses</h1>
                             <p class="lead text-secondary mb-4 pe-lg-5">Order LPG cylinders online with secure scheduling, fast delivery, and convenient exchange or purchase options.</p>
                             <div class="d-flex gap-3">
-                                <button class="btn btn-aj btn-lg px-4" onclick="document.querySelector('[data-bs-target=\'#productsSection\']').click()">Order Now</button>
+                                <button class="btn btn-aj btn-lg px-4" data-bs-toggle="modal" data-bs-target="#loginModal">Order Now</button>
                                 <button class="btn btn-light btn-lg px-4 border" onclick="document.querySelector('[data-bs-target=\'#productsSection\']').click()">View Products</button>
                             </div>
                             <ul class="list-unstyled mt-5 d-flex flex-column gap-3">
@@ -93,12 +94,6 @@
                                     <span class="fw-medium">Real-time stock availability</span>
                                 </li>
                             </ul>
-                        </div>
-                        <div class="col-lg-6 d-none d-lg-block">
-                            <div class="position-relative w-100 rounded-4 shadow-sm" style="height: 500px; background-image: url('/assets/images/image2.jpg'); background-size: cover; background-position: center;">
-                                <!-- Background subtle shape overlay if needed -->
-                                <div class="position-absolute top-0 start-0 w-100 h-100 bg-success opacity-10 rounded-circle blur-3xl filter-blur" style="transform: translate(-10%, 10%); filter: blur(60px); pointer-events: none;"></div>
-                            </div>
                         </div>
                     </div>
                 </div>
@@ -160,16 +155,13 @@
             </div>
 
             <!-- PRODUCTS SECTION -->
-            <div class="tab-pane fade bg-light" id="productsSection" role="tabpanel">
-                <div class="container py-4">
+            <div class="tab-pane fade bg-light position-relative" id="productsSection" role="tabpanel" style="background-image: url('/assets/images/image2.jpg'); background-size: cover; background-position: center; background-attachment: fixed;">
+                <div class="position-absolute top-0 start-0 w-100 h-100 bg-white opacity-75"></div>
+                <div class="container py-4 position-relative z-1">
                     <div class="row align-items-center mb-4">
-                        <div class="col-md-7">
+                        <div class="col-md-12">
                             <h2 class="h3 fw-bold mb-1 text-dark">Product Catalog</h2>
                             <p class="text-secondary mb-0">Browse our available LPG cylinders and rewards.</p>
-                        </div>
-                        <div class="col-md-5 mt-3 mt-md-0">
-                            <!-- Product Banner Image (Image 1) -->
-                            <div class="rounded-4 shadow-sm border border-light w-100" style="height: 120px; background-image: url('/assets/images/image1.jpg'); background-size: cover; background-position: center; background-color: var(--aj-bg);"></div>
                         </div>
                     </div>
 

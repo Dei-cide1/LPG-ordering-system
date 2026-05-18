@@ -7,7 +7,10 @@ require_once __DIR__ . '/../middleware/auth_jwt.php';
 require_once __DIR__ . '/../middleware/validation.php';
 require_once __DIR__ . '/../services/ProductService.php';
 
-$authUser = require_auth(['customer']);
+$authUser = require_auth_or_guest();
+if ($authUser['role'] !== 'guest') {
+    enforce_roles($authUser['role'], ['customer']);
+}
 $method = strtoupper($_SERVER['REQUEST_METHOD'] ?? '');
 
 $page = isset($_GET['page']) ? sanitize_int_input($_GET['page']) : null;
