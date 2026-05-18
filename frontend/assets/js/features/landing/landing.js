@@ -31,6 +31,16 @@
                 var s = payload.settings;
                 document.getElementById('landingOpHours').innerHTML = '<li>' + (s.opening_time || '08:00') + ' - ' + (s.closing_time || '17:00') + '</li>';
                 document.getElementById('landingContactInfo').innerHTML = '<li>Email: ' + (s.contact_email || 'support@ajtrading.com') + '</li><li>Phone: ' + (s.contact_phone || 'N/A') + '</li>';
+                
+                // Update footer details
+                var fHours = document.getElementById('footerSupportHours');
+                if (fHours) fHours.textContent = (s.opening_time || '08:00') + ' - ' + (s.closing_time || '17:00');
+                
+                var fEmail = document.getElementById('footerSupportEmail');
+                if (fEmail) fEmail.textContent = s.contact_email || 'support@ajtradings.com';
+                
+                var fPhone = document.getElementById('footerSupportPhone');
+                if (fPhone) fPhone.textContent = s.contact_phone || 'N/A';
             }
         } catch (e) {
             console.error('Failed to load settings', e);
@@ -75,7 +85,12 @@
         });
 
         if (visible.length === 0) {
-            productsGrid.innerHTML = '<div class="col-12 py-5 text-center text-secondary">No products found.</div>';
+            productsGrid.innerHTML = '<div class="col-12 py-5 text-center text-secondary">' +
+                                     '<div class="empty-state w-100">' +
+                                     '<svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" fill="currentColor" class="bi bi-box-seam text-secondary mb-3 opacity-50" viewBox="0 0 16 16"><path d="M8.186 1.113a.5.5 0 0 0-.372 0L1.846 3.5l2.404.961L10.404 2l-2.218-.887zm3.564 1.426L5.596 5 8 5.961 14.154 3.5l-2.404-.961zm3.25 1.7-6.5 2.6v7.922l6.5-2.6V4.24zM7.5 14.762V6.838L1 4.239v7.923l6.5 2.6zM7.443.184a1.5 1.5 0 0 1 1.114 0l7.129 2.852A.5.5 0 0 1 16 3.5v8.662a1 1 0 0 1-.629.928l-7.185 2.874a.5.5 0 0 1-.372 0L.63 13.09a1 1 0 0 1-.63-.928V3.5a.5.5 0 0 1 .314-.464L7.443.184z"/></svg>' +
+                                     '<h4 class="h5 fw-bold text-dark">No Products Found</h4>' +
+                                     '<p class="text-secondary small mb-0">We currently do not have products available in this category.</p>' +
+                                     '</div></div>';
             return;
         }
 
@@ -116,7 +131,7 @@
             }
         } catch (e) {
             console.error('Failed to load products', e);
-            if (productsGrid) productsGrid.innerHTML = '<div class="col-12 py-5 text-center text-danger">Failed to load products.</div>';
+            if (productsGrid) productsGrid.innerHTML = '<div class="col-12 py-5 text-center text-danger">Failed to load products. Please try again.</div>';
         }
     }
 

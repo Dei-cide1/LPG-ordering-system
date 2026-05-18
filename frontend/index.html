@@ -15,7 +15,7 @@
     <!-- Header Navigation -->
     <header class="customer-header">
         <div class="container-fluid px-3 px-lg-4">
-            <div class="customer-header-bar w-100 d-flex flex-wrap align-items-center justify-content-between">
+            <div class="customer-header-bar d-flex align-items-center justify-content-between">
                 
                 <div class="customer-header-brand me-4">
                     <a class="text-decoration-none d-flex align-items-center gap-2" href="/">
@@ -186,7 +186,10 @@
 
                     <!-- Products Grid -->
                     <div id="landingProductsGrid" class="row g-3 g-md-4">
-                        <div class="col-12 py-5 text-center text-secondary">Loading products...</div>
+                        <div class="col-12 py-5 text-center">
+                            <div class="spinner-border text-success" role="status"></div>
+                            <div class="mt-2 text-secondary">Loading products...</div>
+                        </div>
                     </div>
                 </div>
             </div>
@@ -336,24 +339,47 @@
     </main>
 
     <!-- Global Footer -->
-    <footer class="bg-white border-top py-4 mt-auto">
+    <footer class="app-footer w-100 mt-auto py-5 bg-white border-top">
         <div class="container">
-            <div class="row align-items-center">
-                <div class="col-md-6 text-center text-md-start mb-3 mb-md-0">
-                    <div class="d-flex align-items-center justify-content-center justify-content-md-start gap-2 mb-2">
-                        <div class="customer-brand-mark" style="width:24px;height:24px;border-radius:6px;">
-                            <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" fill="#fff" viewBox="0 0 16 16"><path d="M8 16s6-5.686 6-10A6 6 0 0 0 2 6c0 4.314 6 10 6 10zm0-7a3 3 0 1 1 0-6 3 3 0 0 1 0 6z"/></svg>
+            <div class="row g-4 g-lg-5 justify-content-between">
+                <div class="col-12 col-md-5">
+                    <div class="d-flex align-items-center gap-2 mb-3">
+                        <div class="customer-brand-mark" style="width:32px;height:32px;border-radius:8px;">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="#fff" viewBox="0 0 16 16"><path d="M8 16s6-5.686 6-10A6 6 0 0 0 2 6c0 4.314 6 10 6 10zm0-7a3 3 0 1 1 0-6 3 3 0 0 1 0 6z"/></svg>
                         </div>
-                        <span class="fw-bold text-dark">AJ Trading LPG</span>
+                        <h5 class="fw-bold mb-0 text-dark">AJ Tradings</h5>
                     </div>
-                    <p class="text-secondary small mb-0">&copy; <script>document.write(new Date().getFullYear())</script> AJ Trading. All rights reserved.</p>
-                </div>
-                <div class="col-md-6 text-center text-md-end">
+                    <p class="text-secondary mb-4" style="line-height: 1.6;">Your reliable partner for fast, secure, and hassle-free LPG deliveries right to your doorstep.</p>
                     <ul class="list-inline mb-0">
-                        <li class="list-inline-item"><button class="btn btn-link text-secondary text-decoration-none small px-0" onclick="document.querySelector('[data-bs-target=\'#homeSection\']').click()">Home</button></li>
-                        <li class="list-inline-item ms-3"><button class="btn btn-link text-secondary text-decoration-none small px-0" onclick="document.querySelector('[data-bs-target=\'#productsSection\']').click()">Products</button></li>
-                        <li class="list-inline-item ms-3"><button class="btn btn-link text-secondary text-decoration-none small px-0" onclick="document.querySelector('[data-bs-target=\'#aboutSection\']').click()">About Us</button></li>
+                        <li class="list-inline-item"><button class="btn btn-link text-secondary text-decoration-none px-0" onclick="document.querySelector('[data-bs-target=\'#homeSection\']').click()">Home</button></li>
+                        <li class="list-inline-item ms-3"><button class="btn btn-link text-secondary text-decoration-none px-0" onclick="document.querySelector('[data-bs-target=\'#productsSection\']').click()">Products</button></li>
+                        <li class="list-inline-item ms-3"><button class="btn btn-link text-secondary text-decoration-none px-0" onclick="document.querySelector('[data-bs-target=\'#aboutSection\']').click()">About Us</button></li>
                     </ul>
+                </div>
+                <div class="col-12 col-md-6 col-lg-5 text-md-end">
+                    <h6 class="text-uppercase fw-bold mb-3 text-secondary" style="letter-spacing: 0.05em; font-size: 0.85rem;">Customer Support</h6>
+                    <ul class="list-unstyled mb-0 d-grid gap-2 text-secondary">
+                        <li class="d-flex justify-content-start justify-content-md-end align-items-center gap-2">
+                            <span class="fw-medium">Email:</span>
+                            <span id="footerSupportEmail" class="fw-semibold text-dark">support@ajtradings.com</span>
+                        </li>
+                        <li class="d-flex justify-content-start justify-content-md-end align-items-center gap-2">
+                            <span class="fw-medium">Phone:</span>
+                            <span id="footerSupportPhone" class="fw-semibold text-dark">0912 345 6789</span>
+                        </li>
+                        <li class="d-flex justify-content-start justify-content-md-end align-items-center gap-2">
+                            <span class="fw-medium">Hours:</span>
+                            <span id="footerSupportHours" class="fw-semibold text-dark">8:00 AM - 5:00 PM (Mon-Sat)</span>
+                        </li>
+                    </ul>
+                </div>
+            </div>
+            <div class="row mt-5 pt-4 border-top">
+                <div class="col-12">
+                    <div class="d-flex flex-column flex-md-row justify-content-between align-items-center gap-3 text-secondary small">
+                        <div>&copy; <script>document.write(new Date().getFullYear())</script> AJ Tradings. All rights reserved.</div>
+                        <div class="opacity-75">Powered by AJ Trading LPG System</div>
+                    </div>
                 </div>
             </div>
         </div>
@@ -625,6 +651,7 @@
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
     
     <!-- Reuse specific parts for product catalog -->
+    <script src="/assets/js/features/customer/products/products.ui.js"></script>
     <script src="/assets/js/features/customer/products/products.api.js"></script>
     
     <!-- Auth UI and Page logic (reused) -->
