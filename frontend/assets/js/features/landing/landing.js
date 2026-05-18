@@ -19,14 +19,26 @@
     // Header scroll animation
     var header = document.querySelector('.customer-header');
     if (header) {
-        window.addEventListener('scroll', function () {
-            if (window.scrollY > 15) {
+        var handleHeaderScroll = function () {
+            if (window.scrollY > 10) {
                 header.classList.add('header-scrolled');
             } else {
                 header.classList.remove('header-scrolled');
             }
-        });
+        };
+        window.addEventListener('scroll', handleHeaderScroll, { passive: true });
+        // Apply on load in case page is already scrolled
+        handleHeaderScroll();
     }
+
+    // Reset header to floating state when switching tabs (scroll resets to top)
+    navLinks.forEach(function (link) {
+        link.addEventListener('shown.bs.tab', function () {
+            if (header) {
+                header.classList.remove('header-scrolled');
+            }
+        });
+    });
 
     // 2. Fetch Settings and Service Areas
     async function loadDynamicContent() {
@@ -58,8 +70,15 @@
             if (saPayload && saPayload.service_areas) {
                 var ul = document.getElementById('landingCoverage');
                 ul.innerHTML = '';
+                // Deduplicate — show only unique cities
+                var cities = [];
                 saPayload.service_areas.forEach(function (area) {
-                    ul.innerHTML += '<li>' + global.UI.escapeHtml(area.barangay_name) + ', ' + global.UI.escapeHtml(area.city) + '</li>';
+                    if (cities.indexOf(area.city) === -1) {
+                        cities.push(area.city);
+                    }
+                });
+                cities.forEach(function (city) {
+                    ul.innerHTML += '<li>' + global.UI.escapeHtml(city) + '</li>';
                 });
             }
         } catch (e) {

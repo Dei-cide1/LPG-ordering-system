@@ -113,10 +113,7 @@
             '<span class="navbar-toggler-icon"></span>' +
             '</button>' +
             '<div class="customer-brand-mark d-none d-sm-inline-flex" aria-hidden="true">' +
-            '<svg width="24" height="24" viewBox="0 0 24 24" fill="none">' +
-            '<path d="M6 6h12v12H6z" fill="currentColor"/>' +
-            '<path d="M9 9h6v6H9z" fill="#fff"/>' +
-            '</svg>' +
+            '<img src="/assets/images/logo.png" alt="AJ Tradings Logo" style="width:100%;height:100%;object-fit:contain;border-radius:8px;">' +
             '</div>' +
             '<div class="customer-header-brandcopy">' +
             '<div class="fw-bold lh-1 mb-1">AJ Tradings</div>' +
