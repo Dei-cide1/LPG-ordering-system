@@ -54,7 +54,7 @@
 
     function buildSnapshotItem(label, value) {
         return '' +
-            '<div class="col-12 col-md-6 col-xl-3">' +
+            '<div class="col-12 col-md-4 col-xl-4">' +
                 '<div class="profile-stat">' +
                     '<div class="label">' + global.UI.escapeHtml(label) + '</div>' +
                     '<div class="value">' + value + '</div>' +
@@ -95,8 +95,7 @@
             context.snapshotGrid.innerHTML = [
                 buildSnapshotItem('Name', global.UI.escapeHtml(merged.name || 'Not available')),
                 buildSnapshotItem('Email', global.UI.escapeHtml(merged.email || 'Not available')),
-                buildSnapshotItem('Contact Number', global.UI.escapeHtml(merged.contact_number || 'Not set')),
-                buildSnapshotItem('Role', global.UI.escapeHtml('admin'))
+                buildSnapshotItem('Contact Number', global.UI.escapeHtml(merged.contact_number || 'Not set'))
             ].join('');
         }
 
@@ -118,13 +117,13 @@
     }
 
     function profileSnapshotSkeleton() {
-        var item = '<div class="col-12 col-md-6 col-xl-3">' +
+        var item = '<div class="col-12 col-md-4 col-xl-4">' +
             '<div class="profile-stat skeleton-loader">' +
                 '<div class="skeleton-line mb-2" style="width: 50%; height: 14px;"></div>' +
                 '<div class="skeleton-line" style="width: 80%; height: 20px;"></div>' +
             '</div>' +
         '</div>';
-        return item + item + item + item;
+        return item + item + item;
     }
 
     global.AdminProfileUI = {

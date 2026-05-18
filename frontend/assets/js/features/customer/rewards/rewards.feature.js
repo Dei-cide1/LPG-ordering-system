@@ -39,14 +39,15 @@
 
         var completed = Number(progress.completed_orders || 0);
         var cycleTarget = 5;
+        var currentCycleProgress = completed % cycleTarget;
 
         container.innerHTML =
             '<div class="d-flex justify-content-between align-items-center mb-3">' +
             '<h2 class="h5 fw-bold mb-0" style="color: var(--aj-primary)">Reward Progress</h2>' +
-            '<span class="badge rounded-pill px-3 py-2 fs-6" style="background: var(--aj-primary)">' + completed + ' / ' + cycleTarget + ' Orders</span>' +
+            '<span class="badge rounded-pill px-3 py-2 fs-6" style="background: var(--aj-primary)">' + currentCycleProgress + ' / ' + cycleTarget + ' Orders</span>' +
             '</div>' +
-            '<div class="progress mb-4" style="height: 12px; background: var(--aj-border);" role="progressbar" aria-valuemin="0" aria-valuemax="' + cycleTarget + '" aria-valuenow="' + Math.min(completed, cycleTarget) + '">' +
-            '<div class="progress-bar progress-bar-striped progress-bar-animated" style="background: var(--aj-primary); width:' + Math.min((completed / cycleTarget) * 100, 100) + '%"></div>' +
+            '<div class="progress mb-4" style="height: 12px; background: var(--aj-border);" role="progressbar" aria-valuemin="0" aria-valuemax="' + cycleTarget + '" aria-valuenow="' + Math.min(currentCycleProgress, cycleTarget) + '">' +
+            '<div class="progress-bar progress-bar-striped progress-bar-animated" style="background: var(--aj-primary); width:' + Math.min((currentCycleProgress / cycleTarget) * 100, 100) + '%"></div>' +
             '</div>' +
             '<div class="row g-3">' +
             '<div class="col-6 col-md-4"><div class="small customer-muted mb-1">Available Ledger Balance</div><div class="h5 fw-bold text-dark mb-0">' + global.UI.escapeHtml(progress.available_redemptions || 0) + ' <span class="fs-6 fw-normal customer-muted">Items</span></div></div>' +
