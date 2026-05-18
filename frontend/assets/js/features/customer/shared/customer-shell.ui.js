@@ -48,6 +48,7 @@
 
     global.CustomerShellUI = {
         bindHeaderName: bindHeaderName,
-        bindSupportInfo: bindSupportInfo
+        bindSupportInfo: bindSupportInfo,
+        getCustomerSettings: getCustomerSettings
     };
 })(window);
