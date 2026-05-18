@@ -960,6 +960,8 @@
 
     saveProductButton.addEventListener('click', async function () {
         var productId = Number(editProductForm.elements.product_id.value);
+        var fileInput = editProductForm.elements.image_file;
+        var stagedFile = fileInput && fileInput.files && fileInput.files.length ? fileInput.files[0] : null;
         UI.setButtonLoading(saveProductButton, true, 'Saving...');
         setMessage('', '');
 
@@ -978,6 +980,20 @@
                 image: existingProduct ? existingProduct.image || '' : '',
                 is_reward: editIsReward
             }, requestOptions());
+
+            // Upload the staged image file now that the product details are saved.
+            if (stagedFile) {
+                try {
+                    await AdminProductsApi.uploadImage(productId, stagedFile, requestOptions());
+                } catch (uploadError) {
+                    if (!API.isAbortError(uploadError)) {
+                        setMessage('warning', 'Product saved but image upload failed. Try uploading the image again.');
+                        await loadProducts();
+                        return;
+                    }
+                }
+            }
+
             if (editProductModal) {
                 editProductModal.hide();
             }
@@ -993,32 +1009,24 @@
         }
     });
 
-    uploadProductImageButton.addEventListener('click', async function () {
-        var productId = Number(editProductForm.elements.product_id.value);
+    // "Upload" button: show a local preview only — no backend call yet.
+    // The actual upload happens inside saveProductButton once the admin saves.
+    uploadProductImageButton.addEventListener('click', function () {
         var fileInput = editProductForm.elements.image_file;
-        setMessage('', '');
 
         if (!fileInput.files || !fileInput.files.length) {
             setMessage('danger', 'Choose an image file first.');
             return;
         }
 
-        UI.setButtonLoading(uploadProductImageButton, true, 'Uploading...');
-
-        try {
-            await AdminProductsApi.uploadImage(productId, fileInput.files[0], requestOptions());
-            setMessage('success', 'Product image updated successfully.');
-            await loadProducts();
-            fillEditProductForm(getProductById(productId));
-        } catch (error) {
-            if (API.isAbortError(error)) {
-                return;
-            }
-            setMessage('danger', AppUI.getErrorMessage(error));
-        } finally {
-            UI.setButtonLoading(uploadProductImageButton, false);
-        }
+        var objectUrl = URL.createObjectURL(fileInput.files[0]);
+        AdminProductsUI.renderEditPreview(editProductImagePreview, {
+            image: objectUrl,
+            name: editProductForm.elements.name.value || 'Preview'
+        });
+        setMessage('info', 'Image preview updated. Click \'Save Changes\' to apply.');
     });
+
 
     deleteProductButton.addEventListener('click', async function () {
         var productId = Number(editProductForm.elements.product_id.value);

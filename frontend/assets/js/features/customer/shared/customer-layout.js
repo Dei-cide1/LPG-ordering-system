@@ -13,13 +13,17 @@
 
         return links.map(function (link) {
             var classes = 'customer-nav-link' + (link.key === activeKey ? ' active' : '');
+            // The rewards link starts hidden and is only revealed after the
+            // async settings check confirms reward_enabled is true.
+            var extraAttrs = link.key === 'rewards' ? ' data-reward-nav="1" style="display:none;"' : '';
+
             if (link.key === activeKey) {
-                return '<span class="' + classes + '" aria-current="page">' +
+                return '<span class="' + classes + '" aria-current="page"' + extraAttrs + '>' +
                     '<span>' + UI.escapeHtml(link.primary) + '</span>' +
                     '</span>';
             }
 
-            return '<a href="' + link.href + '" class="' + classes + '">' +
+            return '<a href="' + link.href + '" class="' + classes + '"' + extraAttrs + '>' +
                 '<span>' + UI.escapeHtml(link.primary) + '</span>' +
                 '</a>';
         }).join('');
@@ -170,24 +174,23 @@
 
     render();
 
-    // After the synchronous render, asynchronously check whether rewards
-    // are enabled. If disabled, hide the rewards nav link in both the
-    // desktop sidebar and the mobile offcanvas.
+    // After render, check reward_enabled from settings.
+    // Rewards nav links start hidden; show them only if enabled.
     (function applyRewardNavVisibility() {
         if (!global.CustomerShellUI || typeof global.CustomerShellUI.getCustomerSettings !== 'function') {
             return;
         }
 
         global.CustomerShellUI.getCustomerSettings().then(function (settings) {
-            // reward_enabled comes back as a boolean from SettingsService
-            // (normalizeRewardEnabled). Treat missing key as enabled.
-            if (settings.reward_enabled === false || settings.reward_enabled === 0) {
-                document.querySelectorAll('a.customer-nav-link[href="/pages/customer/rewards.html"]').forEach(function (el) {
-                    el.style.display = 'none';
-                });
-            }
+            var enabled = settings.reward_enabled !== false && settings.reward_enabled !== 0;
+            document.querySelectorAll('[data-reward-nav="1"]').forEach(function (el) {
+                el.style.display = enabled ? '' : 'none';
+            });
         }).catch(function () {
-            // If settings fail to load, leave the nav unchanged.
+            // On failure, show the link (fail open).
+            document.querySelectorAll('[data-reward-nav="1"]').forEach(function (el) {
+                el.style.display = '';
+            });
         });
     })();
 

@@ -415,6 +415,17 @@
     UI.bindLogout('logoutBtn');
     CustomerShellUI.bindHeaderName();
 
+    // Hide the rewards panel if the admin has disabled the reward feature.
+    // CustomerShellUI.getCustomerSettings() is cached after the first call.
+    var rewardEnabled = true; // optimistic default
+    var rewardsPanel = document.querySelector('.rewards-panel');
+    CustomerShellUI.getCustomerSettings().then(function (settings) {
+        rewardEnabled = settings.reward_enabled !== false && settings.reward_enabled !== 0;
+        if (!rewardEnabled && rewardsPanel) {
+            rewardsPanel.style.display = 'none';
+        }
+    }).catch(function () { /* fail open */ });
+
     function requestOptions() {
         return { signal: pageRequestController.signal };
     }
@@ -564,7 +575,9 @@
             }
             renderVisibleProducts();
             CustomerProductsUI.renderCartSummary(cartCount, cartCountBadge, cartTotal, results[1]);
-            CustomerProductsUI.renderRewards(rewardsNodes(), results[2]);
+            if (rewardEnabled) {
+                CustomerProductsUI.renderRewards(rewardsNodes(), results[2]);
+            }
             state.status = 'success';
 
             if (!isSilent) {
