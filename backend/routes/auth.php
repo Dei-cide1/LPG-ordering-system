@@ -6,6 +6,7 @@ require_once __DIR__ . '/../helpers/utils.php';
 require_once __DIR__ . '/../middleware/auth_jwt.php';
 require_once __DIR__ . '/../middleware/role_check.php';
 require_once __DIR__ . '/../middleware/validation.php';
+require_once __DIR__ . '/../middleware/rate_limiter.php';
 require_once __DIR__ . '/../services/AuthService.php';
 
 $action = $segments[1] ?? null;
@@ -38,6 +39,9 @@ switch ($action) {
             error_response('Method not allowed.', 405);
         }
 
+        // Rate limit: max 5 login attempts per 15 minutes per IP
+        enforce_rate_limit('auth:login', 5, 900);
+
         $authUser = require_auth_or_guest();
         enforce_roles((string) $authUser['role'], ['guest']);
 
@@ -63,6 +67,9 @@ switch ($action) {
             header('Allow: POST');
             error_response('Method not allowed.', 405);
         }
+
+        // Rate limit: max 5 OTP requests per 15 minutes per IP
+        enforce_rate_limit('auth:request-otp', 5, 900);
 
         $authUser = require_auth_or_guest();
         enforce_roles((string) $authUser['role'], ['guest', 'admin']);
@@ -94,6 +101,9 @@ switch ($action) {
             header('Allow: POST');
             error_response('Method not allowed.', 405);
         }
+
+        // Rate limit: max 10 registration attempts per 15 minutes per IP
+        enforce_rate_limit('auth:register', 10, 900);
 
         $authUser = require_auth_or_guest();
         enforce_roles((string) $authUser['role'], ['guest', 'admin']);
@@ -149,6 +159,9 @@ switch ($action) {
             error_response('Method not allowed.', 405);
         }
 
+        // Rate limit: max 5 password reset OTP requests per 15 minutes per IP
+        enforce_rate_limit('auth:request-password-reset-otp', 5, 900);
+
         $authUser = require_auth_or_guest();
         enforce_roles((string) $authUser['role'], ['guest']);
 
@@ -179,6 +192,9 @@ switch ($action) {
             header('Allow: POST');
             error_response('Method not allowed.', 405);
         }
+
+        // Rate limit: max 10 password reset attempts per 15 minutes per IP
+        enforce_rate_limit('auth:reset-password', 10, 900);
 
         $authUser = require_auth_or_guest();
         enforce_roles((string) $authUser['role'], ['guest']);

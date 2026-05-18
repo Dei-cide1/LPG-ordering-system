@@ -242,8 +242,14 @@
         var errorMessage = String(error && error.message || '');
         var lowered = errorMessage.toLowerCase();
 
+        if (error && error.status === 429) {
+            // Toast already shown by getActionErrorMessage; disable submit to prevent hammering
+            setLoading(false);
+            return;
+        }
+
         if (error && error.status === 409) {
-            setFieldError('email', 'This email cannot be used for a new account.');
+            setFieldError('email', 'This email is already registered. Try logging in instead.');
             return;
         }
 

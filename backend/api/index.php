@@ -4,10 +4,14 @@ declare(strict_types=1);
 
 require_once __DIR__ . '/../helpers/utils.php';
 require_once __DIR__ . '/../middleware/validation.php';
+require_once __DIR__ . '/../middleware/rate_limiter.php';
 require_once __DIR__ . '/../services/SystemInfoService.php';
 
 handle_cors_preflight();
 assert_request_size_limits();
+
+// Global blanket: 300 requests per 15 minutes per IP
+enforce_global_rate_limit(300, 900);
 
 //request path = LPG-ordering-system/backend/api/auth/login
 $requestPath = parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH) ?? '/';

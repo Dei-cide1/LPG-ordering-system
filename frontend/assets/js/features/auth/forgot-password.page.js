@@ -218,6 +218,12 @@
         var errorMessage = String(error && error.message || '');
         var lowered = errorMessage.toLowerCase();
 
+        if (error && error.status === 429) {
+            // Toast already shown by getActionErrorMessage; just ensure button is re-enabled
+            setLoading(false);
+            return;
+        }
+
         if (lowered.indexOf('invalid otp') !== -1) {
             otpAttemptsRemaining = Math.max(0, otpAttemptsRemaining - 1);
             updateOtpAttemptsHint();

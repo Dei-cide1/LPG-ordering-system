@@ -56,6 +56,10 @@
 
     switch (String(action || "")) {
       case "login":
+        if (status === 429) {
+          return "Too many login attempts. Please wait 15 minutes and try again.";
+        }
+
         if (status === 401 || status === 403) {
           if (message === "inactive") {
             return "This account is inactive. Please contact support.";
@@ -67,9 +71,12 @@
         return "Unable to sign in right now. Please try again.";
 
       case "request-otp":
-      case "request-password-reset-otp":
         if (status === 429) {
-          return "Please wait before requesting another OTP.";
+          return "Too many OTP requests. Please wait 15 minutes and try again.";
+        }
+
+        if (status === 409) {
+          return "This email is already registered. Try logging in instead.";
         }
 
         if (status === 422 && isEmailFormatError(error)) {
@@ -78,27 +85,62 @@
 
         return "Unable to request an OTP right now. Please try again.";
 
+      case "request-password-reset-otp":
+        if (status === 429) {
+          return "Too many OTP requests. Please wait 15 minutes and try again.";
+        }
+
+        if (status === 404) {
+          return "No account found with that email address.";
+        }
+
+        if (status === 422 && isEmailFormatError(error)) {
+          return "Enter a valid email address before requesting an OTP.";
+        }
+
+        return "Unable to request a password reset OTP right now. Please try again.";
+
       case "register":
-      case "reset-password":
+        if (status === 429) {
+          return "Too many registration attempts. Please wait 15 minutes and try again.";
+        }
+
         if (status === 409) {
           return "This email cannot be used for a new account.";
         }
 
         if (status === 422) {
-          return action === "register"
-            ? "Unable to create the account. Check the OTP and required fields, then try again."
-            : "Unable to reset the password. Check the OTP and required fields, then try again.";
+          return "Unable to create the account. Check the OTP and required fields, then try again.";
         }
 
         if (status === 403) {
-          return action === "register"
-            ? "This registration action is not allowed."
-            : "This password reset action is not allowed.";
+          return "This registration action is not allowed.";
         }
 
-        return action === "register"
-          ? "Unable to create the account right now. Please try again."
-          : "Unable to reset the password right now. Please try again.";
+        return "Unable to create the account right now. Please try again.";
+
+      case "reset-password":
+        if (status === 429) {
+          return "Too many password reset attempts. Please wait 15 minutes and try again.";
+        }
+
+        if (status === 401) {
+          return "Invalid or expired OTP. Please request a new OTP and try again.";
+        }
+
+        if (status === 404) {
+          return "No account found with that email address.";
+        }
+
+        if (status === 422) {
+          return "Unable to reset the password. Check the OTP and required fields, then try again.";
+        }
+
+        if (status === 403) {
+          return "This password reset action is not allowed.";
+        }
+
+        return "Unable to reset the password right now. Please try again.";
 
       default:
         return "Request failed. Please try again.";
