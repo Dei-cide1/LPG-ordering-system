@@ -108,7 +108,6 @@
                 '<div class="admin-order-card__assign row g-2 align-items-end">' +
                 '<div class="col-12"><label class="form-label small fw-semibold">Assign rider</label><select data-role="staff" class="form-select form-select-sm">' + options + '</select></div>' +
                 '<div class="col-12 d-grid"><button type="button" class="btn btn-primary btn-sm" data-action="assign" ' + (order.status === 'Pending' ? '' : 'disabled') + '>Assign Order</button></div>' +
-                (order.status === 'Delivered' ? '<div class="col-12 d-grid mt-2"><button type="button" data-action="view-receipt" data-url="' + global.API_CONFIG.baseUrl + '/orders/' + order.id + '/receipt?token=' + encodeURIComponent(global.Auth.getToken() || '') + '" class="btn btn-outline-secondary btn-sm">Download Receipt</button></div>' : '') +
                 '</div>' +
                 '</div>';
             container.appendChild(card);
@@ -449,15 +448,6 @@
             setMessage('danger', AppUI.getErrorMessage(error));
         } finally {
             UI.setButtonLoading(button, false);
-        }
-    });
-
-    ordersList.addEventListener('click', function(event) {
-        var btn = event.target.closest('button[data-action="view-receipt"]');
-        if (!btn) return;
-        var url = btn.getAttribute('data-url');
-        if (url) {
-            UI.showIframeModal('Order Receipt', url);
         }
     });
 

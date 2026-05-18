@@ -41,14 +41,20 @@
         var cycleTarget = 5;
 
         container.innerHTML =
-            '<p class="text-uppercase small text-secondary fw-semibold mb-2">Progress</p>' +
-            '<h2 class="h4 mb-2">' + completed + ' / ' + cycleTarget + '</h2>' +
-            '<div class="progress mb-3" role="progressbar" aria-valuemin="0" aria-valuemax="' + cycleTarget + '" aria-valuenow="' + Math.min(completed, cycleTarget) + '">' +
-            '<div class="progress-bar bg-success" style="width:' + Math.min((completed / cycleTarget) * 100, 100) + '%"></div>' +
+            '<div class="p-4 bg-primary bg-opacity-10 rounded-4 border border-primary border-opacity-25">' +
+            '<div class="d-flex justify-content-between align-items-center mb-3">' +
+            '<h2 class="h5 text-primary fw-bold mb-0">Reward Progress</h2>' +
+            '<span class="badge bg-primary rounded-pill px-3 py-2 fs-6">' + completed + ' / ' + cycleTarget + ' Orders</span>' +
             '</div>' +
-            '<div class="mb-2">Available ledger balance: <span class="fw-semibold">' + global.UI.escapeHtml(progress.available_redemptions || 0) + '</span></div>' +
-            '<div class="mb-2">Next reward at: <span class="fw-semibold">' + global.UI.escapeHtml(progress.next_reward_at || 'Not available') + '</span></div>' +
-            '<div>Orders left: <span class="fw-semibold">' + global.UI.escapeHtml(progress.orders_left || 0) + '</span></div>';
+            '<div class="progress mb-4" style="height: 12px;" role="progressbar" aria-valuemin="0" aria-valuemax="' + cycleTarget + '" aria-valuenow="' + Math.min(completed, cycleTarget) + '">' +
+            '<div class="progress-bar progress-bar-striped progress-bar-animated bg-primary" style="width:' + Math.min((completed / cycleTarget) * 100, 100) + '%"></div>' +
+            '</div>' +
+            '<div class="row g-3">' +
+            '<div class="col-6 col-md-4"><div class="small text-secondary mb-1">Available Ledger Balance</div><div class="h5 fw-bold text-dark mb-0">' + global.UI.escapeHtml(progress.available_redemptions || 0) + ' <span class="fs-6 fw-normal text-secondary">Items</span></div></div>' +
+            '<div class="col-6 col-md-4"><div class="small text-secondary mb-1">Orders Until Next Reward</div><div class="h5 fw-bold text-dark mb-0">' + global.UI.escapeHtml(progress.orders_left || 0) + ' <span class="fs-6 fw-normal text-secondary">Orders</span></div></div>' +
+            '<div class="col-12 col-md-4"><div class="small text-secondary mb-1">Next Reward At</div><div class="h6 fw-semibold text-dark mb-0">' + global.UI.escapeHtml(progress.next_reward_at || 'Not available') + '</div></div>' +
+            '</div>' +
+            '</div>';
     }
 
     function renderCatalog(container, catalog) {
@@ -63,31 +69,31 @@
         }
 
         container.innerHTML =
-            '<div class="d-flex justify-content-between align-items-start gap-3 mb-3">' +
+            '<div class="d-flex justify-content-between align-items-center mb-4">' +
             '<div>' +
-            '<p class="text-uppercase small text-secondary fw-semibold mb-2">Reward Ledger</p>' +
-            '<h2 class="h5 mb-1">Available Balances</h2>' +
-            '<div class="small text-secondary">Rewards stay here until you explicitly attach them during checkout.</div>' +
+            '<h2 class="h5 fw-bold mb-1">Reward Inventory</h2>' +
+            '<div class="small text-secondary">Items available for redemption</div>' +
             '</div>' +
-            '<a href="/pages/customer/checkout.html" class="btn btn-outline-secondary btn-sm">Open Checkout</a>' +
+            '<a href="/pages/customer/checkout.html" class="btn btn-dark btn-sm rounded-pill px-3">Redeem Now</a>' +
             '</div>' +
+            '<div class="d-flex flex-column gap-3">' +
             products.map(function (product) {
                 var availableQuantity = Number(product.available_quantity || 0);
                 return '' +
-                    '<div class="border rounded-3 p-3 mb-3">' +
-                    '<div class="d-flex justify-content-between gap-3">' +
-                    '<div>' +
-                    '<div class="fw-semibold">' + global.UI.escapeHtml(product.name || 'Reward Item') + '</div>' +
-                    '<div class="small text-secondary">' + global.UI.escapeHtml(product.size || 'Reward item') + '</div>' +
-                    '<div class="small text-secondary mt-1">Available quantity: ' + availableQuantity + '</div>' +
+                    '<div class="card border-0 bg-light rounded-4">' +
+                    '<div class="card-body p-3 d-flex align-items-center gap-3">' +
+                    '<div class="bg-white rounded-3 p-2 shadow-sm d-flex align-items-center justify-content-center" style="width: 60px; height: 60px;">' +
+                    '<svg xmlns="http://www.w3.org/2000/svg" width="30" height="30" fill="var(--bs-primary)" class="bi bi-gift" viewBox="0 0 16 16"><path d="M3 2.5a2.5 2.5 0 0 1 5 0 2.5 2.5 0 0 1 5 0v.006c0 .07 0 .27-.038.494H15a1 1 0 0 1 1 1v2a1 1 0 0 1-1 1v7.5a1.5 1.5 0 0 1-1.5 1.5h-11A1.5 1.5 0 0 1 1 14.5V7a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h2.038A2.968 2.968 0 0 1 3 2.506V2.5zm1.068.5H7v-.5a1.5 1.5 0 1 0-3 0c0 .085.002.274.045.43a.522.522 0 0 0 .023.07zM9 3h2.932a.56.56 0 0 0 .023-.07c.043-.156.045-.345.045-.43a1.5 1.5 0 0 0-3 0v.5zM1 4v2h6V4H1zm8 0v2h6V4H9zm5 3H9v8h4.5a.5.5 0 0 0 .5-.5V7zm-7 8V7H2v7.5a.5.5 0 0 0 .5.5H7z"/></svg>' +
                     '</div>' +
-                    '<div class="text-end">' +
-                    '<div class="small text-secondary">Checkout price</div>' +
-                    '<div class="fw-semibold">PHP 0.00</div>' +
+                    '<div class="flex-grow-1">' +
+                    '<div class="fw-bold text-dark">' + global.UI.escapeHtml(product.name || 'Reward Item') + '</div>' +
+                    '<div class="small text-secondary mb-1">' + global.UI.escapeHtml(product.size || 'Reward item') + '</div>' +
+                    '<span class="badge bg-success bg-opacity-10 text-success border border-success border-opacity-25 rounded-pill">In Stock: ' + availableQuantity + '</span>' +
                     '</div>' +
                     '</div>' +
                     '</div>';
-            }).join('');
+            }).join('') +
+            '</div>';
     }
 
     function renderGuide(container, catalog) {
@@ -97,14 +103,19 @@
 
         var availableRedemptions = Number(catalog && catalog.available_redemptions || 0);
         container.innerHTML =
-            '<div class="border rounded-3 p-3 bg-white shadow-sm">' +
-            '<h2 class="h5 mb-2">How Redemption Works</h2>' +
-            '<p class="text-secondary mb-2">Rewards no longer create separate orders. Checkout is now the only place where reward items can be attached.</p>' +
-            '<p class="text-secondary mb-0">' +
+            '<div class="alert alert-info border-0 shadow-sm rounded-4 p-4 d-flex align-items-start gap-3 m-0">' +
+            '<div class="bg-white rounded-circle p-2 text-info shadow-sm d-none d-md-flex align-items-center justify-content-center">' +
+            '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" fill="currentColor" class="bi bi-info-circle-fill" viewBox="0 0 16 16"><path d="M8 16A8 8 0 1 0 8 0a8 8 0 0 0 0 16zm.93-9.412-1 4.705c-.07.34.029.533.304.533.194 0 .487-.07.686-.246l-.088.416c-.287.346-.92.598-1.465.598-.703 0-1.002-.422-.808-1.319l.738-3.468c.064-.293.006-.399-.287-.47l-.451-.081.082-.381 2.29-.287zM8 5.5a1 1 0 1 1 0-2 1 1 0 0 1 0 2z"/></svg>' +
+            '</div>' +
+            '<div>' +
+            '<h2 class="h5 fw-bold text-info-emphasis mb-2">How Redemption Works</h2>' +
+            '<p class="text-info-emphasis mb-2">Rewards are no longer processed as separate orders. Instead, they are added directly to your standard LPG orders.</p>' +
+            '<p class="text-info-emphasis fw-semibold mb-0">' +
             (availableRedemptions > 0
-                ? 'When you are ready, open checkout, switch on Redeem rewards, and place one combined order. Checkout attaches the available ledger balance automatically.'
-                : 'Complete more delivered orders to build reward balance, then redeem it during checkout when available.') +
+                ? 'You currently have rewards available! When placing your next order, simply turn on the "Redeem rewards" switch at checkout.'
+                : 'Keep ordering to unlock your next reward. Once unlocked, you can redeem it instantly during checkout.') +
             '</p>' +
+            '</div>' +
             '</div>';
     }
 
@@ -121,23 +132,28 @@
         }
 
         container.innerHTML =
-            '<h2 class="h5 mb-3">Reward History</h2>' +
+            '<h2 class="h5 fw-bold mb-4">Claim History</h2>' +
+            '<div class="timeline-container ms-2">' +
             historyItems.map(function (item) {
                 var orderLabel = item.order_number || ('#' + item.id);
                 return '' +
-                    '<div class="border rounded-3 p-3 mb-3">' +
-                    '<div class="d-flex justify-content-between align-items-center">' +
-                    '<div>' +
-                    '<div class="fw-semibold">Order ' + global.UI.escapeHtml(orderLabel) + '</div>' +
-                    '<div class="small text-secondary">Delivered: ' + global.UI.dateTime(item.delivery_date) + '</div>' +
+                    '<div class="border-start border-2 border-primary border-opacity-25 ps-4 pb-4 position-relative">' +
+                    '<div class="position-absolute bg-primary rounded-circle" style="width: 14px; height: 14px; left: -8px; top: 0;"></div>' +
+                    '<div class="card border-0 shadow-sm rounded-4">' +
+                    '<div class="card-body p-3">' +
+                    '<div class="d-flex justify-content-between align-items-center mb-2">' +
+                    '<span class="fw-bold text-primary">Order ' + global.UI.escapeHtml(orderLabel) + '</span>' +
+                    '<span class="badge bg-light text-dark border">' + global.UI.dateTime(item.delivery_date) + '</span>' +
                     '</div>' +
-                    '<div class="text-end">' +
-                    '<div class="fw-semibold">' + global.UI.escapeHtml(item.reward_items) + '</div>' +
-                    '<div class="small text-secondary">Qty: ' + item.reward_quantity + '</div>' +
+                    '<div class="d-flex align-items-center gap-2">' +
+                    '<span class="fw-semibold text-dark">' + global.UI.escapeHtml(item.reward_items) + '</span>' +
+                    '<span class="text-secondary small">&times; ' + item.reward_quantity + '</span>' +
+                    '</div>' +
                     '</div>' +
                     '</div>' +
                     '</div>';
-            }).join('');
+            }).join('') +
+            '</div>';
     }
 
     function rewardProgressSkeleton() {
