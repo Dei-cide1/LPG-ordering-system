@@ -370,9 +370,9 @@ switch ($action) {
                         $adminService->updateUserPassword(
                             $adminId,
                             $userId,
-                            $payload['new_password']
+                            (string) $payload['new_password']
                         );
-                        success_response(null, 'User password updated successfully.');
+                        success_response([], 'User password updated successfully.');
                     } catch (RuntimeException $e) {
                         error_response($e->getMessage(), 422);
                     } catch (Throwable $e) {

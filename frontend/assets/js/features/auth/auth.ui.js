@@ -110,7 +110,7 @@
         }
 
         if (status === 422) {
-          return "Unable to create the account. Check the OTP and required fields, then try again.";
+          return (error && error.message) ? error.message : "Unable to create the account. Check the OTP and required fields, then try again.";
         }
 
         if (status === 403) {
@@ -133,7 +133,7 @@
         }
 
         if (status === 422) {
-          return "Unable to reset the password. Check the OTP and required fields, then try again.";
+          return (error && error.message) ? error.message : "Unable to reset the password. Check the OTP and required fields, then try again.";
         }
 
         if (status === 403) {

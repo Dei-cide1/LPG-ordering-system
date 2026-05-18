@@ -467,6 +467,33 @@
     var editEmailForm = document.getElementById('editEmailForm');
     var editPasswordForm = document.getElementById('editPasswordForm');
 
+    // Per-modal alert nodes — errors appear inside the open modal, not behind it.
+    var editProfileMessage = document.getElementById('editProfileMessage');
+    var editEmailMessage = document.getElementById('editEmailMessage');
+    var editPasswordMessage = document.getElementById('editPasswordMessage');
+
+    function setModalMessage(node, type, text) {
+        if (!node) return;
+        UI.setAlert(node, type, text);
+    }
+
+    // Clear modal alerts when re-opening so stale errors don't persist.
+    if (editProfileModalElement) {
+        editProfileModalElement.addEventListener('show.bs.modal', function () {
+            setModalMessage(editProfileMessage, '', '');
+        });
+    }
+    if (editEmailModalElement) {
+        editEmailModalElement.addEventListener('show.bs.modal', function () {
+            setModalMessage(editEmailMessage, '', '');
+        });
+    }
+    if (editPasswordModalElement) {
+        editPasswordModalElement.addEventListener('show.bs.modal', function () {
+            setModalMessage(editPasswordMessage, '', '');
+        });
+    }
+
     document.body.addEventListener('click', function (event) {
         var actionBtn = event.target.closest('button[data-action^="edit-"]');
         if (!actionBtn) return;
@@ -504,13 +531,15 @@
             };
             var userId = formData.get('user_id');
 
+            setModalMessage(editProfileMessage, '', '');
+
             if (!payload.name || !payload.contact_number) {
-                setMessage('danger', 'Name and Contact Number are required.');
+                setModalMessage(editProfileMessage, 'danger', 'Name and Contact Number are required.');
                 return;
             }
 
             if (!CONTACT_NUMBER_PATTERN.test(payload.contact_number)) {
-                setMessage('danger', 'Contact number must be exactly 11 digits.');
+                setModalMessage(editProfileMessage, 'danger', 'Contact number must be exactly 11 digits.');
                 return;
             }
 
@@ -519,13 +548,13 @@
 
             try {
                 await AdminUsersApi.updateUserProfile(userId, payload, requestOptions());
-                setMessage('success', 'User profile updated successfully.');
                 editProfileModal.hide();
+                setMessage('success', 'User profile updated successfully.');
                 if (view === 'riders') await loadRiders(false);
                 else await loadCustomers();
             } catch (error) {
                 if (API.isAbortError(error)) return;
-                setMessage('danger', AppUI.getErrorMessage(error));
+                setModalMessage(editProfileMessage, 'danger', AppUI.getErrorMessage(error));
             } finally {
                 UI.setButtonLoading(submitBtn, false);
             }
@@ -539,8 +568,10 @@
             var email = String(formData.get('email') || '').trim().toLowerCase();
             var userId = formData.get('user_id');
 
+            setModalMessage(editEmailMessage, '', '');
+
             if (!email) {
-                setMessage('danger', 'Email is required.');
+                setModalMessage(editEmailMessage, 'danger', 'Email is required.');
                 return;
             }
 
@@ -549,13 +580,13 @@
 
             try {
                 await AdminUsersApi.updateUserEmail(userId, email, requestOptions());
-                setMessage('success', 'User email updated successfully.');
                 editEmailModal.hide();
+                setMessage('success', 'User email updated successfully.');
                 if (view === 'riders') await loadRiders(false);
                 else await loadCustomers();
             } catch (error) {
                 if (API.isAbortError(error)) return;
-                setMessage('danger', AppUI.getErrorMessage(error));
+                setModalMessage(editEmailMessage, 'danger', AppUI.getErrorMessage(error));
             } finally {
                 UI.setButtonLoading(submitBtn, false);
             }
@@ -570,18 +601,20 @@
             var confirmPassword = String(formData.get('confirm_new_password') || '');
             var userId = formData.get('user_id');
 
+            setModalMessage(editPasswordMessage, '', '');
+
             if (!password || !confirmPassword) {
-                setMessage('danger', 'Both password fields are required.');
+                setModalMessage(editPasswordMessage, 'danger', 'Both password fields are required.');
                 return;
             }
 
             if (!PASSWORD_PATTERN.test(password)) {
-                setMessage('danger', 'Password must be at least 8 characters and include uppercase, lowercase, and a special character.');
+                setModalMessage(editPasswordMessage, 'danger', 'Password must be at least 8 characters and include uppercase, lowercase, and a special character.');
                 return;
             }
 
             if (password !== confirmPassword) {
-                setMessage('danger', 'Passwords do not match.');
+                setModalMessage(editPasswordMessage, 'danger', 'Passwords do not match.');
                 return;
             }
 
@@ -590,11 +623,12 @@
 
             try {
                 await AdminUsersApi.updateUserPassword(userId, password, requestOptions());
-                setMessage('success', 'User password changed successfully.');
                 editPasswordModal.hide();
+                setMessage('success', 'User password changed successfully.');
             } catch (error) {
                 if (API.isAbortError(error)) return;
-                setMessage('danger', AppUI.getErrorMessage(error));
+                // Show API errors (e.g. "password must be different") inside the modal.
+                setModalMessage(editPasswordMessage, 'danger', AppUI.getErrorMessage(error));
             } finally {
                 UI.setButtonLoading(submitBtn, false);
             }
