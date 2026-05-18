@@ -1,34 +1,6 @@
 /* Landing Page CSS */
 
-.landing-container {
-    height: calc(100vh - 73px); /* 73px is approx navbar height */
-    overflow: hidden;
-    position: relative;
-    width: 100%;
-}
 
-#landingContent {
-    display: flex;
-    flex-direction: row;
-    width: 300vw;
-    height: 100%;
-    transition: transform 0.4s cubic-bezier(0.25, 0.8, 0.25, 1);
-}
-
-#landingContent .tab-pane {
-    display: block !important;
-    opacity: 1 !important;
-    width: 100vw;
-    height: 100%;
-    overflow-y: auto;
-    overflow-x: hidden;
-    flex-shrink: 0;
-}
-
-/* Hide Bootstrap's default active class hiding mechanism */
-#landingContent .tab-pane:not(.active) {
-    display: block !important;
-}
 
 /* Landing Top Nav styles mimicking customer-nav-link horizontally */
 .landing-top-nav {
