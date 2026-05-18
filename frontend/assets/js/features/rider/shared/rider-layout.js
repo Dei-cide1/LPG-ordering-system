@@ -137,6 +137,10 @@
         if (global.RiderShared && typeof global.RiderShared.applyNav === 'function') {
             global.RiderShared.applyNav(activeKey);
         }
+
+        if (global.AppUI && typeof global.AppUI.bindFooterSupportInfo === 'function') {
+            global.AppUI.bindFooterSupportInfo();
+        }
     }
 
     render();

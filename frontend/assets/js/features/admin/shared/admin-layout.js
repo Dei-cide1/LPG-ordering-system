@@ -181,6 +181,10 @@
                 header.classList.add('header-scrolled');
             }
         }
+
+        if (global.AppUI && typeof global.AppUI.bindFooterSupportInfo === 'function') {
+            global.AppUI.bindFooterSupportInfo();
+        }
     }
 
     render();

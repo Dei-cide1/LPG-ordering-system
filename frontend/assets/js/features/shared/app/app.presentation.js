@@ -104,15 +104,15 @@
             '<ul class="list-unstyled mb-0 d-grid gap-2 ' + textMuted + '">' +
             '<li class="d-flex justify-content-start justify-content-md-end align-items-center gap-2">' +
             '<span class="fw-medium">Email:</span>' +
-            '<span id="customerSupportEmail" class="fw-semibold ' + textBold + '">support@ajtradings.com</span>' +
+            '<span id="customerSupportEmail" class="fw-semibold ' + textBold + '">...</span>' +
             '</li>' +
             '<li class="d-flex justify-content-start justify-content-md-end align-items-center gap-2">' +
             '<span class="fw-medium">Phone:</span>' +
-            '<span id="customerSupportPhone" class="fw-semibold ' + textBold + '">0912 345 6789</span>' +
+            '<span id="customerSupportPhone" class="fw-semibold ' + textBold + '">...</span>' +
             '</li>' +
             '<li class="d-flex justify-content-start justify-content-md-end align-items-center gap-2">' +
             '<span class="fw-medium">Hours:</span>' +
-            '<span id="customerSupportHours" class="fw-semibold ' + textBold + '">8:00 AM - 5:00 PM (Mon-Sat)</span>' +
+            '<span id="customerSupportHours" class="fw-semibold ' + textBold + '">...</span>' +
             '</li>' +
             '</ul>' +
             '</div>' +
@@ -129,11 +129,51 @@
             '</footer>';
     }
 
+    var publicSettingsPromise = null;
+
+    function getPublicSettings() {
+        if (publicSettingsPromise) {
+            return publicSettingsPromise;
+        }
+
+        publicSettingsPromise = global.API.get('settings').then(function (response) {
+            return global.UI.payloadOf(response).settings || {};
+        }).catch(function () {
+            return {};
+        });
+
+        return publicSettingsPromise;
+    }
+
+    function bindFooterSupportInfo() {
+        var emailNode = document.getElementById('customerSupportEmail');
+        var phoneNode = document.getElementById('customerSupportPhone');
+        var hoursNode = document.getElementById('customerSupportHours');
+
+        if (!emailNode && !phoneNode && !hoursNode) {
+            return; // Not found in DOM yet
+        }
+
+        getPublicSettings().then(function (settings) {
+            if (emailNode) emailNode.textContent = settings.contact_email || 'Not available';
+            if (phoneNode) phoneNode.textContent = settings.contact_phone || 'Not available';
+            if (hoursNode) {
+                if (settings.opening_time && settings.closing_time) {
+                    hoursNode.textContent = settings.opening_time + ' - ' + settings.closing_time;
+                } else {
+                    hoursNode.textContent = 'Not available';
+                }
+            }
+        });
+    }
+
     global.AppUI = {
         roleLabel: roleLabel,
         presentationText: presentationText,
         statusBadge: statusBadge,
         getErrorMessage: getErrorMessage,
-        appFooter: appFooter
+        appFooter: appFooter,
+        getPublicSettings: getPublicSettings,
+        bindFooterSupportInfo: bindFooterSupportInfo
     };
 })(window);
