@@ -1,0 +1,97 @@
+/* Landing Page CSS */
+
+.landing-container {
+    height: calc(100vh - 73px); /* 73px is approx navbar height */
+    overflow: hidden;
+    position: relative;
+    width: 100%;
+}
+
+#landingContent {
+    display: flex;
+    flex-direction: row;
+    width: 300vw;
+    height: 100%;
+    transition: transform 0.4s cubic-bezier(0.25, 0.8, 0.25, 1);
+}
+
+#landingContent .tab-pane {
+    display: block !important;
+    opacity: 1 !important;
+    width: 100vw;
+    height: 100%;
+    overflow-y: auto;
+    overflow-x: hidden;
+    flex-shrink: 0;
+}
+
+/* Hide Bootstrap's default active class hiding mechanism */
+#landingContent .tab-pane:not(.active) {
+    display: block !important;
+}
+
+/* Navigation Indicator Animation */
+.landing-nav-wrapper {
+    background-color: var(--bs-light);
+    border-radius: 50rem;
+    padding: 0.25rem;
+    display: inline-block;
+}
+
+.landing-nav-pills {
+    display: inline-flex;
+    position: relative;
+    border: none;
+    margin: 0;
+    padding: 0;
+}
+
+.landing-nav-pills .nav-link {
+    border-radius: 50rem;
+    color: var(--bs-secondary);
+    font-weight: 500;
+    padding: 0.5rem 1.25rem;
+    transition: color 0.3s ease;
+    border: none;
+    background: transparent;
+    z-index: 2;
+}
+
+.landing-nav-pills .nav-link.active {
+    color: var(--aj-green);
+    background: transparent;
+}
+
+.landing-nav-indicator {
+    position: absolute;
+    top: 0;
+    left: 0;
+    height: 100%;
+    background-color: #fff;
+    border-radius: 50rem;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+    transition: transform 0.3s cubic-bezier(0.25, 0.8, 0.25, 1), width 0.3s cubic-bezier(0.25, 0.8, 0.25, 1);
+    z-index: 1;
+}
+
+/* Category Filter Bar */
+.category-btn {
+    color: var(--bs-secondary);
+    transition: all 0.2s;
+}
+.category-btn:hover {
+    color: var(--aj-green);
+    background-color: rgba(31, 122, 69, 0.05) !important;
+}
+.category-btn.active {
+    color: var(--aj-green);
+    background-color: rgba(31, 122, 69, 0.1) !important;
+}
+
+/* Product Card reused styles */
+.product-card {
+    transition: transform 0.2s;
+}
+.product-card:hover {
+    transform: translateY(-4px);
+}

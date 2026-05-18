@@ -90,6 +90,10 @@ switch ($group) {
         require_once __DIR__ . '/../routes/admin.php';
         break;
 
+    case 'settings':
+        require_once __DIR__ . '/../routes/settings.php';
+        break;
+
     default:
         error_response('Invalid route.', 404);
 }
