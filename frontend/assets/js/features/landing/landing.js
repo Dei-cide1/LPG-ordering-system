@@ -436,6 +436,132 @@
                 }
             });
         }
+
+        if (forgotPasswordForm) {
+            var fpEmailInput = document.getElementById('fpEmail');
+            var fpOtpInput = document.getElementById('fpOtpCode');
+            var fpPasswordInput = document.getElementById('fpPassword');
+            var fpConfirmPasswordInput = document.getElementById('fpConfirmPassword');
+            var fpRequestOtpBtn = document.getElementById('fpRequestOtpBtn');
+            var fpSubmitBtn = document.getElementById('fpSubmitBtn');
+            var fpMessage = document.getElementById('fpFormMessage');
+            var fpDetailsFieldset = document.getElementById('fpDetailsFieldset');
+            var fpDetailsStepCard = document.getElementById('fpDetailsStepCard');
+
+            var fpOtpRequestedForEmail = '';
+            var fpOtpCooldownRemaining = 0;
+            var fpOtpCooldownHandle = null;
+
+            function clearFpErrors() {
+                var inputs = forgotPasswordForm.querySelectorAll('.is-invalid');
+                for (var i = 0; i < inputs.length; i++) {
+                    inputs[i].classList.remove('is-invalid');
+                }
+                global.AuthPagesUI.setMessage(fpMessage, '', false);
+            }
+
+            function setFpError(inputId, message) {
+                var input = document.getElementById(inputId);
+                var errorDiv = document.getElementById(inputId + 'Error');
+                if (input && errorDiv) {
+                    input.classList.add('is-invalid');
+                    errorDiv.textContent = message;
+                }
+            }
+
+            function updateFpOtpCooldownUi() {
+                if (fpOtpCooldownRemaining > 0) {
+                    fpRequestOtpBtn.disabled = true;
+                    fpRequestOtpBtn.textContent = 'Request OTP (' + fpOtpCooldownRemaining + 's)';
+                } else {
+                    fpRequestOtpBtn.disabled = false;
+                    fpRequestOtpBtn.textContent = 'Request OTP';
+                }
+            }
+
+            fpRequestOtpBtn.addEventListener('click', async function () {
+                clearFpErrors();
+                var email = fpEmailInput.value.trim();
+                if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+                    setFpError('fpEmail', 'Enter a valid email.');
+                    return;
+                }
+                if (fpOtpCooldownRemaining > 0) return;
+
+                global.AuthPagesUI.setLoading(fpRequestOtpBtn, true, 'Sending...', 'Request OTP');
+                try {
+                    await global.Auth.requestPasswordResetOtp(email);
+                    fpOtpRequestedForEmail = email;
+                    fpDetailsFieldset.disabled = false;
+                    fpDetailsStepCard.classList.remove('is-disabled');
+                    global.AuthPagesUI.setMessage(fpMessage, 'OTP sent successfully. Check your email.', false);
+
+                    fpOtpCooldownRemaining = 60;
+                    updateFpOtpCooldownUi();
+                    fpOtpCooldownHandle = setInterval(function () {
+                        fpOtpCooldownRemaining--;
+                        updateFpOtpCooldownUi();
+                        if (fpOtpCooldownRemaining <= 0) clearInterval(fpOtpCooldownHandle);
+                    }, 1000);
+                } catch (e) {
+                    setFpError('fpEmail', global.AuthPagesUI.getActionErrorMessage('request-password-reset-otp', e));
+                } finally {
+                    if (fpOtpCooldownRemaining <= 0) global.AuthPagesUI.setLoading(fpRequestOtpBtn, false, '', 'Request OTP');
+                }
+            });
+
+            forgotPasswordForm.addEventListener('submit', async function (e) {
+                e.preventDefault();
+                clearFpErrors();
+
+                var hasError = false;
+                var email = fpEmailInput.value.trim();
+                var otpCode = fpOtpInput.value.trim();
+                var password = fpPasswordInput.value;
+                var confirmPassword = fpConfirmPasswordInput.value;
+
+                if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { setFpError('fpEmail', 'Enter a valid email.'); hasError = true; }
+                if (!otpCode) { setFpError('fpOtpCode', 'OTP is required.'); hasError = true; }
+                if (!password || password.length < 8) {
+                    setFpError('fpPassword', 'Password must be at least 8 characters.');
+                    hasError = true;
+                } else if (!/^(?=.*[a-z])(?=.*[A-Z])(?=.*[^A-Za-z0-9]).{8,}$/.test(password)) {
+                    setFpError('fpPassword', 'Must include uppercase, lowercase, & special char.');
+                    hasError = true;
+                }
+                if (password !== confirmPassword) {
+                    setFpError('fpConfirmPassword', 'Passwords do not match.');
+                    hasError = true;
+                }
+
+                if (hasError) return;
+
+                var payload = {
+                    email: email,
+                    otp_code: otpCode,
+                    new_password: password
+                };
+
+                global.AuthPagesUI.setLoading(fpSubmitBtn, true, 'Resetting...', 'Reset Password');
+                try {
+                    await global.Auth.resetPassword(payload);
+                    global.AuthPagesUI.setMessage(fpMessage, 'Password reset successful. You can now login with your new password.', false);
+                    setTimeout(() => {
+                        window.location.href = '/';
+                    }, 2000);
+                } catch (e) {
+                    var msg = global.AuthPagesUI.getActionErrorMessage('reset-password', e);
+                    if (msg.toLowerCase().indexOf('otp') !== -1) {
+                        setFpError('fpOtpCode', msg);
+                    } else if (msg.toLowerCase().indexOf('email') !== -1) {
+                        setFpError('fpEmail', msg);
+                    } else {
+                        global.AuthPagesUI.setMessage(fpMessage, msg, true);
+                    }
+                    global.AuthPagesUI.setLoading(fpSubmitBtn, false, '', 'Reset Password');
+                }
+            });
+        }
     }
 
     setupAuthForms();
