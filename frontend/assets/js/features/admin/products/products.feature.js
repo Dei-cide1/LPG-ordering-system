@@ -366,6 +366,8 @@
     var editIsRewardCheckbox = document.getElementById('editProductIsReward');
     var createRewardPriceInput = document.getElementById('productRewardPrice');
     var editRewardPriceInput = document.getElementById('editProductRewardPrice');
+    var productSizeInput = document.getElementById('productSize');
+    var editProductSizeInput = document.getElementById('editProductSize');
     var state = {
         status: 'init',
         error: null,
@@ -440,6 +442,26 @@
         editIsRewardCheckbox.addEventListener('change', function () {
             applyRewardMode(editProductSizeField, editProductPriceFields, editProductRewardPriceField, editIsRewardCheckbox.checked);
         });
+    }
+
+    function formatSizeInput(event) {
+        var input = event.target;
+        var value = String(input.value || '').trim();
+        if (value && /^\d+(?:\.\d+)?$/.test(value)) {
+            input.value = value + 'kg';
+        } else if (value && /^\d+(?:\.\d+)?\s+kg$/i.test(value)) {
+            input.value = value.replace(/\s+kg$/i, 'kg');
+        } else if (value && /^\d+(?:\.\d+)?kg$/i.test(value)) {
+            input.value = value.toLowerCase();
+        }
+    }
+
+    if (productSizeInput) {
+        productSizeInput.addEventListener('blur', formatSizeInput);
+    }
+
+    if (editProductSizeInput) {
+        editProductSizeInput.addEventListener('blur', formatSizeInput);
     }
 
     function requestOptions() {

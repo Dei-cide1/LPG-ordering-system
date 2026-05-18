@@ -59,14 +59,41 @@
         return Number(product && product.is_reward || 0) === 1;
     }
 
+    /**
+     * Parse the numeric kg value from a size string.
+     * '11kg' → 11, '11 KG' → 11, '11' → 11, '11.5kg' → 11.5, '' → null
+     */
+    function parseSizeKg(size) {
+        if (!size) return null;
+        var match = String(size).match(/^\s*(\d+(?:\.\d+)?)\s*kg?\s*$/i);
+        return match ? parseFloat(match[1]) : null;
+    }
+
+    /**
+     * Map a size string to a category key.
+     *   1–5kg    → 'portable'
+     *   6–15kg   → 'household'
+     *   16–49kg  → 'commercial'
+     *   50kg+    → 'industrial'
+     *   unknown  → '' (no category)
+     */
+    function getCategoryForSize(size) {
+        var kg = parseSizeKg(size);
+        if (kg === null) return '';
+        if (kg >= 1  && kg <= 5)  return 'portable';
+        if (kg >= 6  && kg <= 15) return 'household';
+        if (kg >= 16 && kg <= 49) return 'commercial';
+        if (kg >= 50)             return 'industrial';
+        return '';
+    }
+
     function filterProducts(products, filters) {
         var search = String(filters && filters.search || '').trim().toLowerCase();
-        var size = String(filters && filters.size || '').trim().toLowerCase();
+        var category = String(filters && filters.category || '').trim().toLowerCase();
         var stock = String(filters && filters.stock || '').trim().toLowerCase();
 
         return (Array.isArray(products) ? products : []).filter(function (product) {
             var stockQuantity = Number(product.stock_quantity || 0);
-            var productSize = String(product.size || '').trim().toLowerCase();
             var haystack = [
                 String(product.id || ''),
                 String(product.name || ''),
@@ -74,10 +101,10 @@
             ].join(' ').toLowerCase();
 
             var matchesSearch = !search || haystack.indexOf(search) !== -1;
-            var matchesSize = !size || productSize === size;
+            var matchesCategory = !category || getCategoryForSize(product.size) === category;
             var matchesStock = !stock || (stock === 'in_stock' ? stockQuantity > 0 : stockQuantity <= 0);
 
-            return matchesSearch && matchesSize && matchesStock;
+            return matchesSearch && matchesCategory && matchesStock;
         });
     }
 
@@ -368,8 +395,9 @@
     });
 
     var customerProductSearchInput = headerControls ? headerControls.searchInput : null;
-    var customerProductSizeFilter = document.getElementById('customerProductSizeFilter');
+    var customerProductCategoryFilter = document.getElementById('customerProductCategoryFilter');
     var customerProductStockFilter = document.getElementById('customerProductStockFilter');
+    var categoryFilterBar = document.getElementById('categoryFilterBar');
     var resetCustomerProductsFilterBtn = document.getElementById('resetCustomerProductsFilterBtn');
     var cartCount = document.getElementById('cartCount');
     var cartCountBadge = document.getElementById('cartCountBadge');
@@ -399,7 +427,7 @@
         products: [],
         filters: {
             search: '',
-            size: '',
+            category: '',
             stock: ''
         }
     };
@@ -467,34 +495,23 @@
         if (customerProductSearchInput) {
             customerProductSearchInput.value = state.filters.search;
         }
-        if (customerProductSizeFilter) {
-            customerProductSizeFilter.value = state.filters.size;
+        if (customerProductCategoryFilter) {
+            customerProductCategoryFilter.value = state.filters.category;
         }
         if (customerProductStockFilter) {
             customerProductStockFilter.value = state.filters.stock;
         }
-    }
-
-    function syncSizeFilterOptions(products) {
-        if (!customerProductSizeFilter) {
-            return;
-        }
-
-        var sizes = [];
-        (Array.isArray(products) ? products : []).forEach(function (product) {
-            var size = String(product.size || '').trim();
-            if (!size || sizes.indexOf(size) !== -1) {
-                return;
+        
+        if (categoryFilterBar) {
+            var btns = categoryFilterBar.querySelectorAll('.category-btn');
+            for (var i = 0; i < btns.length; i++) {
+                var btnCat = String(btns[i].getAttribute('data-category') || '');
+                if (btnCat === state.filters.category) {
+                    btns[i].classList.add('active');
+                } else {
+                    btns[i].classList.remove('active');
+                }
             }
-            sizes.push(size);
-        });
-
-        customerProductSizeFilter.innerHTML = '<option value="">All sizes</option>' + sizes.map(function (size) {
-            return '<option value="' + UI.escapeHtml(size) + '">' + UI.escapeHtml(size) + '</option>';
-        }).join('');
-
-        if (state.filters.size && sizes.indexOf(state.filters.size) === -1) {
-            state.filters.size = '';
         }
     }
 
@@ -569,7 +586,6 @@
             var products = results[0];
             state.products = products.slice();
             rebuildProductMap(products);
-            syncSizeFilterOptions(state.products);
             if (!isSilent) {
                 syncFilterControls();
             }
@@ -705,9 +721,20 @@
         });
     }
 
-    if (customerProductSizeFilter) {
-        customerProductSizeFilter.addEventListener('change', function () {
-            state.filters.size = customerProductSizeFilter.value || '';
+    if (customerProductCategoryFilter) {
+        customerProductCategoryFilter.addEventListener('change', function () {
+            state.filters.category = customerProductCategoryFilter.value || '';
+            syncFilterControls();
+            renderVisibleProducts();
+        });
+    }
+    
+    if (categoryFilterBar) {
+        categoryFilterBar.addEventListener('click', function (e) {
+            var btn = e.target.closest('.category-btn');
+            if (!btn) return;
+            state.filters.category = String(btn.getAttribute('data-category') || '');
+            syncFilterControls();
             renderVisibleProducts();
         });
     }
@@ -723,7 +750,7 @@
         resetCustomerProductsFilterBtn.addEventListener('click', function () {
             state.filters = {
                 search: state.filters.search,
-                size: '',
+                category: '',
                 stock: ''
             };
             syncFilterControls();
