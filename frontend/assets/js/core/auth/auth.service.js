@@ -129,6 +129,9 @@
 
         var response = await global.API.post('auth/register', {
             name: String(payload && payload.name ? payload.name : '').trim(),
+            first_name: String(payload && payload.first_name ? payload.first_name : '').trim(),
+            middle_name: String(payload && payload.middle_name ? payload.middle_name : '').trim(),
+            last_name: String(payload && payload.last_name ? payload.last_name : '').trim(),
             email: String(payload && payload.email ? payload.email : '').trim(),
             password: String(payload && payload.password ? payload.password : ''),
             otp_code: String(payload && payload.otp_code ? payload.otp_code : '').trim(),
