@@ -30,7 +30,7 @@ body[data-page="landing"] .customer-header.header-scrolled {
     max-width: 100% !important;
     border-radius: 0 !important;
     background: rgba(5, 18, 10, 0.82) !important;
-    border-color: transparent transparent rgba(255,255,255,0.1) transparent !important;
+    border-color: transparent transparent rgba(255, 255, 255, 0.1) transparent !important;
     box-shadow: 0 2px 16px rgba(0, 0, 0, 0.3) !important;
 }
 
@@ -42,38 +42,39 @@ body[data-page="landing"] .customer-header .landing-nav-link {
 }
 
 body[data-page="landing"] .customer-header .customer-icon-link {
-    background: rgba(255,255,255,0.15) !important;
-    border-color: rgba(255,255,255,0.25) !important;
+    background: rgba(255, 255, 255, 0.15) !important;
+    border-color: rgba(255, 255, 255, 0.25) !important;
     color: #fff !important;
 }
 
 body[data-page="landing"] .customer-header .btn-outline-dark,
 body[data-page="landing"] .customer-header .btn-outline-secondary {
     color: #fff !important;
-    border-color: rgba(255,255,255,0.4) !important;
+    border-color: rgba(255, 255, 255, 0.4) !important;
 }
 
 body[data-page="landing"] .customer-header .navbar-toggler-icon {
     filter: invert(1);
 }
 
-body[data-page="landing"] #homeSection > div:first-child,
+body[data-page="landing"] #homeSection>div:first-child,
 body[data-page="landing"] #productsSection {
     padding-top: 0 !important;
 }
 
 /* Mobile Layout Fixes for Landing Page */
 @media (max-width: 991.98px) {
+
     /* Override customer-shell.css to ensure header wraps on mobile so collapse drops down correctly */
     body[data-page="landing"] .customer-header-bar {
         flex-wrap: wrap !important;
     }
-    
+
     /* Hide the subtitle on small screens to save space */
     body[data-page="landing"] .customer-header-brandcopy .customer-brand-subtitle {
         display: none !important;
     }
-    
+
     /* Make the collapse menu blend nicely and take full width */
     body[data-page="landing"] .navbar-collapse {
         flex-basis: 100% !important;
@@ -82,7 +83,7 @@ body[data-page="landing"] #productsSection {
         padding: 1.25rem 1rem;
         margin-top: 1rem;
         border: 1px solid rgba(255, 255, 255, 0.1);
-        box-shadow: 0 8px 32px rgba(0,0,0,0.5);
+        box-shadow: 0 8px 32px rgba(0, 0, 0, 0.5);
     }
 }
 
@@ -94,7 +95,7 @@ body[data-page="landing"] #productsSection {
         right: 0 !important;
         margin: 0.5rem auto 0 !important;
     }
-    
+
     body[data-page="landing"] .customer-header.header-scrolled {
         width: 100% !important;
         margin-top: 0 !important;
@@ -171,24 +172,11 @@ body[data-page="landing"] #productsSection {
     width: 100%;
     overflow-x: hidden;
 }
-
 .tab-pane {
-    opacity: 0;
+    display: none;
 }
-
 .tab-pane.active {
-    animation: carouselSlideIn 0.65s cubic-bezier(0.2, 0.8, 0.2, 1) forwards;
-}
-
-@keyframes carouselSlideIn {
-    0% {
-        opacity: 0;
-        transform: translateX(50px);
-    }
-    100% {
-        opacity: 1;
-        transform: translateX(0);
-    }
+    display: block;
 }
 
 /* Category Filter Bar */
@@ -196,10 +184,12 @@ body[data-page="landing"] #productsSection {
     color: var(--bs-secondary);
     transition: all 0.2s;
 }
+
 .category-btn:hover {
     color: var(--aj-green);
     background-color: rgba(31, 122, 69, 0.05) !important;
 }
+
 .category-btn.active {
     color: var(--aj-green);
     background-color: rgba(31, 122, 69, 0.1) !important;

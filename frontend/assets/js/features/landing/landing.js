@@ -3,15 +3,15 @@
 
     // 1. Navigation Slider Animation (now handled by Bootstrap and CSS)
     var navLinks = document.querySelectorAll('.landing-nav-link');
-    
+
     navLinks.forEach(function (link) {
         link.addEventListener('click', function (e) {
             e.preventDefault();
             navLinks.forEach(function (l) { l.classList.remove('active'); });
             this.classList.add('active');
-            
-            // Bootstrap handles the actual pane switching due to data-bs-toggle="pill"
-            // We just need to scroll window to top so the new tab starts fresh
+
+            // Bootstrap handles the actual pane switching instantly
+            // We just need to scroll window to top smoothly
             window.scrollTo({ top: 0, behavior: 'smooth' });
 
             // Close mobile navbar collapse if open
@@ -51,6 +51,8 @@
         });
     });
 
+
+
     // 2. Fetch Settings and Service Areas
     async function loadDynamicContent() {
         try {
@@ -60,14 +62,14 @@
                 var s = payload.settings;
                 document.getElementById('landingOpHours').innerHTML = '<li>' + (s.opening_time || '08:00') + ' - ' + (s.closing_time || '17:00') + '</li>';
                 document.getElementById('landingContactInfo').innerHTML = '<li>Email: ' + (s.contact_email || 'support@ajtrading.com') + '</li><li>Phone: ' + (s.contact_phone || 'N/A') + '</li>';
-                
+
                 // Update footer details
                 var fHours = document.getElementById('footerSupportHours');
                 if (fHours) fHours.textContent = (s.opening_time || '08:00') + ' - ' + (s.closing_time || '17:00');
-                
+
                 var fEmail = document.getElementById('footerSupportEmail');
                 if (fEmail) fEmail.textContent = s.contact_email || 'support@ajtradings.com';
-                
+
                 var fPhone = document.getElementById('footerSupportPhone');
                 if (fPhone) fPhone.textContent = s.contact_phone || 'N/A';
             }
@@ -165,7 +167,7 @@
             if (!product) return;
 
             activeProductId = product.id;
-            
+
             var modalNodes = {
                 title: document.getElementById('productModalTitle'),
                 media: document.getElementById('productModalMedia'),
@@ -195,7 +197,7 @@
             if (!product) return;
 
             activeProductId = product.id;
-            
+
             var modalNodes = {
                 title: document.getElementById('productModalTitle'),
                 media: document.getElementById('productModalMedia'),
@@ -230,11 +232,11 @@
         return true;
     }
 
-    document.getElementById('productModalBuyNowBtn').addEventListener('click', function() {
+    document.getElementById('productModalBuyNowBtn').addEventListener('click', function () {
         requireLoginForPurchase();
     });
 
-    document.getElementById('productModalAddToCartBtn').addEventListener('click', function() {
+    document.getElementById('productModalAddToCartBtn').addEventListener('click', function () {
         requireLoginForPurchase();
     });
 
@@ -242,7 +244,7 @@
     // The auth logic requires auth.service.js and auth.ui.js.
     // They are already included in index.html. 
     // We just need to initialize the forms like register.page.js and login.page.js did.
-    
+
     // Quick initialize of forms using existing logic from those files if they were loaded, 
     // or we duplicate it here since we are in a single file environment now.
     // To avoid duplication, we will inject the logic for Login, Register, Forgot Password below.
@@ -290,7 +292,7 @@
                 }
             });
         }
-        
+
         // Let's rely on the standalone logic included via script tags for complex flows like Register if we had it, 
         // but since we made them modals, we should copy the essential OTP-first logic.
         // Actually, to keep it perfectly identical UX, we'll embed the register logic here.
@@ -306,7 +308,7 @@
             var regRequestOtpBtn = document.getElementById('regRequestOtpBtn');
             var regSubmitBtn = document.getElementById('regSubmitBtn');
             var regMessage = document.getElementById('registerFormMessage');
-            
+
             var otpRequestedForEmail = '';
             var otpCooldownRemaining = 0;
             var otpCooldownHandle = null;
@@ -345,7 +347,7 @@
                     setRegError('regEmail', 'Enter a valid email.');
                     return;
                 }
-                
+
                 if (otpCooldownRemaining > 0) return;
 
                 global.AuthPagesUI.setLoading(regRequestOtpBtn, true, 'Sending...', 'Request OTP');
@@ -353,7 +355,7 @@
                     await global.Auth.requestOtp(email);
                     otpRequestedForEmail = email;
                     global.AuthPagesUI.setMessage(regMessage, 'OTP sent successfully. Check your email.', false);
-                    
+
                     otpCooldownRemaining = 60;
                     updateRegOtpCooldownUi();
                     otpCooldownHandle = setInterval(function () {
@@ -364,14 +366,14 @@
                 } catch (e) {
                     setRegError('regEmail', global.AuthPagesUI.getActionErrorMessage('request-otp', e));
                 } finally {
-                    if(otpCooldownRemaining <= 0) global.AuthPagesUI.setLoading(regRequestOtpBtn, false, '', 'Request OTP');
+                    if (otpCooldownRemaining <= 0) global.AuthPagesUI.setLoading(regRequestOtpBtn, false, '', 'Request OTP');
                 }
             });
 
-            registerForm.addEventListener('submit', async function(e) {
+            registerForm.addEventListener('submit', async function (e) {
                 e.preventDefault();
                 clearRegErrors();
-                
+
                 var hasError = false;
                 var firstName = regFirstNameInput.value.trim();
                 var lastName = regLastNameInput.value.trim();
@@ -385,23 +387,23 @@
                 if (!lastName) { setRegError('regLastName', 'Last name is required.'); hasError = true; }
                 if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { setRegError('regEmail', 'Enter a valid email.'); hasError = true; }
                 if (!otpCode) { setRegError('regOtpCode', 'OTP is required.'); hasError = true; }
-                
-                if (!password || password.length < 8) { 
-                    setRegError('regPassword', 'Password must be at least 8 characters.'); 
-                    hasError = true; 
+
+                if (!password || password.length < 8) {
+                    setRegError('regPassword', 'Password must be at least 8 characters.');
+                    hasError = true;
                 } else if (!/^(?=.*[a-z])(?=.*[A-Z])(?=.*[^A-Za-z0-9]).{8,}$/.test(password)) {
                     setRegError('regPassword', 'Must include uppercase, lowercase, & special char.');
                     hasError = true;
                 }
-                
-                if (password !== confirmPassword) { 
-                    setRegError('regConfirmPassword', 'Passwords do not match.'); 
-                    hasError = true; 
+
+                if (password !== confirmPassword) {
+                    setRegError('regConfirmPassword', 'Passwords do not match.');
+                    hasError = true;
                 }
-                
-                if (!contactNumber || !/^\d{11}$/.test(contactNumber)) { 
-                    setRegError('regContactNumber', 'Use exactly 11 digits.'); 
-                    hasError = true; 
+
+                if (!contactNumber || !/^\d{11}$/.test(contactNumber)) {
+                    setRegError('regContactNumber', 'Use exactly 11 digits.');
+                    hasError = true;
                 }
 
                 if (hasError) return;
@@ -415,7 +417,7 @@
                     otp_code: otpCode,
                     contact_number: contactNumber
                 };
-                
+
                 global.AuthPagesUI.setLoading(regSubmitBtn, true, 'Creating...', 'Create Account');
                 try {
                     var result = await global.Auth.register(payload);
