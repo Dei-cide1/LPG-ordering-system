@@ -2,18 +2,8 @@
     'use strict';
 
     // 1. Navigation Slider Animation
-    var navWrapper = document.querySelector('.landing-nav-pills');
-    var navLinks = document.querySelectorAll('.landing-nav-pills .nav-link');
-    var indicator = document.querySelector('.landing-nav-indicator');
+    var navLinks = document.querySelectorAll('.landing-nav-link');
     var tabContent = document.getElementById('landingContent');
-
-    function updateIndicator(activeLink) {
-        if (!activeLink || !indicator) return;
-        var width = activeLink.offsetWidth;
-        var left = activeLink.offsetLeft;
-        indicator.style.width = width + 'px';
-        indicator.style.transform = 'translateX(' + left + 'px)';
-    }
 
     function slideContent(targetId) {
         if (!tabContent) return;
@@ -23,24 +13,13 @@
         tabContent.style.transform = 'translateX(-' + (index * 100) + 'vw)';
     }
 
-    // Initialize indicator position
-    if (navLinks.length > 0) {
-        setTimeout(function () { updateIndicator(navLinks[0]); }, 100);
-    }
-
     navLinks.forEach(function (link) {
         link.addEventListener('click', function (e) {
             e.preventDefault();
             navLinks.forEach(function (l) { l.classList.remove('active'); });
             this.classList.add('active');
-            updateIndicator(this);
             slideContent(this.getAttribute('data-bs-target'));
         });
-    });
-
-    window.addEventListener('resize', function () {
-        var activeLink = document.querySelector('.landing-nav-pills .nav-link.active');
-        updateIndicator(activeLink);
     });
 
     // 2. Fetch Settings and Service Areas

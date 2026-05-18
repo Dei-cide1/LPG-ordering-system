@@ -30,48 +30,70 @@
     display: block !important;
 }
 
-/* Navigation Indicator Animation */
-.landing-nav-wrapper {
-    background-color: var(--bs-light);
-    border-radius: 50rem;
-    padding: 0.25rem;
-    display: inline-block;
+/* Landing Top Nav styles mimicking customer-nav-link horizontally */
+.landing-top-nav {
+    display: flex;
+    gap: 0.5rem;
 }
 
-.landing-nav-pills {
-    display: inline-flex;
-    position: relative;
-    border: none;
-    margin: 0;
-    padding: 0;
-}
-
-.landing-nav-pills .nav-link {
-    border-radius: 50rem;
-    color: var(--bs-secondary);
-    font-weight: 500;
+.landing-nav-link {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 2.5rem;
     padding: 0.5rem 1.25rem;
-    transition: color 0.3s ease;
-    border: none;
+    border-radius: 1rem;
+    text-decoration: none;
+    color: var(--aj-text);
     background: transparent;
-    z-index: 2;
+    border: 1px solid transparent;
+    position: relative;
+    font-weight: 500;
+    transition: transform 0.18s ease, color 0.18s ease;
 }
 
-.landing-nav-pills .nav-link.active {
-    color: var(--aj-green);
-    background: transparent;
-}
-
-.landing-nav-indicator {
+.landing-nav-link::after {
+    content: '';
     position: absolute;
-    top: 0;
-    left: 0;
-    height: 100%;
-    background-color: #fff;
-    border-radius: 50rem;
-    box-shadow: 0 2px 4px rgba(0,0,0,0.05);
-    transition: transform 0.3s cubic-bezier(0.25, 0.8, 0.25, 1), width 0.3s cubic-bezier(0.25, 0.8, 0.25, 1);
-    z-index: 1;
+    left: 50%;
+    bottom: -4px;
+    transform: translateX(-50%) scaleX(0);
+    width: 60%;
+    height: 4px;
+    background-color: var(--aj-primary);
+    border-radius: 4px 4px 0 0;
+    transition: transform 0.18s ease, opacity 0.18s ease;
+    opacity: 0;
+}
+
+.landing-nav-link:hover,
+.landing-nav-link:focus {
+    color: var(--aj-primary-dark);
+    transform: translateY(-2px);
+}
+
+.landing-nav-link:hover::after {
+    transform: translateX(-50%) scaleX(1);
+    opacity: 1;
+}
+
+.landing-nav-link.active {
+    color: var(--aj-primary-dark);
+    font-weight: 700;
+}
+
+.landing-nav-link.active::after {
+    transform: translateX(-50%) scaleX(1);
+    opacity: 1;
+    width: 80%;
+    background-color: var(--aj-primary-dark);
+}
+
+.landing-container {
+    height: calc(100vh - 150px); /* Account for header + footer roughly */
+    overflow: hidden;
+    position: relative;
+    width: 100%;
 }
 
 /* Category Filter Bar */
