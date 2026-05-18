@@ -94,12 +94,10 @@
                                 </li>
                             </ul>
                         </div>
-                        <div class="col-lg-6">
-                            <div class="position-relative">
-                                <!-- Background subtle shape -->
-                                <div class="position-absolute top-0 start-0 w-100 h-100 bg-success opacity-10 rounded-circle blur-3xl filter-blur" style="transform: translate(-10%, 10%); filter: blur(60px);"></div>
-                                <!-- Main Hero Image (Image 2) -->
-                                <img src="/assets/images/Image2.jpg" alt="LPG Cylinders" class="img-fluid rounded-4 shadow-lg position-relative z-1 border border-light border-4 w-100 object-fit-cover" style="aspect-ratio: 4/3; background-color: var(--aj-bg);">
+                        <div class="col-lg-6 d-none d-lg-block">
+                            <div class="position-relative w-100 rounded-4 shadow-sm" style="height: 500px; background-image: url('/assets/images/image2.jpg'); background-size: cover; background-position: center;">
+                                <!-- Background subtle shape overlay if needed -->
+                                <div class="position-absolute top-0 start-0 w-100 h-100 bg-success opacity-10 rounded-circle blur-3xl filter-blur" style="transform: translate(-10%, 10%); filter: blur(60px); pointer-events: none;"></div>
                             </div>
                         </div>
                     </div>
@@ -171,7 +169,7 @@
                         </div>
                         <div class="col-md-5 mt-3 mt-md-0">
                             <!-- Product Banner Image (Image 1) -->
-                            <img src="/assets/images/Image2.jpg" alt="LPG Products" class="img-fluid rounded-4 shadow-sm border border-light w-100 object-fit-cover" style="height: 120px; background-color: var(--aj-bg);">
+                            <div class="rounded-4 shadow-sm border border-light w-100" style="height: 120px; background-image: url('/assets/images/image1.jpg'); background-size: cover; background-position: center; background-color: var(--aj-bg);"></div>
                         </div>
                     </div>
 

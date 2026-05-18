@@ -184,6 +184,10 @@
     }
 
     function requireLoginForPurchase() {
+        if (!global.Auth) {
+            console.error("Auth module not loaded.");
+            return false;
+        }
         var user = global.Auth.getUser();
         if (!user || !global.Auth.getToken()) {
             if (productModal) productModal.hide();
@@ -210,9 +214,11 @@
     // or we duplicate it here since we are in a single file environment now.
     // To avoid duplication, we will inject the logic for Login, Register, Forgot Password below.
 
-    var existingUser = global.Auth.getUser();
-    if (existingUser && existingUser.role && global.Auth.getToken()) {
-        global.Auth.redirectByRole(existingUser.role);
+    if (global.Auth) {
+        var existingUser = global.Auth.getUser();
+        if (existingUser && existingUser.role && global.Auth.getToken()) {
+            global.Auth.redirectByRole(existingUser.role);
+        }
     }
 
     loadDynamicContent();

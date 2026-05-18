@@ -374,7 +374,12 @@
 (async function () {
     'use strict';
 
-    if (!await Auth.requireAuth(['customer'])) {
+    if (document.body.getAttribute('data-page') !== 'customer-products') {
+        return;
+    }
+
+    var Auth = window.Auth;
+    if (!Auth || !await Auth.requireAuth(['customer'])) {
         return;
     }
 
