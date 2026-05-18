@@ -284,3 +284,37 @@
         height: 190px;
     }
 }
+
+/* Landing Page Transparent Header Overrides */
+body[data-page="landing"] .customer-header {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    z-index: 1030;
+    background: transparent !important;
+    border-bottom: none !important;
+    box-shadow: none !important;
+}
+
+body[data-page="landing"] .customer-header-brand .text-dark {
+    color: #ffffff !important;
+}
+
+body[data-page="landing"] .customer-brand-subtitle {
+    color: rgba(255, 255, 255, 0.75) !important;
+}
+
+body[data-page="landing"] .landing-nav-link {
+    color: rgba(255, 255, 255, 0.85);
+}
+
+body[data-page="landing"] .landing-nav-link.active,
+body[data-page="landing"] .landing-nav-link:hover {
+    color: #ffffff;
+}
+
+body[data-page="landing"] .landing-container {
+    padding-top: 0 !important;
+    margin-top: 0 !important;
+}
