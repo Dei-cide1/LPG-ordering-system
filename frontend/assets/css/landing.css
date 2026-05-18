@@ -71,13 +71,13 @@
 }
 
 .tab-pane.active {
-    animation: fadeSlideIn 0.35s ease forwards;
+    animation: carouselSlideIn 0.65s cubic-bezier(0.2, 0.8, 0.2, 1) forwards;
 }
 
-@keyframes fadeSlideIn {
+@keyframes carouselSlideIn {
     0% {
         opacity: 0;
-        transform: translateX(15px);
+        transform: translateX(50px);
     }
     100% {
         opacity: 1;
