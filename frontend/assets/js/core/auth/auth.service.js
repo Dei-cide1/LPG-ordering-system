@@ -5,7 +5,7 @@
     var USER_STORAGE_KEY = 'auth_user';
 
     var DEFAULT_PATHS = {
-        login: '/pages/auth/login.html',
+        login: '/',
         register: '/pages/auth/register.html',
         forgotPassword: '/pages/auth/forgot-password.html',
         customer: '/pages/customer/products.html',
