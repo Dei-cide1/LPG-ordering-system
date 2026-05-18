@@ -1,10 +1,14 @@
 /* Landing Page — overlay header, mirrors customer header animation exactly */
+body[data-page="landing"] {
+    overflow-x: hidden;
+}
+
 body[data-page="landing"] .customer-header {
     position: fixed;
     top: 1rem;
-    left: 1rem;
-    right: 1rem;
-    width: auto;
+    left: 0;
+    right: 0;
+    width: calc(100% - 2rem);
     max-width: 1400px;
     margin: 0 auto !important;
     border-radius: 1rem !important;
@@ -22,6 +26,7 @@ body[data-page="landing"] .customer-header.header-scrolled {
     top: 0 !important;
     left: 0 !important;
     right: 0 !important;
+    width: 100% !important;
     max-width: 100% !important;
     border-radius: 0 !important;
     background: rgba(5, 18, 10, 0.82) !important;
@@ -31,7 +36,8 @@ body[data-page="landing"] .customer-header.header-scrolled {
 
 body[data-page="landing"] .customer-header .fw-bold,
 body[data-page="landing"] .customer-header .customer-brand-subtitle,
-body[data-page="landing"] .customer-header a {
+body[data-page="landing"] .customer-header a,
+body[data-page="landing"] .customer-header .landing-nav-link {
     color: #ffffff !important;
 }
 
@@ -56,6 +62,45 @@ body[data-page="landing"] #productsSection {
     padding-top: 0 !important;
 }
 
+/* Mobile Layout Fixes for Landing Page */
+@media (max-width: 991.98px) {
+    /* Override customer-shell.css to ensure header wraps on mobile so collapse drops down correctly */
+    body[data-page="landing"] .customer-header-bar {
+        flex-wrap: wrap !important;
+    }
+    
+    /* Hide the subtitle on small screens to save space */
+    body[data-page="landing"] .customer-header-brandcopy .customer-brand-subtitle {
+        display: none !important;
+    }
+    
+    /* Make the collapse menu blend nicely and take full width */
+    body[data-page="landing"] .navbar-collapse {
+        flex-basis: 100% !important;
+        background: rgba(10, 25, 15, 0.95);
+        border-radius: 1rem;
+        padding: 1.25rem 1rem;
+        margin-top: 1rem;
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        box-shadow: 0 8px 32px rgba(0,0,0,0.5);
+    }
+}
+
+/* Fix header centering on very small screens (overriding customer-shell.css fixed width) */
+@media (max-width: 575.98px) {
+    body[data-page="landing"] .customer-header {
+        width: calc(100% - 1rem) !important;
+        left: 0 !important;
+        right: 0 !important;
+        margin: 0.5rem auto 0 !important;
+    }
+    
+    body[data-page="landing"] .customer-header.header-scrolled {
+        width: 100% !important;
+        margin-top: 0 !important;
+    }
+}
+
 /* Landing Page Transparent Header Overrides */
 
 
@@ -63,6 +108,8 @@ body[data-page="landing"] #productsSection {
 /* Landing Top Nav styles mimicking customer-nav-link horizontally */
 .landing-top-nav {
     display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
     gap: 0.5rem;
 }
 
@@ -122,6 +169,7 @@ body[data-page="landing"] #productsSection {
 .landing-container {
     position: relative;
     width: 100%;
+    overflow-x: hidden;
 }
 
 .tab-pane {

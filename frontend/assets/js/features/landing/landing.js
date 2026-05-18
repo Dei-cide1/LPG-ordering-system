@@ -13,6 +13,17 @@
             // Bootstrap handles the actual pane switching due to data-bs-toggle="pill"
             // We just need to scroll window to top so the new tab starts fresh
             window.scrollTo({ top: 0, behavior: 'smooth' });
+
+            // Close mobile navbar collapse if open
+            var navbarCollapse = document.getElementById('landingNavbar');
+            if (navbarCollapse && navbarCollapse.classList.contains('show')) {
+                var bsCollapse = bootstrap.Collapse.getInstance(navbarCollapse);
+                if (bsCollapse) {
+                    bsCollapse.hide();
+                } else {
+                    new bootstrap.Collapse(navbarCollapse, { toggle: false }).hide();
+                }
+            }
         });
     });
 

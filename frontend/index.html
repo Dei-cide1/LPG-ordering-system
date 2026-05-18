@@ -15,9 +15,9 @@
     <!-- Header Navigation -->
     <header class="customer-header">
         <div class="container-fluid px-3 px-lg-4">
-            <div class="customer-header-bar d-flex align-items-center justify-content-between">
+            <div class="customer-header-bar d-flex align-items-center justify-content-between navbar navbar-expand-lg px-0 py-0">
                 
-                <div class="customer-header-brand me-4">
+                <div class="customer-header-brand me-auto">
                     <a class="text-decoration-none d-flex align-items-center gap-2" href="/">
                         <div class="customer-brand-mark">
                             <img src="/assets/images/logo.png" alt="AJ Tradings Logo" style="width:100%;height:100%;object-fit:contain;border-radius:8px;">
@@ -29,23 +29,29 @@
                     </a>
                 </div>
 
-                <div class="landing-top-nav-wrapper mx-auto order-3 order-lg-2 mt-3 mt-lg-0 w-100 w-lg-auto d-flex justify-content-center">
-                    <ul class="nav landing-top-nav" role="tablist">
-                        <li class="nav-item" role="presentation">
-                            <button class="landing-nav-link active" data-bs-toggle="pill" data-bs-target="#homeSection" type="button" role="tab" aria-selected="true">Home</button>
-                        </li>
-                        <li class="nav-item" role="presentation">
-                            <button class="landing-nav-link" data-bs-toggle="pill" data-bs-target="#productsSection" type="button" role="tab" aria-selected="false">Products</button>
-                        </li>
-                        <li class="nav-item" role="presentation">
-                            <button class="landing-nav-link" data-bs-toggle="pill" data-bs-target="#aboutSection" type="button" role="tab" aria-selected="false">About Us</button>
-                        </li>
-                    </ul>
-                </div>
+                <button class="navbar-toggler border-0 shadow-none px-2 ms-3" type="button" data-bs-toggle="collapse" data-bs-target="#landingNavbar" aria-controls="landingNavbar" aria-expanded="false" aria-label="Toggle navigation">
+                    <span class="navbar-toggler-icon"></span>
+                </button>
 
-                <div class="customer-header-actions ms-auto order-2 order-lg-3">
-                    <button class="btn btn-outline-secondary px-3 px-lg-4 fw-medium" data-bs-toggle="modal" data-bs-target="#registerModal">Sign Up</button>
-                    <button class="btn btn-aj px-3 px-lg-4 fw-medium shadow-sm" data-bs-toggle="modal" data-bs-target="#loginModal">Sign In</button>
+                <div class="collapse navbar-collapse" id="landingNavbar">
+                    <div class="landing-top-nav-wrapper mx-auto mt-4 mt-lg-0 w-100 w-lg-auto d-flex justify-content-center">
+                        <ul class="nav landing-top-nav flex-column flex-lg-row w-100 text-center gap-2 gap-lg-1" role="tablist">
+                            <li class="nav-item" role="presentation">
+                                <button class="landing-nav-link active w-100 justify-content-center" data-bs-toggle="pill" data-bs-target="#homeSection" type="button" role="tab" aria-selected="true">Home</button>
+                            </li>
+                            <li class="nav-item" role="presentation">
+                                <button class="landing-nav-link w-100 justify-content-center" data-bs-toggle="pill" data-bs-target="#productsSection" type="button" role="tab" aria-selected="false">Products</button>
+                            </li>
+                            <li class="nav-item" role="presentation">
+                                <button class="landing-nav-link w-100 justify-content-center" data-bs-toggle="pill" data-bs-target="#aboutSection" type="button" role="tab" aria-selected="false">About Us</button>
+                            </li>
+                        </ul>
+                    </div>
+
+                    <div class="customer-header-actions ms-auto mt-4 mt-lg-0 mb-3 mb-lg-0 d-flex flex-column flex-lg-row gap-2">
+                        <button class="btn btn-outline-secondary px-3 px-lg-4 fw-medium" data-bs-toggle="modal" data-bs-target="#registerModal">Sign Up</button>
+                        <button class="btn btn-aj px-3 px-lg-4 fw-medium shadow-sm" data-bs-toggle="modal" data-bs-target="#loginModal">Sign In</button>
+                    </div>
                 </div>
                 
             </div>
@@ -61,15 +67,15 @@
                     <div class="position-absolute top-0 start-0 w-100 h-100" style="background: linear-gradient(to right, rgba(0,0,0,0.85) 0%, rgba(0,0,0,0.3) 100%);"></div>
                     <div class="container position-relative z-1" style="padding-top: 7rem; padding-bottom: 3rem;">
                     <div class="row align-items-center py-5">
-                        <div class="col-lg-8 mb-5 mb-lg-0 text-white">
+                        <div class="col-lg-8 mb-5 mb-lg-0 text-white text-center text-lg-start">
                             <span class="badge bg-aj text-white mb-3 px-3 py-2 rounded-pill fw-semibold border border-light border-opacity-25">Reliable Delivery & Exchange</span>
                             <h1 class="display-4 fw-bold mb-4 text-white lh-sm">Reliable LPG Delivery for Homes and Businesses</h1>
                             <p class="lead text-light mb-4 pe-lg-5 opacity-75">Order LPG cylinders online with secure scheduling, fast delivery, and convenient exchange or purchase options.</p>
-                            <div class="d-flex gap-3">
+                            <div class="d-flex flex-column flex-sm-row gap-3 justify-content-center justify-content-lg-start">
                                 <button class="btn btn-aj btn-lg px-4" data-bs-toggle="modal" data-bs-target="#loginModal">Order Now</button>
                                 <button class="btn btn-outline-light btn-lg px-4" onclick="document.querySelector('[data-bs-target=\'#productsSection\']').click()">View Products</button>
                             </div>
-                            <ul class="list-unstyled mt-5 d-flex flex-column gap-3 text-white">
+                            <ul class="list-unstyled mt-5 d-flex flex-column gap-3 text-white align-items-center align-items-lg-start">
                                 <li class="d-flex align-items-center gap-3">
                                     <div class="bg-white bg-opacity-10 rounded-circle p-2 d-flex align-items-center justify-content-center" style="width:32px;height:32px;">
                                         <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" viewBox="0 0 16 16"><path d="M10.97 4.97a.75.75 0 0 1 1.07 1.05l-3.99 4.99a.75.75 0 0 1-1.08.02L4.324 8.384a.75.75 0 1 1 1.06-1.06l2.094 2.093 3.473-4.425a.267.267 0 0 1 .02-.022z"/></svg>
