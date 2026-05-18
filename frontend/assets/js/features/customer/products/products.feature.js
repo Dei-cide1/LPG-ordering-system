@@ -365,7 +365,8 @@
         renderProducts: renderProducts,
         renderProductModal: renderProductModal,
         getPurchaseTypeFromReturnEmpty: purchaseTypeFromReturnEmpty,
-        redirectToCheckout: redirectToCheckout
+        redirectToCheckout: redirectToCheckout,
+        getCategoryForSize: getCategoryForSize
     };
 })(window);
 

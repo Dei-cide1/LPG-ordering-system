@@ -56,7 +56,7 @@
         <div class="tab-content w-100" id="landingContent">
             
             <!-- HOME SECTION -->
-            <div class="tab-pane fade show active position-relative" id="homeSection" role="tabpanel" style="background-image: url('/assets/images/image2.jpg'); background-size: cover; background-position: center; background-attachment: fixed;">
+            <div class="tab-pane fade show active position-relative" id="homeSection" role="tabpanel" style="background-image: url('/assets/images/Image2.jpg'); background-size: cover; background-position: center; background-attachment: fixed;">
                 <div class="position-absolute top-0 start-0 w-100 h-100 bg-white opacity-75"></div>
                 <div class="container py-5 position-relative z-1">
                     <div class="row align-items-center py-5">
@@ -155,7 +155,7 @@
             </div>
 
             <!-- PRODUCTS SECTION -->
-            <div class="tab-pane fade bg-light position-relative" id="productsSection" role="tabpanel" style="background-image: url('/assets/images/image2.jpg'); background-size: cover; background-position: center; background-attachment: fixed;">
+            <div class="tab-pane fade bg-light position-relative" id="productsSection" role="tabpanel" style="background-image: url('/assets/images/Image2.jpg'); background-size: cover; background-position: center; background-attachment: fixed;">
                 <div class="position-absolute top-0 start-0 w-100 h-100 bg-white opacity-75"></div>
                 <div class="container py-4 position-relative z-1">
                     <div class="row align-items-center mb-4">
@@ -175,10 +175,14 @@
                     </div>
 
                     <!-- Products Grid -->
-                    <div id="landingProductsGrid" class="row g-3 g-md-4">
-                        <div class="col-12 py-5 text-center">
-                            <div class="spinner-border text-success" role="status"></div>
-                            <div class="mt-2 text-secondary">Loading products...</div>
+                    <div id="landingProductsGrid" class="row g-3 g-md-4"></div>
+                    <div id="landingOutOfStockHeader" class="d-none mt-5 mb-3"><h4 class="h5 fw-bold text-secondary">Out of Stock</h4></div>
+                    <div id="landingOutOfStockGrid" class="row g-3 g-md-4 d-none"></div>
+                    <div id="landingEmptyState" class="d-none col-12 py-5 text-center text-secondary">
+                        <div class="empty-state w-100 mx-auto" style="max-width: 500px;">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" fill="currentColor" class="bi bi-box-seam text-secondary mb-3 opacity-50" viewBox="0 0 16 16"><path d="M8.186 1.113a.5.5 0 0 0-.372 0L1.846 3.5l2.404.961L10.404 2l-2.218-.887zm3.564 1.426L5.596 5 8 5.961 14.154 3.5l-2.404-.961zm3.25 1.7-6.5 2.6v7.922l6.5-2.6V4.24zM7.5 14.762V6.838L1 4.239v7.923l6.5 2.6zM7.443.184a1.5 1.5 0 0 1 1.114 0l7.129 2.852A.5.5 0 0 1 16 3.5v8.662a1 1 0 0 1-.629.928l-7.185 2.874a.5.5 0 0 1-.372 0L.63 13.09a1 1 0 0 1-.63-.928V3.5a.5.5 0 0 1 .314-.464L7.443.184z"/></svg>
+                            <h4 class="h5 fw-bold text-dark">No Products Found</h4>
+                            <p class="text-secondary small mb-0">We currently do not have products available.</p>
                         </div>
                     </div>
                 </div>
@@ -574,55 +578,75 @@
     </div>
 
     <!-- Reused Product Modal (From Customer Catalog) -->
-    <div class="modal fade" id="productModal" tabindex="-1" aria-hidden="true">
+    <div class="modal fade" id="productModal" tabindex="-1" aria-labelledby="productModalTitle" aria-hidden="true">
         <div class="modal-dialog modal-dialog-centered modal-lg">
-            <div class="modal-content border-0 shadow-lg">
-                <div class="modal-header border-0 pb-0">
-                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
-                </div>
-                <div class="modal-body p-4 pt-0">
-                    <div class="row g-4 align-items-center">
-                        <div class="col-md-5">
-                            <div class="bg-light rounded-4 d-flex align-items-center justify-content-center p-4 border" style="aspect-ratio: 1/1;">
-                                <img id="productModalMedia" src="" alt="Product" class="img-fluid" style="max-height: 100%; object-fit: contain;">
-                            </div>
+            <div class="modal-content border-0 shadow-lg overflow-hidden">
+                <div class="row g-0">
+                    <!-- Left: Product Image -->
+                    <div class="col-12 col-md-5">
+                        <div id="productModalMedia" class="modal-product-media h-100" style="min-height: 300px;">
+                            <span class="product-fallback">LPG</span>
                         </div>
-                        <div class="col-md-7">
-                            <span class="badge text-bg-light border text-uppercase mb-2" id="productModalSize">Size</span>
-                            <h2 class="h3 fw-bold mb-2" id="productModalTitle">Product Name</h2>
-                            <div class="d-flex align-items-baseline gap-2 mb-3">
-                                <span class="fs-4 fw-bold text-success" id="productModalPrice">₱0.00</span>
+                    </div>
+                    <!-- Right: Product Info -->
+                    <div class="col-12 col-md-7">
+                        <div class="p-4 d-flex flex-column h-100">
+                            <!-- Header -->
+                            <div class="d-flex justify-content-between align-items-start mb-1">
+                                <div class="customer-page-kicker">Product Details</div>
+                                <button type="button" class="btn-close flex-shrink-0" data-bs-dismiss="modal" aria-label="Close"></button>
                             </div>
-                            <p class="text-secondary mb-4" id="productModalDescription">Description</p>
-                            <div class="mb-4">
-                                <span id="productModalStock" class="badge text-bg-success-subtle text-success border border-success-subtle py-2 px-3">Available</span>
+                            <h2 id="productModalTitle" class="h4 fw-bold mb-1">Product</h2>
+                            <div id="productModalSize" class="customer-muted small mb-3">Standard size</div>
+
+                            <!-- Stock badge -->
+                            <div class="mb-3">
+                                <span id="productModalStock" class="badge text-bg-light border">0 in stock</span>
                             </div>
 
-                            <div class="bg-light rounded-4 p-4 border mb-4">
-                                <label class="form-label fw-semibold mb-3">Purchase Options</label>
-                                <div class="row g-3">
-                                    <div class="col-sm-6">
-                                        <label class="form-label small text-secondary">Quantity</label>
-                                        <div class="input-group">
-                                            <button class="btn btn-outline-secondary" type="button" onclick="document.getElementById('productModalQuantity').stepDown()">-</button>
-                                            <input type="number" id="productModalQuantity" class="form-control text-center" value="1" min="1" max="99">
-                                            <button class="btn btn-outline-secondary" type="button" onclick="document.getElementById('productModalQuantity').stepUp()">+</button>
-                                        </div>
-                                    </div>
-                                    <div class="col-sm-6">
-                                        <label class="form-label small text-secondary d-block">Exchange Cylinder?</label>
-                                        <div class="form-check form-switch mt-2">
-                                            <input class="form-check-input" type="checkbox" role="switch" id="productModalReturnEmpty" checked>
-                                            <label class="form-check-label" for="productModalReturnEmpty">I have an empty</label>
-                                        </div>
+                            <!-- Description -->
+                            <p id="productModalDescription" class="small text-secondary mb-3" style="line-height: 1.6;">No product description available.</p>
+
+                            <!-- Pricing Section -->
+                            <div id="productModalPrice" class="mb-3">
+                                <div class="product-price-stack">
+                                    <div class="product-price-row">
+                                        <span>Starting price</span>
+                                        <strong>PHP 0.00</strong>
                                     </div>
                                 </div>
                             </div>
-                            
-                            <div class="d-grid gap-2 d-md-flex">
-                                <button type="button" class="btn btn-aj flex-grow-1 py-2" id="productModalBuyNowBtn">Buy Now</button>
-                                <button type="button" class="btn btn-outline-aj flex-grow-1 py-2" id="productModalAddToCartBtn">Add to Cart</button>
+
+                            <!-- Divider -->
+                            <hr class="my-2">
+
+                            <!-- Purchase Controls -->
+                            <div class="row g-3 mb-3 mt-1">
+                                <div class="col-5">
+                                    <label for="productModalQuantity" class="form-label small fw-semibold text-secondary text-uppercase" style="letter-spacing:0.04em; font-size: 0.72rem;">Quantity</label>
+                                    <input id="productModalQuantity" data-role="quantity" type="number" min="1" value="1" class="form-control form-control-lg text-center fw-bold">
+                                </div>
+                                <div class="col-7">
+                                    <label class="form-label small fw-semibold text-secondary text-uppercase d-block" style="letter-spacing:0.04em; font-size: 0.72rem;">Tank Return</label>
+                                    <div class="form-check form-switch mt-2">
+                                        <input id="productModalReturnEmpty" data-role="return-empty" class="form-check-input" type="checkbox" role="switch" checked>
+                                        <label class="form-check-label small" for="productModalReturnEmpty">With Empty Tank / Exchange</label>
+                                    </div>
+                                </div>
                             </div>
+
+                            <!-- Action Buttons -->
+                            <div class="d-grid gap-2 mt-auto">
+                                <button id="productModalBuyNowBtn" type="button" class="btn btn-aj btn-lg fw-semibold rounded-pill d-flex align-items-center justify-content-center gap-2" data-action="buy-now-redirect">
+                                    <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" fill="currentColor" viewBox="0 0 16 16"><path d="M8.186 1.113a.5.5 0 0 0-.372 0L1.846 3.5l2.404.961L10.404 2l-2.218-.887zm3.564 1.426L5.596 5 8 5.961 14.154 3.5l-2.404-.961zm3.25 1.7-6.5 2.6v7.922l6.5-2.6V4.24zM7.5 14.762V6.838L1 4.239v7.923l6.5 2.6zM7.443.184a1.5 1.5 0 0 1 1.114 0l7.129 2.852A.5.5 0 0 1 16 3.5v8.662a1 1 0 0 1-.629.928l-7.185 2.874a.5.5 0 0 1-.372 0L.63 13.09a1 1 0 0 1-.63-.928V3.5a.5.5 0 0 1 .314-.464L7.443.184z"/></svg>
+                                    Buy Now
+                                </button>
+                                <button id="productModalAddToCartBtn" type="button" class="btn btn-outline-secondary btn-lg fw-semibold rounded-pill d-flex align-items-center justify-content-center gap-2" data-action="add-to-cart">
+                                    <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" fill="currentColor" viewBox="0 0 16 16"><path d="M0 1.5A.5.5 0 0 1 .5 1H2a.5.5 0 0 1 .485.379L2.89 3H14.5a.5.5 0 0 1 .491.592l-1.5 8A.5.5 0 0 1 13 12H4a.5.5 0 0 1-.491-.408L2.01 3.607 1.61 2H.5a.5.5 0 0 1-.5-.5zM3.102 4l1.313 7h8.17l1.313-7H3.102zM5 12a2 2 0 1 0 0 4 2 2 0 0 0 0-4zm7 0a2 2 0 1 0 0 4 2 2 0 0 0 0-4zm-7 1a1 1 0 1 1 0 2 1 1 0 0 1 0-2zm7 0a1 1 0 1 1 0 2 1 1 0 0 1 0-2z"/></svg>
+                                    Add to Cart
+                                </button>
+                            </div>
+                            <div class="small text-center customer-muted mt-2">Requires sign-in to continue.</div>
                         </div>
                     </div>
                 </div>

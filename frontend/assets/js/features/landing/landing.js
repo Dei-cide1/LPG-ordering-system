@@ -82,53 +82,21 @@
     var loginModalElement = document.getElementById('loginModal');
     var loginModal = loginModalElement ? new bootstrap.Modal(loginModalElement) : null;
 
+    var outOfStockHeader = document.getElementById('landingOutOfStockHeader');
+    var outOfStockGrid = document.getElementById('landingOutOfStockGrid');
+    var emptyState = document.getElementById('landingEmptyState');
+
     function renderProducts() {
-        if (!productsGrid) return;
-        productsGrid.innerHTML = '';
-        var visible = state.products.filter(function (p) {
-            if (!state.filters.category) return true;
-            return global.CustomerProductsUI ? global.CustomerProductsUI.getCategoryForSize(p.size) === state.filters.category : true;
-        });
-
-        if (visible.length === 0) {
-            productsGrid.innerHTML = '<div class="col-12 py-5 text-center text-secondary">' +
-                                     '<div class="empty-state w-100 mx-auto" style="max-width: 500px;">' +
-                                     '<svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" fill="currentColor" class="bi bi-box-seam text-secondary mb-3 opacity-50" viewBox="0 0 16 16"><path d="M8.186 1.113a.5.5 0 0 0-.372 0L1.846 3.5l2.404.961L10.404 2l-2.218-.887zm3.564 1.426L5.596 5 8 5.961 14.154 3.5l-2.404-.961zm3.25 1.7-6.5 2.6v7.922l6.5-2.6V4.24zM7.5 14.762V6.838L1 4.239v7.923l6.5 2.6zM7.443.184a1.5 1.5 0 0 1 1.114 0l7.129 2.852A.5.5 0 0 1 16 3.5v8.662a1 1 0 0 1-.629.928l-7.185 2.874a.5.5 0 0 1-.372 0L.63 13.09a1 1 0 0 1-.63-.928V3.5a.5.5 0 0 1 .314-.464L7.443.184z"/></svg>' +
-                                     '<h4 class="h5 fw-bold text-dark">No Products Found</h4>' +
-                                     '<p class="text-secondary small mb-0">We currently do not have products available in this category.</p>' +
-                                     '</div></div>';
-            return;
-        }
-
-        visible.forEach(function (product) {
-            var isReward = Number(product.is_reward || 0) === 1;
-            var price = isReward ? 0 : Number(product.price_with_return || 0);
-            var isOutOfStock = Number(product.stock_quantity || 0) <= 0;
-
-            var html = '<div class="col-sm-6 col-lg-4 col-xl-3">' +
-                '<div class="card h-100 border-0 shadow-sm rounded-4 product-card position-relative overflow-hidden" data-product-id="' + product.id + '">' +
-                    (isOutOfStock ? '<div class="position-absolute top-0 start-0 w-100 h-100 bg-white opacity-75 z-2" style="pointer-events:none;"></div>' +
-                     '<div class="position-absolute top-50 start-50 translate-middle z-3 w-100 text-center"><span class="badge text-bg-danger fs-6 py-2 px-3 shadow-sm rounded-pill text-uppercase">Out of Stock</span></div>' : '') +
-                    '<div class="p-4 bg-light d-flex align-items-center justify-content-center" style="aspect-ratio: 1/1;">' +
-                        '<img src="' + global.UI.escapeHtml(product.image || '') + '" alt="' + global.UI.escapeHtml(product.name || '') + '" class="img-fluid" style="max-height: 100%; object-fit: contain;">' +
-                    '</div>' +
-                    '<div class="card-body p-4 d-flex flex-column">' +
-                        '<div class="d-flex justify-content-between align-items-start mb-2">' +
-                            '<span class="badge text-bg-light border text-uppercase">' + global.UI.escapeHtml(product.size || '') + '</span>' +
-                            '<span class="fw-bold fs-5 text-success">' + global.UI.money(price) + '</span>' +
-                        '</div>' +
-                        '<h3 class="h5 fw-bold mb-1">' + global.UI.escapeHtml(product.name || '') + '</h3>' +
-                        '<p class="text-secondary small mb-4 flex-grow-1 line-clamp-2">' + global.UI.escapeHtml(product.description || '') + '</p>' +
-                        '<button type="button" class="btn btn-outline-aj w-100 ' + (isOutOfStock ? 'disabled' : '') + '" data-action="open-modal" ' + (isOutOfStock ? 'disabled' : '') + '>Order Now</button>' +
-                    '</div>' +
-                '</div>' +
-            '</div>';
-            productsGrid.innerHTML += html;
-        });
+        if (!productsGrid || !global.CustomerProductsUI) return;
+        var visible = global.CustomerProductsUI.filterProducts(state.products, state.filters);
+        global.CustomerProductsUI.renderProducts(productsGrid, outOfStockHeader, outOfStockGrid, emptyState, visible);
     }
 
     async function loadProducts() {
         try {
+            if (global.CustomerProductsUI) {
+                global.CustomerProductsUI.setLoading(null, null, productsGrid, outOfStockHeader, outOfStockGrid, emptyState, true);
+            }
             if (global.CustomerProductsApi) {
                 var products = await global.CustomerProductsApi.listProducts();
                 state.products = products;
@@ -140,6 +108,10 @@
         } catch (e) {
             console.error('Failed to load products', e);
             if (productsGrid) productsGrid.innerHTML = '<div class="col-12 py-5 text-center text-danger">Failed to load products. Please try again.</div>';
+        } finally {
+            if (global.CustomerProductsUI) {
+                global.CustomerProductsUI.setLoading(null, null, productsGrid, outOfStockHeader, outOfStockGrid, emptyState, false);
+            }
         }
     }
 
@@ -163,22 +135,53 @@
             if (!product) return;
 
             activeProductId = product.id;
-            document.getElementById('productModalTitle').textContent = product.name;
-            document.getElementById('productModalMedia').src = product.image;
-            document.getElementById('productModalSize').textContent = product.size;
-            document.getElementById('productModalPrice').textContent = global.UI.money(product.price_with_return || 0);
-            document.getElementById('productModalDescription').textContent = product.description;
             
-            var isOutOfStock = Number(product.stock_quantity || 0) <= 0;
-            var stockBadge = document.getElementById('productModalStock');
-            if (isOutOfStock) {
-                stockBadge.className = 'badge text-bg-danger-subtle text-danger border border-danger-subtle py-2 px-3';
-                stockBadge.textContent = 'Out of Stock';
-            } else {
-                stockBadge.className = 'badge text-bg-success-subtle text-success border border-success-subtle py-2 px-3';
-                stockBadge.textContent = 'Available';
-            }
+            var modalNodes = {
+                title: document.getElementById('productModalTitle'),
+                media: document.getElementById('productModalMedia'),
+                size: document.getElementById('productModalSize'),
+                price: document.getElementById('productModalPrice'),
+                stock: document.getElementById('productModalStock'),
+                description: document.getElementById('productModalDescription'),
+                quantity: document.getElementById('productModalQuantity'),
+                returnEmpty: document.getElementById('productModalReturnEmpty'),
+                addToCartBtn: document.getElementById('productModalAddToCartBtn'),
+                buyNowBtn: document.getElementById('productModalBuyNowBtn')
+            };
 
+            if (global.CustomerProductsUI) {
+                global.CustomerProductsUI.renderProductModal(modalNodes, product);
+            }
+            productModal.show();
+        });
+    }
+
+    if (outOfStockGrid) {
+        outOfStockGrid.addEventListener('click', function (e) {
+            var actionBtn = e.target.closest('[data-action="open-modal"]');
+            if (!actionBtn) return;
+            var card = actionBtn.closest('[data-product-id]');
+            var product = productMap[String(card.getAttribute('data-product-id'))];
+            if (!product) return;
+
+            activeProductId = product.id;
+            
+            var modalNodes = {
+                title: document.getElementById('productModalTitle'),
+                media: document.getElementById('productModalMedia'),
+                size: document.getElementById('productModalSize'),
+                price: document.getElementById('productModalPrice'),
+                stock: document.getElementById('productModalStock'),
+                description: document.getElementById('productModalDescription'),
+                quantity: document.getElementById('productModalQuantity'),
+                returnEmpty: document.getElementById('productModalReturnEmpty'),
+                addToCartBtn: document.getElementById('productModalAddToCartBtn'),
+                buyNowBtn: document.getElementById('productModalBuyNowBtn')
+            };
+
+            if (global.CustomerProductsUI) {
+                global.CustomerProductsUI.renderProductModal(modalNodes, product);
+            }
             productModal.show();
         });
     }
