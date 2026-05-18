@@ -464,7 +464,9 @@ class ProductService
             filter_var($imageUrl, FILTER_VALIDATE_URL) === false &&
             !preg_match('#^/[A-Za-z0-9/_\-.]+$#', $imageUrl)
         ) {
-            throw new RuntimeException('Product image must be a valid URL or root-relative asset path.');
+            // If it's not a valid URL or root-relative path (e.g. a local Windows path like C:\fakepath\),
+            // just return null instead of throwing an error so it doesn't block the update process.
+            return null;
         }
 
         return $imageUrl;
