@@ -266,7 +266,8 @@ INSERT INTO `settings` (`key`, `value`) VALUES
 ('contact_phone', '09123456789'),
 ('session_timeout_seconds', '86400'),
 ('reward_distribution_mode', 'random'),
-('reward_fixed_product_id', '');
+('reward_fixed_product_id', ''),
+('reward_enabled', '1');
 
 INSERT INTO `customer_addresses` (id, customer_id, label, house_street, barangay_id, recipient_name, contact_number, is_default) VALUES
 (1, 4, 'Home', 'Blk 3 Lot 12, Sto Nino St.', 1, 'Ana Reyes', '09170000004', 1),

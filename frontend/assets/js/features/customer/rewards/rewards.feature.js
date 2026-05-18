@@ -202,6 +202,19 @@
         return;
     }
 
+    // Guard: if the admin has disabled the reward feature, redirect to products.
+    try {
+        var settingsCheck = await API.get('customer/settings');
+        var publicSettings = UI.payloadOf(settingsCheck).settings || {};
+        if (publicSettings.reward_enabled === false || publicSettings.reward_enabled === 0) {
+            window.location.replace('/pages/customer/products.html');
+            return;
+        }
+    } catch (e) {
+        // If settings can't be fetched, allow access (fail open so a network
+        // hiccup doesn't lock customers out of their own reward history).
+    }
+
     var pageMessage = document.getElementById('pageMessage');
     var progressCard = document.getElementById('progressCard');
     var redeemCatalog = document.getElementById('redeemCatalog');

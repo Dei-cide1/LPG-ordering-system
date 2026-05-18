@@ -31,6 +31,9 @@ class SettingsService
         'reward_fixed_product_id' => [
             'public' => false,
         ],
+        'reward_enabled' => [
+            'public' => true,
+        ],
     ];
 
     private static ?array $cache = null;
@@ -208,7 +211,8 @@ class SettingsService
             'contact_phone' => $this->normalizeContactPhone($value),
             'session_timeout_seconds' => $this->normalizeSessionTimeout($value),
             'reward_distribution_mode' => $this->normalizeRewardMode($value),
-            'reward_fixed_product_id' => $this->normalizeRewardFixedProductId($value),
+            'reward_fixed_product_id'  => $this->normalizeRewardFixedProductId($value),
+            'reward_enabled'           => $this->normalizeRewardEnabled($value),
             default => throw new InvalidArgumentException('Unsupported setting key: ' . $key . '.'),
         };
     }
@@ -216,10 +220,11 @@ class SettingsService
     private function serializeValue(string $key, mixed $value): string
     {
         return match ($key) {
-            'delivery_fee' => number_format((float) $value, 2, '.', ''),
+            'delivery_fee'            => number_format((float) $value, 2, '.', ''),
             'session_timeout_seconds' => (string) ((int) $value),
             'reward_fixed_product_id' => $value === null ? '' : (string) ((int) $value),
-            default => (string) $value,
+            'reward_enabled'          => $value ? '1' : '0',
+            default                   => (string) $value,
         };
     }
 
@@ -283,6 +288,15 @@ class SettingsService
         }
 
         return $timeout;
+    }
+
+    private function normalizeRewardEnabled(mixed $value): bool
+    {
+        if (is_bool($value)) {
+            return $value;
+        }
+
+        return in_array((string) $value, ['1', 'true', 'yes', 'on'], true);
     }
 
     private function normalizeRewardMode(mixed $value): string

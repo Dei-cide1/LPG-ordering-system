@@ -143,6 +143,7 @@ switch ($action) {
                     'contact_phone',
                     'session_timeout_seconds',
                     'reward_distribution_mode',
+                    'reward_enabled',
                 ];
                 // reward_fixed_product_id is optional — may be absent or null.
                 $allowedKeys = array_merge($requiredKeys, ['reward_fixed_product_id']);
@@ -183,6 +184,7 @@ switch ($action) {
                         'contact_email'            => $payload['contact_email'],
                         'contact_phone'            => $payload['contact_phone'],
                         'session_timeout_seconds'  => $payload['session_timeout_seconds'],
+                        'reward_enabled'           => $payload['reward_enabled'],
                         'reward_distribution_mode' => $payload['reward_distribution_mode'],
                         // Preserve stored value when mode is random (null keeps previous).
                         'reward_fixed_product_id'  => $rewardFixedProductIdRaw ?? null,

@@ -170,6 +170,27 @@
 
     render();
 
+    // After the synchronous render, asynchronously check whether rewards
+    // are enabled. If disabled, hide the rewards nav link in both the
+    // desktop sidebar and the mobile offcanvas.
+    (function applyRewardNavVisibility() {
+        if (!global.CustomerShellUI || typeof global.CustomerShellUI.getCustomerSettings !== 'function') {
+            return;
+        }
+
+        global.CustomerShellUI.getCustomerSettings().then(function (settings) {
+            // reward_enabled comes back as a boolean from SettingsService
+            // (normalizeRewardEnabled). Treat missing key as enabled.
+            if (settings.reward_enabled === false || settings.reward_enabled === 0) {
+                document.querySelectorAll('a.customer-nav-link[href="/pages/customer/rewards.html"]').forEach(function (el) {
+                    el.style.display = 'none';
+                });
+            }
+        }).catch(function () {
+            // If settings fail to load, leave the nav unchanged.
+        });
+    })();
+
     global.CustomerLayout = {
         render: render
     };

@@ -122,9 +122,10 @@
 
     function buildSettingsPayload(form, rewardNodes) {
         var modeFixed = rewardNodes.modeFixed.checked;
+        var enabled = rewardNodes.enabledToggle ? rewardNodes.enabledToggle.checked : true;
         var fixedProductId = modeFixed
             ? (rewardNodes.productSelect.value || null)
-            : null; // When random, send null — backend preserves the stored value internally.
+            : null;
 
         return {
             delivery_fee: String(form.delivery_fee.value || '').trim(),
@@ -133,6 +134,7 @@
             contact_email: String(form.contact_email.value || '').trim(),
             contact_phone: String(form.contact_phone.value || '').trim(),
             session_timeout_seconds: Number(form.session_timeout_seconds.value || 0),
+            reward_enabled: enabled,
             reward_distribution_mode: modeFixed ? 'fixed' : 'random',
             reward_fixed_product_id: fixedProductId ? Number(fixedProductId) : null
         };
@@ -184,7 +186,10 @@
             randomCard: document.getElementById('rewardModeRandomCard'),
             fixedCard: document.getElementById('rewardModeFixedCard'),
             fixedRow: document.getElementById('rewardFixedProductRow'),
-            productSelect: document.getElementById('rewardFixedProductSelect')
+            productSelect: document.getElementById('rewardFixedProductSelect'),
+            enabledToggle: document.getElementById('rewardEnabledToggle'),
+            enabledLabel: document.getElementById('rewardEnabledLabel'),
+            configPanel: document.getElementById('rewardConfigPanel')
         };
         var guard = global.UI.createAsyncGuard();
         var pageRequestController = new AbortController();
@@ -200,6 +205,23 @@
 
         if (!rewardNodes.modeRandom || !rewardNodes.modeFixed || !rewardNodes.fixedRow || !rewardNodes.productSelect) {
             return;
+        }
+
+        function syncRewardConfigPanel(enabled) {
+            if (!rewardNodes.configPanel) { return; }
+            rewardNodes.configPanel.style.opacity = enabled ? '1' : '0.4';
+            rewardNodes.configPanel.style.pointerEvents = enabled ? '' : 'none';
+            if (rewardNodes.enabledLabel) {
+                rewardNodes.enabledLabel.textContent = enabled ? 'Enabled' : 'Disabled';
+            }
+        }
+
+        function fillRewardEnabled(settings) {
+            var enabled = settings.reward_enabled !== false && settings.reward_enabled !== 0;
+            if (rewardNodes.enabledToggle) {
+                rewardNodes.enabledToggle.checked = enabled;
+            }
+            syncRewardConfigPanel(enabled);
         }
 
         global.UI.bindLogout('logoutBtn');
@@ -223,6 +245,7 @@
                 renderPreview(state.settings, previewNodes);
                 populateRewardProductDropdown(rewardNodes, state.rewardProducts);
                 fillRewardDistributionForm(rewardNodes, state.settings);
+                fillRewardEnabled(state.settings);
             }
 
             if (state.overview) {
@@ -285,6 +308,7 @@
                 state.settings = await updateSettings(payload, requestOptions());
                 fillSettingsForm(settingsForm, state.settings);
                 fillRewardDistributionForm(rewardNodes, state.settings);
+                fillRewardEnabled(state.settings);
                 renderPreview(state.settings, previewNodes);
                 setMessage('success', 'Settings updated successfully.');
             } catch (error) {
@@ -297,6 +321,13 @@
                 global.UI.setButtonLoading(saveSettingsBtn, false);
                 global.UI.setButtonLoading(saveSettingsBtnTop, false);
             }
+        }
+
+        // Reward enabled toggle — dim/enable the config panel immediately.
+        if (rewardNodes.enabledToggle) {
+            rewardNodes.enabledToggle.addEventListener('change', function () {
+                syncRewardConfigPanel(rewardNodes.enabledToggle.checked);
+            });
         }
 
         // Reward mode radio — show/hide fixed product dropdown on change.
