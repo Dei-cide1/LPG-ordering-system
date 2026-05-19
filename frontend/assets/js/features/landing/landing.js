@@ -409,6 +409,7 @@
                 if (hasError) return;
 
                 var payload = {
+                    name: firstName + ' ' + lastName,
                     first_name: firstName,
                     middle_name: regMiddleNameInput.value.trim(),
                     last_name: lastName,
