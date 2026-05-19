@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 require_once __DIR__ . '/../config/env.php';
 require_once __DIR__ . '/MailServiceInterface.php';
+require_once __DIR__ . '/../helpers/email_template.php';
 
 class BrevoMailService implements MailServiceInterface
 {
@@ -35,12 +36,12 @@ class BrevoMailService implements MailServiceInterface
         $this->sendTransactionalEmail(
             $email,
             'Your AJ Trading LPG verification code',
-            implode("\n", [
-                'Your AJ Trading LPG verification code is: ' . $code,
-                '',
-                'This code expires in 5 minutes.',
-                'If you did not request this code, you can ignore this email.',
-            ])
+            generate_otp_email_html(
+                'Account Verification',
+                'Please use the verification code below to complete your registration process.',
+                $code,
+                'If you did not request this code, you can safely ignore this email.'
+            )
         );
     }
 
@@ -53,12 +54,12 @@ class BrevoMailService implements MailServiceInterface
         $this->sendTransactionalEmail(
             $email,
             'Your AJ Trading LPG password reset code',
-            implode("\n", [
-                'Your AJ Trading LPG password reset code is: ' . $code,
-                '',
-                'This code expires in 5 minutes.',
-                'If you did not request a password reset, you can ignore this email.',
-            ])
+            generate_otp_email_html(
+                'Password Reset',
+                'We received a request to reset your password. Use the verification code below to proceed.',
+                $code,
+                'If you did not request a password reset, you can safely ignore this email.'
+            )
         );
     }
 
@@ -71,16 +72,16 @@ class BrevoMailService implements MailServiceInterface
         $this->sendTransactionalEmail(
             $email,
             'Your AJ Trading LPG email update code',
-            implode("\n", [
-                'Your AJ Trading LPG email update verification code is: ' . $code,
-                '',
-                'This code expires in 5 minutes.',
-                'If you did not request an email update, please secure your account.',
-            ])
+            generate_otp_email_html(
+                'Email Address Update',
+                'We received a request to update the email address associated with your account. Use the code below to verify this new email.',
+                $code,
+                'If you did not request this change, please secure your account immediately.'
+            )
         );
     }
 
-    private function sendTransactionalEmail(string $toEmail, string $subject, string $textContent): void
+    private function sendTransactionalEmail(string $toEmail, string $subject, string $htmlContent): void
     {
         $payload = [
             'sender' => [
@@ -91,7 +92,7 @@ class BrevoMailService implements MailServiceInterface
                 'email' => $toEmail,
             ]],
             'subject' => $subject,
-            'textContent' => $textContent,
+            'htmlContent' => $htmlContent,
         ];
 
         $ch = curl_init(self::API_URL);
