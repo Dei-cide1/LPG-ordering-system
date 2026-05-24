@@ -403,6 +403,7 @@ function test_product_listing_hides_out_of_stock_items(): void
             price_with_return REAL,
             price_without_return REAL,
             stock_quantity INTEGER,
+            empty_stock_quantity INTEGER DEFAULT 0,
             image TEXT,
             is_reward INTEGER,
             status TEXT,
@@ -410,11 +411,11 @@ function test_product_listing_hides_out_of_stock_items(): void
         )'
     );
 
-    $pdo->exec("INSERT INTO products (id, name, stock_quantity, is_reward, status, price_with_return, price_without_return, created_at) VALUES
-        (1, 'Visible LPG', 5, 0, 'available', 900, 1200, '2026-04-23 00:00:00'),
-        (2, 'Out Stock LPG', 0, 0, 'available', 900, 1200, '2026-04-23 00:00:00'),
-        (3, 'Unavailable LPG', 8, 0, 'unavailable', 900, 1200, '2026-04-23 00:00:00'),
-        (4, 'Reward Item', 5, 1, 'available', 0, 0, '2026-04-23 00:00:00')
+    $pdo->exec("INSERT INTO products (id, name, stock_quantity, empty_stock_quantity, is_reward, status, price_with_return, price_without_return, created_at) VALUES
+        (1, 'Visible LPG', 5, 0, 0, 'available', 900, 1200, '2026-04-23 00:00:00'),
+        (2, 'Out Stock LPG', 0, 0, 0, 'available', 900, 1200, '2026-04-23 00:00:00'),
+        (3, 'Unavailable LPG', 8, 0, 0, 'unavailable', 900, 1200, '2026-04-23 00:00:00'),
+        (4, 'Reward Item', 5, 0, 1, 'available', 0, 0, '2026-04-23 00:00:00')
     ");
 
     /** @var Product $productModel */
@@ -423,8 +424,9 @@ function test_product_listing_hides_out_of_stock_items(): void
 
     $rows = $productModel->getAvailableProducts();
 
-    assert_same(1, count($rows), 'Only in-stock available non-reward products should be listed.');
+    assert_same(2, count($rows), 'Both in-stock and out-of-stock available non-reward products should be listed.');
     assert_same(1, (int) $rows[0]['id'], 'Visible product should remain in the customer listing.');
+    assert_same(2, (int) $rows[1]['id'], 'Out-of-stock available product should also remain in the listing.');
 }
 
 function build_order_service_with_stock(array $productsById, array $rewardItems = []): OrderService

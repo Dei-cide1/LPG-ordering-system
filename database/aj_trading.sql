@@ -220,6 +220,19 @@ CREATE TABLE `inventory_movements` (
         FOREIGN KEY (created_by) REFERENCES users(id)
 );
 
+CREATE TABLE `rate_limits` (
+    `id`           BIGINT UNSIGNED  NOT NULL AUTO_INCREMENT,
+    `key`          VARCHAR(128)     NOT NULL COMMENT 'Logical action key, e.g. auth:login',
+    `ip`           VARCHAR(45)      NOT NULL COMMENT 'Client IP address (IPv4 or IPv6)',
+    `hits`         INT UNSIGNED     NOT NULL DEFAULT 1,
+    `window_start` DATETIME         NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    `created_at`   DATETIME         NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    `updated_at`   DATETIME         NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    PRIMARY KEY (`id`),
+    UNIQUE KEY `uq_rate_limits_key_ip` (`key`, `ip`),
+    INDEX `idx_rate_limits_window` (`key`, `ip`, `window_start`)
+);
+
 CREATE INDEX `idx_users_role_id` ON `users`(role, id);
 CREATE INDEX `idx_customer_addresses_customer_default_id` ON `customer_addresses`(customer_id, is_default, id);
 CREATE INDEX `idx_products_status_id` ON `products`(status, id);
@@ -440,18 +453,3 @@ ALTER TABLE `inventory_movements` AUTO_INCREMENT = 1;
 
 -- Rate limiting table
 -- Tracks request buckets per (key, ip) for the RateLimiter middleware.
-CREATE TABLE IF NOT EXISTS `rate_limits` (
-    `id`           BIGINT UNSIGNED  NOT NULL AUTO_INCREMENT,
-    `key`          VARCHAR(128)     NOT NULL COMMENT 'Logical action key, e.g. auth:login',
-    `ip`           VARCHAR(45)      NOT NULL COMMENT 'Client IP address (IPv4 or IPv6)',
-    `hits`         INT UNSIGNED     NOT NULL DEFAULT 1,
-    `window_start` DATETIME         NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    `created_at`   DATETIME         NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    `updated_at`   DATETIME         NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-    PRIMARY KEY (`id`),
-    UNIQUE KEY `uq_rate_limits_key_ip` (`key`, `ip`),
-    INDEX `idx_rate_limits_window` (`key`, `ip`, `window_start`)
-) ENGINE=InnoDB
-  DEFAULT CHARSET=utf8mb4
-  COLLATE=utf8mb4_unicode_ci
-  COMMENT='Database-backed rate limiter buckets. Rows are auto-purged per request window.';

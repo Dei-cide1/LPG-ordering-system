@@ -55,7 +55,7 @@
             '<div class="customer-header-bar">' +
             '<div class="customer-header-brand">' +
             '<button type="button" class="btn btn-outline-secondary customer-mobile-nav-toggle d-lg-none" data-bs-toggle="offcanvas" data-bs-target="#' + offcanvasId() + '" aria-controls="' + offcanvasId() + '" aria-label="Open navigation">' +
-            '<span class="navbar-toggler-icon"></span>' +
+            '<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" fill="currentColor" viewBox="0 0 16 16"><path fill-rule="evenodd" d="M2.5 12a.5.5 0 0 1 .5-.5h10a.5.5 0 0 1 0 1H3a.5.5 0 0 1-.5-.5m0-4a.5.5 0 0 1 .5-.5h10a.5.5 0 0 1 0 1H3a.5.5 0 0 1-.5-.5m0-4a.5.5 0 0 1 .5-.5h10a.5.5 0 0 1 0 1H3a.5.5 0 0 1-.5-.5"/></svg>' +
             '</button>' +
             '<div class="customer-brand-mark d-none d-sm-inline-flex" aria-hidden="true">' +
             '<img src="/assets/images/logo.png" alt="AJ Tradings Logo" style="width:100%;height:100%;object-fit:contain;border-radius:8px;">' +

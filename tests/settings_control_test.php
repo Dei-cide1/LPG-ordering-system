@@ -149,6 +149,17 @@ final class FakeOrderModelForSettings extends Order
         $this->createdPayload = $data;
         return 99;
     }
+
+    public function findById(int $id): ?array
+    {
+        return [
+            'id' => $id,
+            'order_number' => 'ORD-20260424-0099',
+            'customer_id' => 1,
+            'delivery_date' => '2026-04-24',
+            'time_slot' => 'MORNING',
+        ];
+    }
 }
 
 final class FakeOrderItemModelForSettings extends OrderItem
@@ -292,6 +303,9 @@ function test_settings_service_normalizes_values(): void
         'contact_email' => 'support@ajtrading.com',
         'contact_phone' => '09123456789',
         'session_timeout_seconds' => '3600',
+        'reward_distribution_mode' => 'random',
+        'reward_fixed_product_id' => '',
+        'reward_enabled' => '1',
     ]));
 
     $settings = $service->getAll();
@@ -311,6 +325,9 @@ function test_settings_service_rejects_invalid_values(): void
         'contact_email' => 'support@ajtrading.com',
         'contact_phone' => '09123456789',
         'session_timeout_seconds' => '86400',
+        'reward_distribution_mode' => 'random',
+        'reward_fixed_product_id' => '',
+        'reward_enabled' => '1',
     ]);
     $service = new SettingsService($model);
 
@@ -341,6 +358,9 @@ function test_operating_hours_guard_rejects_outside_window(): void
         'contact_email' => 'support@ajtrading.com',
         'contact_phone' => '09123456789',
         'session_timeout_seconds' => '86400',
+        'reward_distribution_mode' => 'random',
+        'reward_fixed_product_id' => '',
+        'reward_enabled' => '1',
     ]));
 
     expect_runtime_exception(
@@ -360,6 +380,9 @@ function test_operating_hours_guard_allows_future_schedule_when_closed(): void
         'contact_email' => 'support@ajtrading.com',
         'contact_phone' => '09123456789',
         'session_timeout_seconds' => '86400',
+        'reward_distribution_mode' => 'random',
+        'reward_fixed_product_id' => '',
+        'reward_enabled' => '1',
     ]));
 
     $service->assertCheckoutAllowedForSchedule('2026-04-25', new DateTimeImmutable('2026-04-24 22:00:00'));

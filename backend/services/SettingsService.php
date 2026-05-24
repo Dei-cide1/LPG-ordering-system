@@ -110,18 +110,22 @@ class SettingsService
     public function assertCheckoutAllowedForSchedule(string $deliveryDate, ?DateTimeImmutable $now = null): void
     {
         $current = $now ?? new DateTimeImmutable('now');
+        $todayStr = $current->format('Y-m-d');
+        $requestedDateTrimmed = trim($deliveryDate);
 
-        $hours = $this->getOperatingHours();
-        $opening = $this->buildTodayTime($current, $hours['opening_time']);
-        $closing = $this->buildTodayTime($current, $hours['closing_time']);
-
-        if ($current < $opening || $current > $closing) {
-            throw new RuntimeException('We are currently closed. Checkout is only allowed during operating hours.');
-        }
-
-        $requestedDate = DateTimeImmutable::createFromFormat('!Y-m-d', trim($deliveryDate));
+        $requestedDate = DateTimeImmutable::createFromFormat('!Y-m-d', $requestedDateTrimmed);
         if (!$requestedDate) {
             throw new RuntimeException('Invalid delivery date for checkout.');
+        }
+
+        if ($requestedDateTrimmed === $todayStr) {
+            $hours = $this->getOperatingHours();
+            $opening = $this->buildTodayTime($current, $hours['opening_time']);
+            $closing = $this->buildTodayTime($current, $hours['closing_time']);
+
+            if ($current < $opening || $current > $closing) {
+                throw new RuntimeException('We are currently closed. Checkout is only allowed during operating hours.');
+            }
         }
     }
 
