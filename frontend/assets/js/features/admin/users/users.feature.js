@@ -66,6 +66,25 @@
         });
     }
 
+    function listDeliveries(options) {
+        return global.API.get('admin/deliveries', options).then(function (response) {
+            return global.UI.payloadOf(response).deliveries || [];
+        });
+    }
+
+    function listOrderHistory(customerId, options) {
+        return global.API.get('admin/order-history?per_page=100&page=1&customer_id=' + encodeURIComponent(Number(customerId) || 0), options).then(function (response) {
+            return global.UI.payloadOf(response).rows || [];
+        });
+    }
+
+    function getOrderDetails(orderId, options) {
+        return global.API.get('admin/order-history?per_page=1&page=1&q=' + encodeURIComponent(Number(orderId) || 0), options).then(function (response) {
+            var rows = global.UI.payloadOf(response).rows || [];
+            return rows[0] || null;
+        });
+    }
+
     global.AdminUsersApi = {
         listUsers: listUsers,
         listStaff: listStaff,
@@ -75,7 +94,10 @@
         updateRiderAvailability: updateRiderAvailability,
         updateUserProfile: updateUserProfile,
         updateUserEmail: updateUserEmail,
-        updateUserPassword: updateUserPassword
+        updateUserPassword: updateUserPassword,
+        listDeliveries: listDeliveries,
+        listOrderHistory: listOrderHistory,
+        getOrderDetails: getOrderDetails
     };
 })(window);
 
@@ -134,11 +156,9 @@
                                 '</div>' +
                             '</div>' +
                             '<div class="d-flex flex-wrap gap-2 pt-2 border-top mt-2" style="border-color: var(--admin-border) !important;">' +
-                                '<button type="button" class="btn btn-outline-secondary btn-sm" data-action="status" data-status="' + nextStatus + '">Set ' + nextStatus + '</button>' +
+                                '<button type="button" class="btn btn-aj btn-sm" data-action="view-rider">View</button>' +
+                                '<button type="button" class="btn btn-outline-secondary btn-sm ms-auto" data-action="status" data-status="' + nextStatus + '">Set ' + nextStatus + '</button>' +
                                 '<button type="button" class="btn btn-outline-primary btn-sm" data-action="availability" data-availability="' + nextAvailability + '">Set ' + nextAvailability + '</button>' +
-                                '<button type="button" class="btn btn-outline-secondary btn-sm ms-auto" data-action="edit-profile" data-name="' + global.UI.escapeHtml(rider.name || '') + '" data-contact="' + global.UI.escapeHtml(rider.contact_number || '') + '">Edit</button>' +
-                                '<button type="button" class="btn btn-outline-secondary btn-sm" data-action="edit-email">Email</button>' +
-                                '<button type="button" class="btn btn-outline-secondary btn-sm" data-action="edit-password">Password</button>' +
                             '</div>' +
                         '</article>' +
                         '</div>';
@@ -179,10 +199,8 @@
                                 '</div>' +
                             '</div>' +
                             '<div class="d-flex flex-wrap gap-2 pt-2 border-top mt-2" style="border-color: var(--admin-border) !important;">' +
-                                '<button type="button" class="btn btn-outline-secondary btn-sm" data-action="customer-status" data-status="' + nextStatus + '">Set ' + nextStatus + '</button>' +
-                                '<button type="button" class="btn btn-outline-secondary btn-sm ms-auto" data-action="edit-profile" data-name="' + global.UI.escapeHtml(customer.name || '') + '" data-contact="' + global.UI.escapeHtml(customer.contact_number || '') + '">Edit</button>' +
-                                '<button type="button" class="btn btn-outline-secondary btn-sm" data-action="edit-email">Email</button>' +
-                                '<button type="button" class="btn btn-outline-secondary btn-sm" data-action="edit-password">Password</button>' +
+                                '<button type="button" class="btn btn-aj btn-sm" data-action="view-customer">View</button>' +
+                                '<button type="button" class="btn btn-outline-secondary btn-sm ms-auto" data-action="customer-status" data-status="' + nextStatus + '">Set ' + nextStatus + '</button>' +
                             '</div>' +
                         '</article>' +
                         '</div>';
@@ -219,6 +237,7 @@
 // --- users.page.js ---
 (async function () {
     'use strict';
+    var global = window;
 
     if (!await Auth.requireAuth(['admin'])) {
         return;
@@ -454,6 +473,74 @@
         pollingHandle = null;
     }
 
+    function timeSlotLabel(slot) {
+        var labels = { MORNING: 'Morning', AFTERNOON: 'Afternoon', EVENING: 'Evening' };
+        return labels[String(slot || '').toUpperCase()] || slot || '—';
+    }
+
+    function purchaseTypeLabel(type) {
+        var labels = { EXCHANGE: 'Exchange', PURCHASE: 'Purchase' };
+        return labels[String(type || '').toUpperCase()] || type || '—';
+    }
+
+    function renderOrderDetail(container, order) {
+        if (!container) return;
+
+        if (!order || !order.id) {
+            container.innerHTML = '<div class="text-center text-muted py-4">No order details.</div>';
+            return;
+        }
+
+        var items = Array.isArray(order.items) ? order.items : [];
+        var orderLabel = order.order_number || ('ORD-' + order.id);
+        var customerDisplay = order.customer_name || order.delivery_name || 'Unknown Customer';
+        
+        container.innerHTML =
+            '<div class="d-flex justify-content-between align-items-start gap-3 mb-3">' +
+            '<div><h2 class="h4 mb-1">' + global.UI.escapeHtml(orderLabel) + '</h2><div class="text-secondary">' + global.AppUI.statusBadge(order.status) + '</div></div>' +
+            '<div class="text-end">' +
+            '<div class="small text-secondary">Total</div><div class="fw-semibold">' + global.UI.money(order.total_amount) + '</div>' +
+            '</div>' +
+            '</div>' +
+            '<div class="card admin-surface-card mb-3">' +
+            '<div class="card-body">' +
+            '<h3 class="h6 mb-2">Customer & Delivery</h3>' +
+            '<div class="fw-semibold">' + global.UI.escapeHtml(customerDisplay) + '</div>' +
+            '<div class="text-secondary small mb-1">' + global.UI.escapeHtml(order.customer_email || '') + ' | ' + global.UI.escapeHtml(order.delivery_phone || '') + '</div>' +
+            '<div class="text-secondary small">' + global.UI.escapeHtml(order.delivery_address_line || '') + ', ' + global.UI.escapeHtml(order.delivery_barangay || '') + ', ' + global.UI.escapeHtml(order.delivery_city || '') + '</div>' +
+            '</div>' +
+            '</div>' +
+            '<div class="row g-3 mb-3">' +
+            '<div class="col-12 col-md-6"><div class="admin-surface-card rounded-3 p-3 h-100"><div class="small text-secondary">Created</div><div class="fw-semibold">' + global.UI.dateTime(order.created_at) + '</div></div></div>' +
+            '<div class="col-12 col-md-6"><div class="admin-surface-card rounded-3 p-3 h-100"><div class="small text-secondary">Delivery Schedule</div><div class="fw-semibold">' + global.UI.escapeHtml(order.delivery_date || 'No date') + ' | ' + global.UI.escapeHtml(timeSlotLabel(order.time_slot) || 'Not available') + '</div></div></div>' +
+            '<div class="col-12 col-md-4"><div class="admin-surface-card rounded-3 p-3 h-100"><div class="small text-secondary">Payment</div><div class="fw-semibold">' + (order.payment_status === 'Paid' ? '<span class="text-success">Paid</span>' : '<span class="text-warning">Unpaid</span>') + (order.transaction_number ? ' (' + global.UI.escapeHtml(order.transaction_number) + ')' : '') + '</div><div class="small text-secondary mt-1">Method: ' + global.UI.escapeHtml(order.payment_method || '—') + '</div></div></div>' +
+            '<div class="col-12 col-md-4"><div class="admin-surface-card rounded-3 p-3 h-100"><div class="small text-secondary">Purchase Type</div><div class="fw-semibold">' + global.UI.escapeHtml(purchaseTypeLabel(order.purchase_type)) + '</div></div></div>' +
+            '<div class="col-12 col-md-4"><div class="admin-surface-card rounded-3 p-3 h-100"><div class="small text-secondary">Cylinder Qty</div><div class="fw-semibold">' + Number(order.cylinder_qty || 0) + '</div></div></div>' +
+
+            '<div class="col-12 col-md-4"><div class="admin-surface-card rounded-3 p-3 h-100"><div class="small text-secondary">Delivery Rider</div><div class="fw-semibold">' + (order.assigned_staff_id ? 'Staff ID: ' + global.UI.escapeHtml(order.assigned_staff_id) : '<span class="text-secondary fst-italic">Unassigned</span>') + '</div></div></div>' +
+            '</div>' +
+            '<h3 class="h5 mb-3">Items</h3>' +
+            (items.length
+                ? '<div class="table-responsive"><table class="table table-sm align-middle"><thead><tr><th>Product</th><th>Qty</th><th>Subtotal</th></tr></thead><tbody>' +
+                items.map(function (item) {
+                    return '<tr><td>' + global.UI.escapeHtml(item.product_name || ('Product #' + item.product_id)) + '</td><td>' + Number(item.quantity || 0) + '</td><td>' + global.UI.money(item.subtotal) + '</td></tr>';
+                }).join('') +
+                '</tbody></table></div>'
+                : '<p class="text-secondary mb-0">No item breakdown available.</p>') +
+            (Number(order.additional_charge || 0) > 0
+                ? '<div class="alert alert-warning border-warning mt-3 mb-0">' +
+                  '<div class="fw-semibold mb-2">Missing Empty Cylinder Charge</div>' +
+                  '<div class="d-flex justify-content-between mb-1"><span class="small">Base Amount (' + global.UI.escapeHtml(String(order.purchase_type || '')) + ')</span><span class="fw-semibold">' + global.UI.money(order.total_amount) + '</span></div>' +
+                  '<div class="d-flex justify-content-between mb-2"><span class="small">' + Number(order.missing_empty_qty || 0) + ' missing cylinder' + (Number(order.missing_empty_qty || 0) !== 1 ? 's' : '') + ' \xd7 charge difference</span><span class="fw-semibold text-danger">+ ' + global.UI.money(order.additional_charge) + '</span></div>' +
+                  '<hr class="my-2">' +
+                  '<div class="d-flex justify-content-between fw-bold"><span>Final Total Collected</span><span>' + global.UI.money(Number(order.total_amount || 0) + Number(order.additional_charge || 0)) + '</span></div>' +
+                  '</div>'
+                : '') +
+            '<div class="d-flex flex-wrap gap-2 mt-4 pt-3 border-top justify-content-end">' +
+            (order.status === 'Delivered' || order.status === 'Completed' ? '<button type="button" data-action="view-receipt" data-url="' + global.API_CONFIG.baseUrl + '/orders/' + order.id + '/receipt?token=' + encodeURIComponent(global.Auth.getToken() || '') + '" class="btn btn-outline-primary btn-sm">Download Receipt</button>' : '') +
+            '</div>';
+    }
+
     // Shared Edit User Logic
     var editProfileModalElement = document.getElementById('editProfileModal');
     var editEmailModalElement = document.getElementById('editEmailModal');
@@ -494,8 +581,94 @@
         });
     }
 
+    var viewUserModalElement = document.getElementById('viewUserModal');
+    var viewUserModal = viewUserModalElement ? new bootstrap.Modal(viewUserModalElement) : null;
+
+    var orderHistoryDetailModalElement = document.getElementById('orderHistoryDetailModal');
+    var orderHistoryDetailModal = orderHistoryDetailModalElement ? new bootstrap.Modal(orderHistoryDetailModalElement) : null;
+
+    if (orderHistoryDetailModalElement) {
+        orderHistoryDetailModalElement.addEventListener('hidden.bs.modal', function () {
+            var panel = document.getElementById('orderHistoryDetailPanel');
+            if (panel) panel.innerHTML = '';
+            if (viewUserModal) viewUserModal.show();
+        });
+
+        orderHistoryDetailModalElement.addEventListener('click', function (event) {
+            var receiptBtn = event.target.closest('[data-action="view-receipt"]');
+            if (receiptBtn && receiptBtn.getAttribute('data-url')) {
+                UI.showIframeModal('Order Receipt', receiptBtn.getAttribute('data-url'));
+            }
+        });
+    }
+
     document.body.addEventListener('click', function (event) {
-        var actionBtn = event.target.closest('button[data-action^="edit-"]');
+        var btn = event.target.closest('button[data-action="view-order-details"]');
+        if (!btn) return;
+
+        var orderId = btn.getAttribute('data-order-id');
+        if (!orderId) return;
+
+        if (viewUserModal) viewUserModal.hide();
+
+        var panel = document.getElementById('orderHistoryDetailPanel');
+        if (panel) {
+            panel.innerHTML = '<div class="text-center py-4"><div class="spinner-border spinner-border-sm text-primary" role="status"></div><span class="ms-2 text-secondary">Loading details...</span></div>';
+        }
+
+        if (orderHistoryDetailModal) orderHistoryDetailModal.show();
+
+        global.AdminUsersApi.getOrderDetails(orderId).then(function (order) {
+            if (!panel) return;
+            if (!order) {
+                panel.innerHTML = '<div class="alert alert-danger">Order details not found.</div>';
+                return;
+            }
+            renderOrderDetail(panel, order);
+        }).catch(function (err) {
+            if (panel) panel.innerHTML = '<div class="alert alert-danger">Failed to load order details.</div>';
+        });
+    });
+
+
+    var viewEditProfileBtn = document.getElementById('viewEditProfileBtn');
+    var viewEditEmailBtn = document.getElementById('viewEditEmailBtn');
+    var viewEditPasswordBtn = document.getElementById('viewEditPasswordBtn');
+
+    if (viewEditProfileBtn && editProfileForm && editProfileModal && viewUserModal) {
+        viewEditProfileBtn.addEventListener('click', function () {
+            if (!state.viewedUser) return;
+            editProfileForm.reset();
+            document.getElementById('editProfileUserId').value = state.viewedUser.id;
+            document.getElementById('editProfileName').value = state.viewedUser.name;
+            document.getElementById('editProfileContact').value = state.viewedUser.contact;
+            viewUserModal.hide();
+            editProfileModal.show();
+        });
+    }
+
+    if (viewEditEmailBtn && editEmailForm && editEmailModal && viewUserModal) {
+        viewEditEmailBtn.addEventListener('click', function () {
+            if (!state.viewedUser) return;
+            editEmailForm.reset();
+            document.getElementById('editEmailUserId').value = state.viewedUser.id;
+            viewUserModal.hide();
+            editEmailModal.show();
+        });
+    }
+
+    if (viewEditPasswordBtn && editPasswordForm && editPasswordModal && viewUserModal) {
+        viewEditPasswordBtn.addEventListener('click', function () {
+            if (!state.viewedUser) return;
+            editPasswordForm.reset();
+            document.getElementById('editPasswordUserId').value = state.viewedUser.id;
+            viewUserModal.hide();
+            editPasswordModal.show();
+        });
+    }
+
+    document.body.addEventListener('click', function (event) {
+        var actionBtn = event.target.closest('button[data-action]');
         if (!actionBtn) return;
 
         var row = actionBtn.closest('[data-rider-id]') || actionBtn.closest('[data-customer-id]');
@@ -518,6 +691,104 @@
             editPasswordForm.reset();
             document.getElementById('editPasswordUserId').value = userId;
             editPasswordModal.show();
+        } else if ((action === 'view-rider' || action === 'view-customer') && viewUserModal) {
+            var user = null;
+            if (action === 'view-rider') {
+                user = state.cachedRiders.find(function (r) { return r.id === userId; });
+            } else {
+                user = state.cachedCustomers.find(function (c) { return c.id === userId; });
+            }
+
+            if (!user) return;
+
+            state.viewedUser = {
+                id: user.id,
+                name: user.name || 'Unknown User',
+                email: user.email || 'No email',
+                contact: user.contact_number || 'Not set',
+                role: action === 'view-rider' ? 'staff' : 'customer',
+                status: user.status || 'inactive',
+                availability: user.availability || 'Unavailable'
+            };
+
+            document.getElementById('viewUserKicker').textContent = action === 'view-rider' ? 'RIDER DETAILS' : 'CUSTOMER DETAILS';
+            document.getElementById('viewUserName').textContent = state.viewedUser.name;
+            document.getElementById('viewUserRole').textContent = 'Role: ' + (action === 'view-rider' ? 'Rider (Staff)' : 'Customer');
+            document.getElementById('viewUserEmail').textContent = state.viewedUser.email;
+            document.getElementById('viewUserContact').textContent = state.viewedUser.contact;
+            document.getElementById('viewUserStatus').innerHTML = global.AppUI.statusBadge(state.viewedUser.status);
+
+            var availabilityContainer = document.getElementById('viewRiderAvailabilityContainer');
+            if (availabilityContainer) {
+                if (action === 'view-rider') {
+                    availabilityContainer.classList.remove('d-none');
+                    document.getElementById('viewUserAvailability').innerHTML = global.AppUI.statusBadge(state.viewedUser.availability);
+                } else {
+                    availabilityContainer.classList.add('d-none');
+                }
+            }
+
+            var infoTabTrigger = document.getElementById('info-tab');
+            if (infoTabTrigger) {
+                bootstrap.Tab.getInstance(infoTabTrigger)?.show() || new bootstrap.Tab(infoTabTrigger).show();
+            }
+
+            var historyBody = document.getElementById('viewUserHistoryBody');
+            if (historyBody) {
+                historyBody.innerHTML = '<tr><td colspan="4" class="text-center py-4"><div class="spinner-border spinner-border-sm text-primary" role="status"></div><span class="ms-2 text-secondary">Loading history...</span></td></tr>';
+            }
+
+            var headerRow = document.getElementById('historyTableHeader');
+            if (headerRow) {
+                headerRow.innerHTML = '<th>Order No</th><th>Date</th><th>Status</th><th>Total</th>';
+            }
+
+            viewUserModal.show();
+
+            if (action === 'view-customer') {
+                global.AdminUsersApi.listOrderHistory(state.viewedUser.id).then(function (orders) {
+                    if (!historyBody) return;
+                    if (!orders || orders.length === 0) {
+                        historyBody.innerHTML = '<tr><td colspan="4" class="text-center text-muted py-4">No order history found.</td></tr>';
+                        return;
+                    }
+                    historyBody.innerHTML = orders.map(function (order) {
+                        return '<tr>' +
+                            '<td><span class="fw-semibold">' + global.UI.escapeHtml(order.order_number || ('#' + order.id)) + '</span></td>' +
+                            '<td>' + global.UI.escapeHtml((order.delivery_date || '').split(' ')[0]) + '</td>' +
+                            '<td>' + global.AppUI.statusBadge(order.status) + '</td>' +
+                            '<td><span class="fw-semibold">₱' + Number(order.total_amount || 0).toFixed(2) + '</span><button type="button" class="btn btn-sm btn-link p-0 ms-2 text-decoration-none align-baseline" data-action="view-order-details" data-order-id="' + order.id + '">View</button></td>' +
+                        '</tr>';
+                    }).join('');
+                }).catch(function (err) {
+                    if (historyBody) {
+                        historyBody.innerHTML = '<tr><td colspan="4" class="text-center text-danger py-4">Failed to load order history.</td></tr>';
+                    }
+                });
+            } else {
+                global.AdminUsersApi.listDeliveries().then(function (deliveries) {
+                    if (!historyBody) return;
+                    var riderDeliveries = deliveries.filter(function (d) {
+                        return Number(d.staff_id) === Number(userId);
+                    });
+                    if (riderDeliveries.length === 0) {
+                        historyBody.innerHTML = '<tr><td colspan="4" class="text-center text-muted py-4">No delivery history found.</td></tr>';
+                        return;
+                    }
+                    historyBody.innerHTML = riderDeliveries.map(function (d) {
+                        return '<tr>' +
+                            '<td><span class="fw-semibold">' + global.UI.escapeHtml(d.order_number || ('#' + d.order_id)) + '</span></td>' +
+                            '<td>' + global.UI.escapeHtml((d.delivery_date || '').split(' ')[0]) + '</td>' +
+                            '<td>' + global.AppUI.statusBadge(d.order_status) + '</td>' +
+                            '<td><span class="fw-semibold">₱' + Number(d.total_amount || 0).toFixed(2) + '</span><button type="button" class="btn btn-sm btn-link p-0 ms-2 text-decoration-none align-baseline" data-action="view-order-details" data-order-id="' + d.order_id + '">View</button></td>' +
+                        '</tr>';
+                    }).join('');
+                }).catch(function (err) {
+                    if (historyBody) {
+                        historyBody.innerHTML = '<tr><td colspan="4" class="text-center text-danger py-4">Failed to load delivery history.</td></tr>';
+                    }
+                });
+            }
         }
     });
 

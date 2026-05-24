@@ -467,6 +467,7 @@ switch ($action) {
         }
 
         $query = isset($_GET['q']) ? trim(sanitize_string($_GET['q'])) : null;
+        $customerId = isset($_GET['customer_id']) ? sanitize_int_input($_GET['customer_id']) : null;
         $statusFilter = isset($_GET['status']) ? trim(sanitize_string($_GET['status'])) : null;
         $startDate = isset($_GET['start_date']) ? sanitize_string($_GET['start_date']) : null;
         $endDate = isset($_GET['end_date']) ? sanitize_string($_GET['end_date']) : null;
@@ -495,17 +496,18 @@ switch ($action) {
             error_response('Invalid end_date format. Use YYYY-MM-DD.', 422);
         }
 
-        if ($query !== null && $query !== '' && mb_strlen($query) < 2) {
+        if ($query !== null && $query !== '' && !is_numeric($query) && mb_strlen($query) < 2) {
             error_response('Search query must be at least 2 characters.', 422);
         }
 
         try {
             $filters = [
-                'q' => $query,
-                'status' => $statusFilter,
-                'start_date' => $startDate,
-                'end_date' => $endDate,
-                'time_slot' => $timeSlotFilter,
+                'q'             => $query,
+                'customer_id'   => $customerId,
+                'status'        => $statusFilter,
+                'start_date'    => $startDate,
+                'end_date'      => $endDate,
+                'time_slot'     => $timeSlotFilter,
                 'purchase_type' => $purchaseTypeFilter,
             ];
 
@@ -869,7 +871,7 @@ switch ($action) {
             error_response('Invalid end_date format. Use YYYY-MM-DD.', 422);
         }
 
-        if ($query !== null && $query !== '' && mb_strlen($query) < 2) {
+        if ($query !== null && $query !== '' && !is_numeric($query) && mb_strlen($query) < 2) {
             error_response('Search query must be at least 2 characters.', 422);
         }
 

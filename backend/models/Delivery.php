@@ -174,7 +174,8 @@ class Delivery
         $sql =
             'SELECT d.id, d.order_id, d.staff_id, d.empty_received, d.assigned_at, d.started_at, d.delivered_at,
                     d.failed_at, d.failure_reason, d.failure_notes, d.notes,
-                    o.status AS order_status, o.delivery_date, o.time_slot, o.total_amount, o.created_at AS order_created_at
+                    o.status AS order_status, o.delivery_date, o.time_slot, o.total_amount, o.created_at AS order_created_at,
+                    o.order_number
              FROM deliveries d
              INNER JOIN orders o ON o.id = d.order_id
              ORDER BY d.assigned_at DESC, d.id DESC';

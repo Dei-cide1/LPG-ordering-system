@@ -275,6 +275,12 @@ class Order
         $conditions = [];
         $params = [];
 
+        $customerId = isset($filters['customer_id']) ? (int) $filters['customer_id'] : 0;
+        if ($customerId > 0) {
+            $conditions[] = 'o.customer_id = :customer_id';
+            $params[':customer_id'] = $customerId;
+        }
+
         $query = trim((string) ($filters['q'] ?? ''));
         if ($query !== '') {
             $conditions[] = '(o.order_number LIKE :q_like OR CAST(o.id AS CHAR) = :q_exact OR o.delivery_name LIKE :q_name OR o.delivery_phone LIKE :q_phone OR CAST(o.customer_id AS CHAR) = :q_cust)';

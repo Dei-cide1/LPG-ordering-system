@@ -132,7 +132,7 @@ class Report
 
     public function getSalesReport(?string $startDate = null, ?string $endDate = null): array
     {
-        $sql = "SELECT t.id, t.order_id, t.customer_id, t.amount, t.payment_status, t.confirmed_by, t.confirmed_at,
+        $sql = "SELECT t.id, t.order_id, t.amount, t.payment_status, t.confirmed_by, t.confirmed_at,
                        o.status AS order_status, o.delivery_name, o.delivery_phone, o.delivery_address_line,
                        o.delivery_barangay, o.delivery_city, o.created_at AS order_created_at
                 FROM transactions t
