@@ -169,7 +169,7 @@ class Delivery
         return $stmt->fetchAll();
     }
 
-    public function getAll(?int $limit = null, int $offset = 0): array
+    public function getAll(?int $limit = null, int $offset = 0, ?int $staffId = null): array
     {
         $sql =
             'SELECT d.id, d.order_id, d.staff_id, d.empty_received, d.assigned_at, d.started_at, d.delivered_at,
@@ -177,9 +177,15 @@ class Delivery
                     o.status AS order_status, o.delivery_date, o.time_slot, o.total_amount, o.created_at AS order_created_at,
                     o.order_number
              FROM deliveries d
-             INNER JOIN orders o ON o.id = d.order_id
-             ORDER BY d.assigned_at DESC, d.id DESC';
+             INNER JOIN orders o ON o.id = d.order_id';
+        if ($staffId !== null) {
+            $sql .= ' WHERE d.staff_id = :staff_id';
+        }
+        $sql .= ' ORDER BY d.assigned_at DESC, d.id DESC';
         $stmt = $this->db->prepare($limit !== null ? $sql . ' LIMIT :limit OFFSET :offset' : $sql);
+        if ($staffId !== null) {
+            $stmt->bindValue(':staff_id', $staffId, PDO::PARAM_INT);
+        }
         if ($limit !== null) {
             $stmt->bindValue(':limit', $limit, PDO::PARAM_INT);
             $stmt->bindValue(':offset', $offset, PDO::PARAM_INT);

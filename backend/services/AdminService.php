@@ -372,9 +372,13 @@ class AdminService
         ];
     }
 
-    public function listDeliveries(?int $limit = null, int $offset = 0): array
+    public function listDeliveries(?int $limit = null, int $offset = 0, ?int $staffId = null): array
     {
-        return $this->deliveryModel->getAll($limit, $offset);
+        if ($staffId !== null && $staffId <= 0) {
+            throw new RuntimeException('Invalid staff id filter.');
+        }
+
+        return $this->deliveryModel->getAll($limit, $offset, $staffId);
     }
 
     public function assignOrderToStaff(int $adminId, int $orderId, int $staffId, ?string $notes = null): void

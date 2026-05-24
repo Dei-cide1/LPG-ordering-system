@@ -836,8 +836,10 @@ switch ($action) {
             error_response('Method not allowed.', 405);
         }
 
+        $staffIdFilter = isset($_GET['staff_id']) ? sanitize_int_input($_GET['staff_id']) : null;
+
         try {
-            $deliveries = $adminService->listDeliveries($limit, $offset);
+            $deliveries = $adminService->listDeliveries($limit, $offset, $staffIdFilter);
             success_response(['deliveries' => $deliveries], 'Deliveries retrieved successfully.');
         } catch (RuntimeException $e) {
             error_response($e->getMessage(), 422);

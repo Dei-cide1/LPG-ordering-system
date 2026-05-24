@@ -66,8 +66,12 @@
         });
     }
 
-    function listDeliveries(options) {
-        return global.API.get('admin/deliveries', options).then(function (response) {
+    function listDeliveries(staffId, options) {
+        var query = 'admin/deliveries';
+        if (typeof staffId !== 'undefined' && staffId !== null) {
+            query += '?staff_id=' + encodeURIComponent(Number(staffId) || 0);
+        }
+        return global.API.get(query, options).then(function (response) {
             return global.UI.payloadOf(response).deliveries || [];
         });
     }
@@ -754,7 +758,7 @@
                     }
                     historyBody.innerHTML = orders.map(function (order) {
                         return '<tr>' +
-                            '<td><span class="fw-semibold">' + global.UI.escapeHtml(order.order_number || ('#' + order.id)) + '</span></td>' +
+                            '<td><span class="fw-semibold">' + global.UI.escapeHtml(order.order_number || ('ORD-' + order.id)) + '</span></td>' +
                             '<td>' + global.UI.escapeHtml((order.delivery_date || '').split(' ')[0]) + '</td>' +
                             '<td>' + global.AppUI.statusBadge(order.status) + '</td>' +
                             '<td><span class="fw-semibold">₱' + Number(order.total_amount || 0).toFixed(2) + '</span><button type="button" class="btn btn-sm btn-link p-0 ms-2 text-decoration-none align-baseline" data-action="view-order-details" data-order-id="' + order.id + '">View</button></td>' +
@@ -766,18 +770,16 @@
                     }
                 });
             } else {
-                global.AdminUsersApi.listDeliveries().then(function (deliveries) {
+                global.AdminUsersApi.listDeliveries(userId).then(function (deliveries) {
                     if (!historyBody) return;
-                    var riderDeliveries = deliveries.filter(function (d) {
-                        return Number(d.staff_id) === Number(userId);
-                    });
+                    var riderDeliveries = Array.isArray(deliveries) ? deliveries : [];
                     if (riderDeliveries.length === 0) {
                         historyBody.innerHTML = '<tr><td colspan="4" class="text-center text-muted py-4">No delivery history found.</td></tr>';
                         return;
                     }
                     historyBody.innerHTML = riderDeliveries.map(function (d) {
                         return '<tr>' +
-                            '<td><span class="fw-semibold">' + global.UI.escapeHtml(d.order_number || ('#' + d.order_id)) + '</span></td>' +
+                            '<td><span class="fw-semibold">' + global.UI.escapeHtml(d.order_number || ('ORD-' + d.order_id)) + '</span></td>' +
                             '<td>' + global.UI.escapeHtml((d.delivery_date || '').split(' ')[0]) + '</td>' +
                             '<td>' + global.AppUI.statusBadge(d.order_status) + '</td>' +
                             '<td><span class="fw-semibold">₱' + Number(d.total_amount || 0).toFixed(2) + '</span><button type="button" class="btn btn-sm btn-link p-0 ms-2 text-decoration-none align-baseline" data-action="view-order-details" data-order-id="' + d.order_id + '">View</button></td>' +
