@@ -79,7 +79,7 @@
     }
 
     function getOrderDetails(orderId, options) {
-        return global.API.get('admin/order-history?per_page=1&page=1&q=' + encodeURIComponent(Number(orderId) || 0), options).then(function (response) {
+        return global.API.get('admin/order-history?per_page=1&page=1&order_id=' + encodeURIComponent(Number(orderId) || 0), options).then(function (response) {
             var rows = global.UI.payloadOf(response).rows || [];
             return rows[0] || null;
         });

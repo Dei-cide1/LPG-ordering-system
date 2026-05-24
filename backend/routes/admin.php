@@ -467,6 +467,7 @@ switch ($action) {
         }
 
         $query = isset($_GET['q']) ? trim(sanitize_string($_GET['q'])) : null;
+        $orderId = isset($_GET['order_id']) ? sanitize_int_input($_GET['order_id']) : null;
         $customerId = isset($_GET['customer_id']) ? sanitize_int_input($_GET['customer_id']) : null;
         $statusFilter = isset($_GET['status']) ? trim(sanitize_string($_GET['status'])) : null;
         $startDate = isset($_GET['start_date']) ? sanitize_string($_GET['start_date']) : null;
@@ -503,6 +504,7 @@ switch ($action) {
         try {
             $filters = [
                 'q'             => $query,
+                'order_id'      => $orderId,
                 'customer_id'   => $customerId,
                 'status'        => $statusFilter,
                 'start_date'    => $startDate,
