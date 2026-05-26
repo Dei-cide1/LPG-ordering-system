@@ -114,8 +114,8 @@ It reflects the implemented system, not an idealized redesign.
 - `[E3] Admin -> (P1) Authentication and OTP Management : login data, rider creation input with OTP`
 
 - `(P1) Authentication and OTP Management -> D1 Users : create user, validate user, update password, revoke sessions`
-- `(P1) Authentication and OTP Management -> D2 Staff Profiles : create staff availability profile`
-- `(P1) Authentication and OTP Management -> D3 Email OTPs : store hashed OTP, update attempts, delete verified/expired OTP`
+- `(P1) Authentication and OTP Management -> D2 Staff Profiles : staff availability profile data`
+- `(P1) Authentication and OTP Management -> D3 Email OTPs : OTP record data`
 - `(P1) Authentication and OTP Management -> [E4] Email Service : OTP message`
 - `[E4] Email Service -> (P1) Authentication and OTP Management : send status`
 
@@ -127,58 +127,58 @@ It reflects the implemented system, not an idealized redesign.
 
 - `[E1] Customer -> (P2) Customer Ordering and Checkout : product query, cart actions, checkout request, address actions, reward selection, cancellation request`
 
-- `(P2) Customer Ordering and Checkout -> D5 Settings : read delivery fee, opening/closing time`
-- `(P2) Customer Ordering and Checkout -> D4 Service Areas : validate service coverage`
-- `(P2) Customer Ordering and Checkout -> D6 Customer Addresses : read/write selected address`
-- `(P2) Customer Ordering and Checkout -> D7 Products : read products, reserve stock`
-- `(P2) Customer Ordering and Checkout -> D8 Cart Items : create/update/delete cart rows`
-- `(P2) Customer Ordering and Checkout -> D9 Orders : create order snapshot, update eligible cancellation state`
-- `(P2) Customer Ordering and Checkout -> D10 Order Items : create order line snapshots`
-- `(P2) Customer Ordering and Checkout -> D12 Transactions : create payment row`
-- `(P2) Customer Ordering and Checkout -> D13 Reward Ledger : read progress, redeem reward items`
-- `(P2) Customer Ordering and Checkout -> D14 Cancellation Requests : create cancellation request`
+- `(P2) Customer Ordering and Checkout -> D5 Settings : delivery fee and operating-hours data`
+- `(P2) Customer Ordering and Checkout -> D4 Service Areas : service-area coverage data`
+- `(P2) Customer Ordering and Checkout -> D6 Customer Addresses : selected address data`
+- `(P2) Customer Ordering and Checkout -> D7 Products : product and reserved-stock data`
+- `(P2) Customer Ordering and Checkout -> D8 Cart Items : cart item data`
+- `(P2) Customer Ordering and Checkout -> D9 Orders : order snapshot and cancellation-state data`
+- `(P2) Customer Ordering and Checkout -> D10 Order Items : order item snapshot data`
+- `(P2) Customer Ordering and Checkout -> D12 Transactions : payment transaction data`
+- `(P2) Customer Ordering and Checkout -> D13 Reward Ledger : reward progress and redemption data`
+- `(P2) Customer Ordering and Checkout -> D14 Cancellation Requests : cancellation request data`
 
 - `(P2) Customer Ordering and Checkout -> [E1] Customer : product list, cart state, checkout summary, order confirmation, order history, reward progress`
 
 ### Delivery Execution and Return Validation
 
-- `[E2] Rider / Staff -> (P3) Delivery Execution and Return Validation : availability update, start delivery, complete delivery, fail delivery, returned empty quantity`
+- `[E2] Rider / Staff -> (P3) Delivery Execution and Return Validation : availability data, delivery action data, returned quantity data`
 
-- `(P3) Delivery Execution and Return Validation -> D2 Staff Profiles : update availability`
-- `(P3) Delivery Execution and Return Validation -> D9 Orders : update order status, return status, returned quantity`
-- `(P3) Delivery Execution and Return Validation -> D10 Order Items : read expected exchange items`
-- `(P3) Delivery Execution and Return Validation -> D11 Deliveries : create assignment record, update delivery lifecycle`
-- `(P3) Delivery Execution and Return Validation -> D12 Transactions : read payment status when needed`
+- `(P3) Delivery Execution and Return Validation -> D2 Staff Profiles : staff availability data`
+- `(P3) Delivery Execution and Return Validation -> D9 Orders : order status, return status, and returned-quantity data`
+- `(P3) Delivery Execution and Return Validation -> D10 Order Items : exchange item reference data`
+- `(P3) Delivery Execution and Return Validation -> D11 Deliveries : delivery assignment and lifecycle data`
+- `(P3) Delivery Execution and Return Validation -> D12 Transactions : payment status data`
 
 - `(P3) Delivery Execution and Return Validation -> [E2] Rider / Staff : assigned queue, active delivery details, delivery history, action result`
 
 ### Admin Operations and Monitoring
 
-- `[E3] Admin -> (P4) Admin Operations and Monitoring : product actions, rider/customer actions, order assignment, settings actions, service-area actions, dashboard requests`
+- `[E3] Admin -> (P4) Admin Operations and Monitoring : product management data, user management data, order assignment data, settings data, service-area data, dashboard request`
 
-- `(P4) Admin Operations and Monitoring -> D1 Users : read/update users`
-- `(P4) Admin Operations and Monitoring -> D2 Staff Profiles : read/update rider availability`
-- `(P4) Admin Operations and Monitoring -> D4 Service Areas : read/write coverage data`
-- `(P4) Admin Operations and Monitoring -> D5 Settings : read/write runtime settings`
-- `(P4) Admin Operations and Monitoring -> D7 Products : read/write product data`
+- `(P4) Admin Operations and Monitoring -> D1 Users : user account data`
+- `(P4) Admin Operations and Monitoring -> D2 Staff Profiles : rider availability data`
+- `(P4) Admin Operations and Monitoring -> D4 Service Areas : service-area coverage data`
+- `(P4) Admin Operations and Monitoring -> D5 Settings : runtime settings data`
+- `(P4) Admin Operations and Monitoring -> D7 Products : product master data`
 - `(P4) Admin Operations and Monitoring -> [E5] Cloudinary : upload product image`
 - `[E5] Cloudinary -> (P4) Admin Operations and Monitoring : image URL`
-- `(P4) Admin Operations and Monitoring -> D9 Orders : read orders, assign workflow visibility`
-- `(P4) Admin Operations and Monitoring -> D11 Deliveries : create/update rider assignment records`
-- `(P4) Admin Operations and Monitoring -> D15 Activity Logs : write admin actions`
+- `(P4) Admin Operations and Monitoring -> D9 Orders : order workflow data`
+- `(P4) Admin Operations and Monitoring -> D11 Deliveries : rider assignment data`
+- `(P4) Admin Operations and Monitoring -> D15 Activity Logs : admin activity-log data`
 
 - `(P4) Admin Operations and Monitoring -> [E3] Admin : dashboard metrics, rider/customer lists, product list, order list, service-area list, settings state, action results`
 
 ### Reporting, Logs, and Export
 
-- `[E3] Admin -> (P5) Reporting, Logs, and Data Export : report filters, log filters, backup/export request`
+- `[E3] Admin -> (P5) Reporting, Logs, and Data Export : report-filter data, log-filter data, export request`
 
-- `(P5) Reporting, Logs, and Data Export -> D9 Orders : read order history`
-- `(P5) Reporting, Logs, and Data Export -> D11 Deliveries : read delivery history`
-- `(P5) Reporting, Logs, and Data Export -> D12 Transactions : read sales/payment data`
-- `(P5) Reporting, Logs, and Data Export -> D15 Activity Logs : read audit logs`
-- `(P5) Reporting, Logs, and Data Export -> D1 Users : read user counts and related reporting context`
-- `(P5) Reporting, Logs, and Data Export -> D7 Products : read inventory/reporting context`
+- `(P5) Reporting, Logs, and Data Export -> D9 Orders : order history data`
+- `(P5) Reporting, Logs, and Data Export -> D11 Deliveries : delivery history data`
+- `(P5) Reporting, Logs, and Data Export -> D12 Transactions : sales and payment data`
+- `(P5) Reporting, Logs, and Data Export -> D15 Activity Logs : audit-log data`
+- `(P5) Reporting, Logs, and Data Export -> D1 Users : user count and reporting context data`
+- `(P5) Reporting, Logs, and Data Export -> D7 Products : inventory and reporting context data`
 
 - `(P5) Reporting, Logs, and Data Export -> [E3] Admin : reports, logs, SQL export, JSON export, CSV export`
 

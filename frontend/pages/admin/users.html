@@ -53,9 +53,17 @@
                 </div>
                 <div class="modal-body pt-4">
                     <form id="addRiderForm" class="row g-3" novalidate>
+                        <div class="col-12 col-md-6">
+                            <label for="riderFirstName" class="form-label fw-semibold">First Name</label>
+                            <input id="riderFirstName" name="first_name" class="form-control" autocomplete="given-name" required />
+                        </div>
+                        <div class="col-12 col-md-6">
+                            <label for="riderMiddleName" class="form-label fw-semibold">Middle Name</label>
+                            <input id="riderMiddleName" name="middle_name" class="form-control" autocomplete="additional-name" />
+                        </div>
                         <div class="col-12">
-                            <label for="riderName" class="form-label fw-semibold">Name</label>
-                            <input id="riderName" name="name" class="form-control" autocomplete="name" required />
+                            <label for="riderLastName" class="form-label fw-semibold">Last Name</label>
+                            <input id="riderLastName" name="last_name" class="form-control" autocomplete="family-name" required />
                         </div>
                         <div class="col-12">
                             <label for="riderEmail" class="form-label fw-semibold">Email</label>

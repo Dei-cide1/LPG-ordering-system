@@ -6,6 +6,24 @@ It removes the detailed Level 0 and keeps only the major Level 1 process groups.
 
 ---
 
+## Current System
+
+The current system still includes a manual LPG ordering and dispatch process.
+
+### Current System Manual Flow
+
+- Customer places order by phone call to the Owner
+- Owner writes the order in a manual record
+- Owner calls the Rider / Staff and gives manual delivery instruction
+- Rider / Staff physically delivers the product to the Customer
+- Customer may pay or return the empty cylinder directly to the Rider / Staff
+- Rider / Staff reports delivery result back to the Owner
+- Owner updates the manual record with delivered / failed status
+
+---
+
+## Proposed System
+
 ## Level 1 DFD Overview
 
 The system can be explained through **five major Level 1 processes**:
@@ -15,6 +33,16 @@ The system can be explained through **five major Level 1 processes**:
 3. Delivery Execution and Return Validation
 4. Admin Operations and Monitoring
 5. Reporting, Logs, and Data Export
+
+The real business also keeps one **manual fallback process** outside the automated system:
+
+- Customer places order by phone call to the Owner
+- Owner writes the order in a manual record
+- Owner calls the Rider / Staff and gives manual delivery instruction
+- Rider / Staff physically delivers the product to the Customer
+- Customer may pay or return the empty cylinder directly to the Rider / Staff
+- Rider / Staff reports delivery result back to the Owner
+- Owner updates the manual record with delivered / failed status
 
 ---
 
@@ -203,6 +231,35 @@ Handles historical analysis, monitoring, and export functions for admin use.
 
 ---
 
+## Manual Fallback Process
+
+### Purpose
+
+Documents the real-world non-system workflow that still exists when the order is handled outside the application.
+
+### External Entities
+
+- Customer
+- Owner / Manual Dispatcher
+- Rider / Staff
+- Manual Record / Paper Log
+
+### Main Flows
+
+- Customer phones the Owner and gives order details
+- Owner writes the order in a manual record
+- Owner phones the Rider / Staff and gives delivery instruction
+- Rider / Staff delivers the LPG product to the Customer
+- Customer may provide payment, empty-cylinder return, or delivery acknowledgment to the Rider / Staff
+- Rider / Staff reports delivered or failed result back to the Owner
+- Owner updates the manual record with final delivery status
+
+### Short Defense Statement
+
+> This manual process is included because it still exists operationally, but it stays outside the automated system boundary since the application does not execute or persist the phone-call workflow by itself.
+
+---
+
 ## Simplified Level 1 Diagram Text
 
 ```text
@@ -214,6 +271,13 @@ Handles historical analysis, monitoring, and export functions for admin use.
 
 [Admin] -> (3) Delivery Execution and Return Validation <- [Rider / Staff]
 [Rider / Staff] -> (3) Delivery Execution and Return Validation -> [Deliveries / Orders / Staff Profiles]
+[Customer] -> [Owner / Manual Dispatcher] -> [Manual Record / Paper Log]
+[Owner / Manual Dispatcher] -> [Rider / Staff]
+[Rider / Staff] -> [Customer]
+[Customer] -> [Rider / Staff]
+[Rider / Staff] -> [Owner / Manual Dispatcher]
+[Owner / Manual Dispatcher] -> [Manual Record / Paper Log]
+manual phone-call process outside app
 
 (4) Admin Operations and Monitoring -> [Cloudinary]
 ```
@@ -225,3 +289,7 @@ Handles historical analysis, monitoring, and export functions for admin use.
 If you need a short slide explanation, use this:
 
 > At Level 1, the system is divided into five major processes: authentication, checkout, delivery execution, admin control, and reporting. Customers interact mainly with authentication and checkout, riders interact with delivery execution, and admins interact with control and reporting processes. Supporting external services include email for OTP and Cloudinary for product images.
+
+Manual fallback note:
+
+> The business also supports a manual path where the customer calls the owner, the owner records the order manually, the owner calls the rider for dispatch, the rider physically delivers the product to the customer, the customer may pay or return the empty cylinder directly to the rider, the rider reports the result back, and the owner updates the manual record. This flow is shown as an external/manual process outside the automated application boundary.

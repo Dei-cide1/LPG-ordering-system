@@ -11,7 +11,33 @@ It is meant to help you:
 
 ---
 
-## Context Diagram
+## Current System
+
+## Current System Context Diagram
+
+```text
+[Customer] ---> [Owner / Manual Dispatcher] ---> [Manual Record / Paper Log]
+                       |
+                       v
+                 [Rider / Staff] ---> [Customer]
+                       |
+                       v
+            [Owner / Manual Dispatcher] ---> [Manual Record / Paper Log]
+
+Customer gives order by phone
+Owner records the order manually
+Owner calls the rider manually
+Rider delivers the LPG product to the customer
+Customer may pay or return the empty cylinder to the rider
+Rider reports delivered / failed result back to the owner
+Owner updates the manual record
+```
+
+---
+
+## Proposed System
+
+## Proposed System Context Diagram
 
 ```text
                 +------------------+
@@ -31,10 +57,50 @@ It is meant to help you:
                                                   |
                                                   | product image upload /
                                                   | hosted image URL
-                                                  v
+                                                 v
                                          +------------------+
                                          | [E5] Cloudinary  |
                                          +------------------+
+
+ +-------------+       phone order       +----------------------+
+ | [E1]        |------------------------>| [E6] Owner / Manual  |
+ | Customer    |                         |      Dispatcher      |
+ +-------------+                         +----------+-----------+
+                                                   / \
+                                                  /   \
+                              handwritten order  /     \ phone call /
+                                                v       \ manual assignment
+                                   +------------------+  \
+                                   | [E7] Manual      |   \
+                                   | Record / Paper   |    v
+                                   | Log              | +-------------+
+                                   +------------------+ | [E2]        |
+                                                        | Rider/Staff |
+                                                        +------+
+                                                               |
+                                                               | physical LPG delivery
+                                                               v
+                                                         +-------------+
+                                                         | [E1]        |
+                                                         | Customer    |
+                                                         +------+------+
+                                                                |
+                                                                | payment /
+                                                                | empty return /
+                                                                | acknowledgment
+                                                                v
+                                                         +-------------+
+                                                         | [E2]        |
+                                                         | Rider/Staff |
+                                                         +-------------+
+                                                               |
+                                                               | delivery result /
+                                                               | failed status
+                                                               v
+                                              +----------------+-----------+
+                                              | [E6] Owner / Manual       |
+                                              |      Dispatcher           |
+                                              +---------------------------+
 
 +-------------+                                     +-------------+
 | [E2]        |------------------------------------>|             |
@@ -52,7 +118,7 @@ It is meant to help you:
 
 ---
 
-## Level 0 DFD
+## Proposed System Level 0 DFD
 
 ```text
  [E1] Customer
@@ -60,6 +126,8 @@ It is meant to help you:
  [E3] Admin
  [E4] Email Service
  [E5] Cloudinary
+ [E6] Owner / Manual Dispatcher
+ [E7] Manual Record / Paper Log
 
                          +------------------------------+
                          | (P1) Authentication and OTP  |
@@ -123,6 +191,14 @@ It is meant to help you:
                                 |      +----------------------> D9 Orders
                                 +-----------------------------> D1 Users
                                   \---------------------------> D7 Products
+
+ [E1] Customer -------------------------------> [E6] Owner / Manual Dispatcher
+ [E6] Owner / Manual Dispatcher -------------> [E7] Manual Record / Paper Log
+ [E6] Owner / Manual Dispatcher -------------> [E2] Rider / Staff
+ [E2] Rider / Staff -------------------------> [E1] Customer
+ [E1] Customer -------------------------------> [E2] Rider / Staff
+ [E2] Rider / Staff -------------------------> [E6] Owner / Manual Dispatcher
+ [E6] Owner / Manual Dispatcher -------------> [E7] Manual Record / Paper Log
 ```
 
 ---
@@ -175,6 +251,14 @@ It is meant to help you:
 [Rider] --> (P3.5 Evaluate Return Compliance) --> D10 Order Items --> D9 Orders
 [Rider] --> (P3.4 Fail Delivery) --> D11 Deliveries --> D9 Orders
 [Rider] --> availability update --> D2 Staff Profiles
+
+[Customer] --> [Owner / Manual Dispatcher] --> [Manual Record / Paper Log]
+[Owner / Manual Dispatcher] --> [Rider]
+[Rider] --> [Customer]
+[Customer] --> [Rider]
+[Rider] --> [Owner / Manual Dispatcher]
+[Owner / Manual Dispatcher] --> [Manual Record / Paper Log]
+manual phone order / handwritten record / manual rider call / actual delivery / payment or return / delivery result update
 ```
 
 ---
@@ -207,12 +291,14 @@ It is meant to help you:
 
 If you need to redraw this quickly:
 
-1. Draw 5 external entities:
+1. Draw 7 external entities:
    - Customer
    - Rider / Staff
    - Admin
    - Email Service
    - Cloudinary
+   - Owner / Manual Dispatcher
+   - Manual Record / Paper Log
 
 2. Draw 5 main processes:
    - Authentication and OTP
@@ -254,3 +340,7 @@ If you need to redraw this quickly:
 Short explanation:
 
 > The DFD shows that the system is divided into five core processes: authentication, customer checkout, rider delivery execution, admin operations, and reporting/export. Each process interacts only with the data stores needed for that function, while external services such as email and Cloudinary remain outside the system boundary.
+
+Manual fallback note:
+
+> The business also supports a manual delivery path where the customer calls the owner, the owner writes the order in a manual record, the owner calls the rider directly, the rider physically delivers the product to the customer, the customer may pay or return the empty cylinder directly to the rider, the rider reports the delivery result back, and the owner updates the manual record. This is shown as an external/manual flow outside the automated system boundary.

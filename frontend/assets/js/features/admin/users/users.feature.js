@@ -979,7 +979,9 @@
 
             var formData = new FormData(addRiderForm);
             var payload = {
-                name: String(formData.get('name') || '').trim(),
+                first_name: String(formData.get('first_name') || '').trim(),
+                middle_name: String(formData.get('middle_name') || '').trim(),
+                last_name: String(formData.get('last_name') || '').trim(),
                 email: String(formData.get('email') || '').trim().toLowerCase(),
                 password: String(formData.get('password') || ''),
                 confirm_password: String(formData.get('confirm_password') || ''),
@@ -987,8 +989,12 @@
                 contact_number: String(formData.get('contact_number') || '').trim()
             };
 
-            if (!payload.name || !payload.email || !payload.password || !payload.confirm_password || !payload.otp_code || !payload.contact_number) {
-                setMessage('danger', 'Name, email, OTP code, password, re-enter password, and contact number are required.');
+            if (!payload.middle_name) {
+                delete payload.middle_name;
+            }
+
+            if (!payload.first_name || !payload.last_name || !payload.email || !payload.password || !payload.confirm_password || !payload.otp_code || !payload.contact_number) {
+                setMessage('danger', 'First name, last name, email, OTP code, password, re-enter password, and contact number are required.');
                 return;
             }
 
