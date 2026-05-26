@@ -1,8 +1,13 @@
-# Level 1 DFD Summary
+# Proposed System Level 1 DFD Reference
 
-This file is the **simplified Level 1 DFD version** for defense slides, reporting, or quick explanation.
+This file documents the **proposed system Level 1 DFD** for the LPG Ordering System.
+It focuses on the major internal processes of the automated system and keeps the current manual process separate.
 
-It removes the detailed Level 0 and keeps only the major Level 1 process groups.
+The notation is kept in the **Yourdon/DeMarco structured DFD form**:
+
+- Level 0 = one system process with external entities only
+- Level 1 = main internal processes and data stores
+- Level 2 = subprocess decomposition of a selected Level 1 process
 
 ---
 
@@ -24,7 +29,7 @@ The current system still includes a manual LPG ordering and dispatch process.
 
 ## Proposed System
 
-## Level 1 DFD Overview
+## Proposed System Level 1 DFD Overview
 
 The system can be explained through **five major Level 1 processes**:
 
@@ -33,6 +38,14 @@ The system can be explained through **five major Level 1 processes**:
 3. Delivery Execution and Return Validation
 4. Admin Operations and Monitoring
 5. Reporting, Logs, and Data Export
+
+## Level 1 Process Titles
+
+- `Process 1: Authentication and OTP Management`
+- `Process 2: Customer Ordering and Checkout`
+- `Process 3: Delivery Execution and Return Validation`
+- `Process 4: Admin Operations and Monitoring`
+- `Process 5: Reporting, Logs, and Data Export`
 
 The real business also keeps one **manual fallback process** outside the automated system:
 
@@ -130,11 +143,10 @@ Handles customer product browsing, cart operations, address selection, reward us
 
 ### Purpose
 
-Handles rider assignment, delivery execution, failure reporting, and return validation for exchange orders.
+Handles delivery execution, failure reporting, and return validation for exchange orders after rider assignment has already been made by admin operations.
 
 ### External Entities
 
-- Admin
 - Rider / Staff
 
 ### Data Stores
@@ -147,7 +159,7 @@ Handles rider assignment, delivery execution, failure reporting, and return vali
 
 ### Main Flows
 
-- Admin assigns an order to a rider
+- Rider receives already-assigned delivery work from the system
 - Rider starts delivery
 - Rider completes delivery or marks it failed
 - Rider submits returned empty-cylinder quantity
@@ -260,25 +272,17 @@ Documents the real-world non-system workflow that still exists when the order is
 
 ---
 
-## Simplified Level 1 Diagram Text
+## Proposed System Level 1 Diagram Text
 
 ```text
 [Customer] -> (1) Authentication and OTP Management -> [Email Service]
 [Customer] -> (2) Customer Ordering and Checkout -> [Orders / Order Items / Cart / Products / Settings / Addresses]
 
 [Admin] -> (4) Admin Operations and Monitoring -> [Users / Products / Settings / Service Areas / Orders]
+[Admin] -> (4) Admin Operations and Monitoring -> [Deliveries]
 [Admin] -> (5) Reporting, Logs, and Data Export -> [Orders / Deliveries / Transactions / Logs]
 
-[Admin] -> (3) Delivery Execution and Return Validation <- [Rider / Staff]
 [Rider / Staff] -> (3) Delivery Execution and Return Validation -> [Deliveries / Orders / Staff Profiles]
-[Customer] -> [Owner / Manual Dispatcher] -> [Manual Record / Paper Log]
-[Owner / Manual Dispatcher] -> [Rider / Staff]
-[Rider / Staff] -> [Customer]
-[Customer] -> [Rider / Staff]
-[Rider / Staff] -> [Owner / Manual Dispatcher]
-[Owner / Manual Dispatcher] -> [Manual Record / Paper Log]
-manual phone-call process outside app
-
 (4) Admin Operations and Monitoring -> [Cloudinary]
 ```
 

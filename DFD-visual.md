@@ -13,7 +13,7 @@ It is meant to help you:
 
 ## Current System
 
-## Current System Context Diagram
+## Current System Manual Workflow
 
 ```text
 [Customer] ---> [Owner / Manual Dispatcher] ---> [Manual Record / Paper Log]
@@ -37,7 +37,7 @@ Owner updates the manual record
 
 ## Proposed System
 
-## Proposed System Context Diagram
+## Proposed System Context Diagram (Level 0)
 
 ```text
                 +------------------+
@@ -62,46 +62,6 @@ Owner updates the manual record
                                          | [E5] Cloudinary  |
                                          +------------------+
 
- +-------------+       phone order       +----------------------+
- | [E1]        |------------------------>| [E6] Owner / Manual  |
- | Customer    |                         |      Dispatcher      |
- +-------------+                         +----------+-----------+
-                                                   / \
-                                                  /   \
-                              handwritten order  /     \ phone call /
-                                                v       \ manual assignment
-                                   +------------------+  \
-                                   | [E7] Manual      |   \
-                                   | Record / Paper   |    v
-                                   | Log              | +-------------+
-                                   +------------------+ | [E2]        |
-                                                        | Rider/Staff |
-                                                        +------+
-                                                               |
-                                                               | physical LPG delivery
-                                                               v
-                                                         +-------------+
-                                                         | [E1]        |
-                                                         | Customer    |
-                                                         +------+------+
-                                                                |
-                                                                | payment /
-                                                                | empty return /
-                                                                | acknowledgment
-                                                                v
-                                                         +-------------+
-                                                         | [E2]        |
-                                                         | Rider/Staff |
-                                                         +-------------+
-                                                               |
-                                                               | delivery result /
-                                                               | failed status
-                                                               v
-                                              +----------------+-----------+
-                                              | [E6] Owner / Manual       |
-                                              |      Dispatcher           |
-                                              +---------------------------+
-
 +-------------+                                     +-------------+
 | [E2]        |------------------------------------>|             |
 | Rider/Staff | delivery actions, availability      |             |
@@ -118,7 +78,7 @@ Owner updates the manual record
 
 ---
 
-## Proposed System Level 0 DFD
+## Proposed System Level 1 DFD
 
 ```text
  [E1] Customer
@@ -126,9 +86,6 @@ Owner updates the manual record
  [E3] Admin
  [E4] Email Service
  [E5] Cloudinary
- [E6] Owner / Manual Dispatcher
- [E7] Manual Record / Paper Log
-
                          +------------------------------+
                          | (P1) Authentication and OTP  |
                          +------------------------------+
@@ -154,8 +111,8 @@ Owner updates the manual record
                                \--> D5 Settings
                                \--> D4 Service Areas
 
- [E2] Rider / Staff -------> +------------------------------+
- [E3] Admin ---------------> | (P3) Delivery Execution and  |
+[E2] Rider / Staff -------> +------------------------------+
+                             | (P3) Delivery Execution and  |
                              |      Return Validation       |
                              +------------------------------+
                                |      |      |      |
@@ -192,18 +149,19 @@ Owner updates the manual record
                                 +-----------------------------> D1 Users
                                   \---------------------------> D7 Products
 
- [E1] Customer -------------------------------> [E6] Owner / Manual Dispatcher
- [E6] Owner / Manual Dispatcher -------------> [E7] Manual Record / Paper Log
- [E6] Owner / Manual Dispatcher -------------> [E2] Rider / Staff
- [E2] Rider / Staff -------------------------> [E1] Customer
- [E1] Customer -------------------------------> [E2] Rider / Staff
- [E2] Rider / Staff -------------------------> [E6] Owner / Manual Dispatcher
- [E6] Owner / Manual Dispatcher -------------> [E7] Manual Record / Paper Log
 ```
+
+### Level 1 Process Titles
+
+- `Process 1: Authentication and OTP Management`
+- `Process 2: Customer Ordering and Checkout`
+- `Process 3: Delivery Execution and Return Validation`
+- `Process 4: Admin Operations and Monitoring`
+- `Process 5: Reporting, Logs, and Data Export`
 
 ---
 
-## Level 1 Visual - Authentication and OTP
+## Level 2 of Process 1: Authentication and OTP Management
 
 ```text
 [Customer/Admin] --> (P1.2 Request OTP) --> D3 Email OTPs --> [Email Service]
@@ -219,7 +177,7 @@ Owner updates the manual record
 
 ---
 
-## Level 1 Visual - Customer Checkout
+## Level 2 of Process 2: Customer Ordering and Checkout
 
 ```text
 [Customer] --> (P2.1 Browse Products) --> D7 Products
@@ -242,40 +200,33 @@ Owner updates the manual record
 
 ---
 
-## Level 1 Visual - Delivery
+## Level 2 of Process 3: Delivery Execution and Return Validation
 
 ```text
-[Admin] --> (P3.1 Assign Delivery) --> D11 Deliveries --> D9 Orders
-[Rider] --> (P3.2 Start Delivery) --> D11 Deliveries
-[Rider] --> (P3.3 Complete Delivery) --> D11 Deliveries
-[Rider] --> (P3.5 Evaluate Return Compliance) --> D10 Order Items --> D9 Orders
-[Rider] --> (P3.4 Fail Delivery) --> D11 Deliveries --> D9 Orders
-[Rider] --> availability update --> D2 Staff Profiles
+[Rider] --> (P3.1 Start Delivery) --> D11 Deliveries
+[Rider] --> (P3.2 Complete Delivery) --> D11 Deliveries
+[Rider] --> (P3.4 Evaluate Return Compliance) --> D10 Order Items --> D9 Orders
+[Rider] --> (P3.3 Fail Delivery) --> D11 Deliveries --> D9 Orders
+[Rider] --> availability data --> D2 Staff Profiles
 
-[Customer] --> [Owner / Manual Dispatcher] --> [Manual Record / Paper Log]
-[Owner / Manual Dispatcher] --> [Rider]
-[Rider] --> [Customer]
-[Customer] --> [Rider]
-[Rider] --> [Owner / Manual Dispatcher]
-[Owner / Manual Dispatcher] --> [Manual Record / Paper Log]
-manual phone order / handwritten record / manual rider call / actual delivery / payment or return / delivery result update
 ```
 
 ---
 
-## Level 1 Visual - Admin Operations
+## Level 2 of Process 4: Admin Operations and Monitoring
 
 ```text
 [Admin] --> (P4.1 Manage Users) --> D1 Users --> D2 Staff Profiles
 [Admin] --> (P4.2 Manage Products) --> D7 Products --> [Cloudinary]
 [Admin] --> (P4.3 Manage Service Areas) --> D4 Service Areas
 [Admin] --> (P4.4 Manage Settings) --> D5 Settings
+[Admin] --> rider assignment data --> (P4.5 Monitor Orders) --> D11 Deliveries --> D9 Orders
 [Admin] --> (P4.5 Monitor Orders) --> D9 Orders --> D11 Deliveries --> D15 Activity Logs
 ```
 
 ---
 
-## Level 1 Visual - Reporting and Export
+## Level 2 of Process 5: Reporting, Logs, and Data Export
 
 ```text
 [Admin] --> (P5.1 Order Report) --> D9 Orders
@@ -339,7 +290,7 @@ If you need to redraw this quickly:
 
 Short explanation:
 
-> The DFD shows that the system is divided into five core processes: authentication, customer checkout, rider delivery execution, admin operations, and reporting/export. Each process interacts only with the data stores needed for that function, while external services such as email and Cloudinary remain outside the system boundary.
+> The DFD follows Yourdon/DeMarco-style structured analysis by separating external entities, processes, data stores, and named data flows. The system is divided into five core processes: authentication, customer checkout, rider delivery execution, admin operations, and reporting/export.
 
 Manual fallback note:
 
