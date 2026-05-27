@@ -478,7 +478,7 @@ switch ($action) {
         $historyPerPage = $perPage !== null ? max(1, min($perPage, 100)) : 15;
 
         if ($statusFilter !== null && $statusFilter !== '') {
-            validate_allowed_value('status', $statusFilter, ['Pending', 'Assigned', 'Out for Delivery', 'Delivered', 'Failed', 'Cancelled']);
+            validate_allowed_value('status', $statusFilter, ['Pending', 'Assigned', 'Out for Delivery', 'Delivered', 'Completed', 'Failed', 'Cancelled']);
         }
 
         if ($timeSlotFilter !== null && $timeSlotFilter !== '') {
