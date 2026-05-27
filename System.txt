@@ -1,0 +1,51 @@
+
+Title: 
+
+LPG ordering and Delivery System for AJ Trading
+
+Members:
+
+Rosario, Val Francis P.
+Mejico, Anthony Ian DL.
+Reyes, Menard L.
+
+System user account list:
+
+Admin:
+
+Admin@gmail.com
+admin123
+
+Rider:
+
+Email: rosariovalfrancis@gmail.com
+Password: Password_12345
+
+Email: rider1@gmail.com
+Password: Password123!
+
+Email: rider2@gmail.com
+Password: Password123!
+
+Email: rider3@gmail.com
+Password: Password123!
+
+Customers:
+
+Email: anthonydeluna421@gmail.com
+Password: Anthony101!
+
+Email: maria@gmail.com
+Password: Password123!
+
+Email: juan@gmail.com
+Password: Password123!
+
+Email: luisa@gmail.com
+Password: Password123!
+
+Email: carlos@gmail.com
+Password: Password123!
+
+Email: naty@gmail.com
+Password: Password123!
