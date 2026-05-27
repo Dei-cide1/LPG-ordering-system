@@ -1,37 +1,9 @@
-# How To Use
-
-This file explains how to run the system locally using:
-
-- XAMPP
-- Docker
-
-The instructions follow the current repo structure and runtime model.
-
-## Current Local Runtime Model
-
-### XAMPP
-
-Use XAMPP when you want:
-
-- direct local development
-- real SMTP/Brevo OTP testing
-- phpMyAdmin access
-
-### Docker
-
-Use Docker when you want:
-
-- one-command local stack startup
-- isolated MySQL
-- Mailpit for fake email testing
-- reproducible local environment
-
----
 
 
+# How To Use in Xamp
 
 
-
+Deployed URL: ajtrading.onrender.com
 
 
 # 1. Run With XAMPP
@@ -264,3 +236,7 @@ Check:
 after cofiguring env and xanp...
 Frontend URL: http://localhost/
 Backend URL: http://localhost/
+
+OR
+
+Deployed URL: ajtrading.onrender.com
