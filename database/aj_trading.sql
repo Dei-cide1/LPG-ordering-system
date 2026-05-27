@@ -255,11 +255,11 @@ CREATE INDEX `idx_inventory_movements_product_created` ON `inventory_movements`(
 
 INSERT INTO `users` (id, first_name, middle_name, last_name, email, password, role, contact_number, reset_required, token_version, status) VALUES
 -- Admin
-(1, 'System', NULL, 'Admin', 'admin@ajtrading.com', '$2y$10$g0tULIsV.CeKIcVB7DrwX.2YNpIpC9URCWnwDB6gWYoCuQg1VYWeS', 'admin', '09170000001', 0, 0, 'active'),
+(1, 'System', NULL, 'Admin', 'admin@gmail.com', '$2y$10$g0tULIsV.CeKIcVB7DrwX.2YNpIpC9URCWnwDB6gWYoCuQg1VYWeS', 'admin', '09170000001', 0, 0, 'active'),
 -- Riders (staff)
-(2, 'Ramon', 'Santos', 'Dela Cruz', 'rider1@ajtrading.com', '$2y$10$HusXoAvJ1aZhRkIZDoGhiewKsIGAasEn7LFa9Thvv0ok3loLPjiyK', 'staff', '09171000001', 0, 0, 'active'),
-(3, 'Eduardo', NULL, 'Villanueva', 'rider2@ajtrading.com', '$2y$10$HusXoAvJ1aZhRkIZDoGhiewKsIGAasEn7LFa9Thvv0ok3loLPjiyK', 'staff', '09171000002', 0, 0, 'active'),
-(4, 'Jose', 'Rizal', 'Magtanggol', 'rider3@ajtrading.com', '$2y$10$HusXoAvJ1aZhRkIZDoGhiewKsIGAasEn7LFa9Thvv0ok3loLPjiyK', 'staff', '09171000003', 0, 0, 'active'),
+(2, 'Ramon', 'Santos', 'Dela Cruz', 'rider1@gmail.com', '$2y$10$HusXoAvJ1aZhRkIZDoGhiewKsIGAasEn7LFa9Thvv0ok3loLPjiyK', 'staff', '09171000001', 0, 0, 'active'),
+(3, 'Eduardo', NULL, 'Villanueva', 'rider2@gmail.com', '$2y$10$HusXoAvJ1aZhRkIZDoGhiewKsIGAasEn7LFa9Thvv0ok3loLPjiyK', 'staff', '09171000002', 0, 0, 'active'),
+(4, 'Jose', 'Rizal', 'Magtanggol', 'rider3@gmail.com', '$2y$10$HusXoAvJ1aZhRkIZDoGhiewKsIGAasEn7LFa9Thvv0ok3loLPjiyK', 'staff', '09171000003', 0, 0, 'active'),
 -- Customers
 (5, 'Maria', 'Liwanag', 'Santos', 'maria@gmail.com', '$2y$10$HusXoAvJ1aZhRkIZDoGhiewKsIGAasEn7LFa9Thvv0ok3loLPjiyK', 'customer', '09172000001', 0, 0, 'active'),
 (6, 'Juan', NULL, 'Dela Torre', 'juan@gmail.com', '$2y$10$HusXoAvJ1aZhRkIZDoGhiewKsIGAasEn7LFa9Thvv0ok3loLPjiyK', 'customer', '09172000002', 0, 0, 'active'),

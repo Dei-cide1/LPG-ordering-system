@@ -28,6 +28,12 @@ Use Docker when you want:
 
 ---
 
+
+
+
+
+
+
 # 1. Run With XAMPP
 
 ## 1.1 Requirements
@@ -65,7 +71,7 @@ Add:
 
 ```apache
 <VirtualHost *:80>
-    ServerName ajtrading.local
+    ServerName localhost
     DocumentRoot "C:/xampp/htdocs/LPG-ordering-system/frontend"
 
     <Directory "C:/xampp/htdocs/LPG-ordering-system/frontend">
@@ -83,25 +89,16 @@ Add:
 </VirtualHost>
 ```
 
-Then open:
-
-- `C:\Windows\System32\drivers\etc\hosts`
-
-Add:
-
-```text
-127.0.0.1 ajtrading.local
-```
-
 Then restart Apache in XAMPP.
 
 After that, the frontend will work at:
 
-- `http://ajtrading.local/`
+- `http://127.0.0.1/ or http://localhost/` or pwedi din if nakainstall liveserver extension sa vscode and go live pwedi ilagay ung http://127.0.0.1:5500/ sa backend/.env CORS_ALLOWED_ORIGINS= para magkaiba ng Port na ginagamit si frontend and backend
+bale isesearch lang localhost mapupunta agad sa landing page since narewrite ung root directory
 
 And the backend API will work at:
 
-- `http://ajtrading.local/api`
+- `http://127.0.0.1/ or http://localhost/`
 
 ---
 
@@ -110,12 +107,6 @@ And the backend API will work at:
 Open phpMyAdmin:
 
 - `http://localhost/phpmyadmin`
-
-Create the database:
-
-```sql
-CREATE DATABASE IF NOT EXISTS aj_trading;
-```
 
 Then import:
 
@@ -269,6 +260,24 @@ Check:
 
 ---
 
+
+after cofiguring env and xanp...
+Frontend URL: http://localhost/
+Backend URL: http://localhost/
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 # 2. Run With Docker
 
 ## 2.1 Requirements
@@ -296,7 +305,7 @@ APP_DEBUG=true
 APP_PUBLIC_URL=http://localhost:8080
 APP_PORT=8080
 
-CORS_ALLOWED_ORIGINS=http://localhost:8080,http://127.0.0.1:8080
+CORS_ALLOWED_ORIGINS=http://localhost:8080
 
 DB_HOST=mysql
 DB_PORT=3306
@@ -332,7 +341,7 @@ MYSQL_DATABASE=aj_trading
 MYSQL_USER=lpg_user
 MYSQL_PASSWORD=lpg_password
 MYSQL_ROOT_PASSWORD=root_password
-MYSQL_PORT=3307
+MYSQL_PORT=3306
 
 MAILPIT_PORT=8025
 ```
@@ -342,7 +351,7 @@ Notes:
 - Docker frontend/backend are served from the same container on:
   - `http://localhost:8080`
 - Docker MySQL is exposed on:
-  - `localhost:3307`
+  - `localhost:3306`
 - Mailpit UI is exposed on:
   - `http://localhost:8025`
 
@@ -402,8 +411,8 @@ If `MAIL_DRIVER=smtp` and `SMTP_HOST=mailpit`, OTP emails go to Mailpit instead 
 
 If you want to inspect the Docker MySQL database using a client:
 
-- host: `127.0.0.1`
-- port: `3307`
+- host: `localhost`
+- port: `3306`
 - database: `aj_trading`
 - user: value of `MYSQL_USER`
 - password: value of `MYSQL_PASSWORD`
@@ -485,37 +494,6 @@ Warning:
 
 - `down -v` deletes Docker MySQL volume data
 
----
-
-# 3. Which Local Mode Should You Use?
-
-## Use XAMPP when:
-
-- you want real local SMTP/Brevo testing quickly
-- you want phpMyAdmin
-- you want simpler manual local control
-
-## Use Docker when:
-
-- you want a full isolated stack
-- you want Mailpit for fake OTP testing
-- you want reproducible local startup
-
----
-
-# 4. Recommended Development Workflow
-
-### For daily frontend/backend development
-
-- Use XAMPP if you are already editing inside `htdocs`
-
-### For safe OTP testing without real email
-
-- Use Docker + Mailpit
-
-### For real OTP and real image upload validation
-
-- Use XAMPP + Brevo/SMTP + Cloudinary
 
 ---
 
@@ -527,7 +505,7 @@ Warning:
 2. Import `database/aj_trading.sql`
 3. Create `backend/.env`
 4. Start Apache and MySQL
-5. Open `http://ajtrading.local/`
+5. Open `http://localhost/`
 
 ## Docker
 
@@ -540,5 +518,5 @@ docker compose --env-file .env.docker up --build
 ```
 
 4. Open:
-   - `http://localhost:8080`
+   - `http://localhost:80`
    - `http://localhost:8025` for Mailpit
