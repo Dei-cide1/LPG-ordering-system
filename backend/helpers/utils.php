@@ -134,17 +134,43 @@ if (!function_exists('apply_cors_headers')) {
     function apply_cors_headers(): void
     {
         $origin = trim((string) ($_SERVER['HTTP_ORIGIN'] ?? ''));
+        $originNormalized = rtrim($origin, '/');
+
+        // Use env_value if available, else fallback to getenv
+        $rawEnvVal = '';
+        if (function_exists('env_value')) {
+            $rawEnvVal = env_value('CORS_ALLOWED_ORIGINS');
+        }
+        if (trim($rawEnvVal) === '') {
+            $rawEnvVal = (string) getenv('CORS_ALLOWED_ORIGINS');
+        }
+        if (trim($rawEnvVal) === '') {
+            $rawEnvVal = 'https://ajtrading.onrender.com,https://lpg-ordering-system-frontend.onrender.com,http://localhost,http://localhost:8080,http://127.0.0.1';
+        }
+
         $allowedOrigins = array_values(array_filter(array_map(
-            static fn(string $value): string => trim($value),
-            explode(',', (string) (getenv('CORS_ALLOWED_ORIGINS') ?: 'https://lpg-ordering-system-frontend.onrender.com'))
+            static function(string $value): string {
+                return rtrim(trim($value, " \t\n\r\0\x0B\"'"), '/');
+            },
+            explode(',', $rawEnvVal)
         )));
+
         $allowAllOrigins = in_array('*', $allowedOrigins, true);
 
         if ($allowAllOrigins) {
             header('Access-Control-Allow-Origin: *');
-        } elseif ($origin !== '' && in_array($origin, $allowedOrigins, true)) {
-            header('Access-Control-Allow-Origin: ' . $origin);
-            header('Vary: Origin');
+        } elseif ($originNormalized !== '') {
+            $matched = false;
+            foreach ($allowedOrigins as $allowed) {
+                if (strcasecmp($originNormalized, $allowed) === 0) {
+                    $matched = true;
+                    break;
+                }
+            }
+            if ($matched) {
+                header('Access-Control-Allow-Origin: ' . $origin);
+                header('Vary: Origin');
+            }
         }
 
         if (!$allowAllOrigins) {
