@@ -82,8 +82,8 @@ switch ($method) {
             error_response('Missing required fields.', 422, ['missing' => ['cart_item_id or product_id']]);
         }
 
-        $productId = sanitize_int_input($productCandidate);
-        $cartItemId = sanitize_int_input($cartItemCandidate);
+        $productId = $productCandidate !== null ? sanitize_int_input($productCandidate) : 0;
+        $cartItemId = $cartItemCandidate !== null ? sanitize_int_input($cartItemCandidate) : 0;
         if ($cartItemId <= 0 && $productId <= 0) {
             error_response('Invalid cart item id or product id.', 422);
         }
