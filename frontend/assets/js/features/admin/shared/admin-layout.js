@@ -10,6 +10,7 @@
             { key: 'customers', href: '/pages/admin/customer-accounts.html', primary: 'Customers' },
             { key: 'products', href: '/pages/admin/products.html', primary: 'LPG Inventory' },
             { key: 'service-areas', href: '/pages/admin/service-areas.html', primary: 'Delivery Zones' },
+            { key: 'analytics', href: '/pages/admin/analytics.html', primary: 'Analytics & Reports' },
             { key: 'logs', href: '/pages/admin/logs.html', primary: 'System Logs' },
             { key: 'settings', href: '/pages/admin/settings.html', primary: 'Settings' }
         ];
