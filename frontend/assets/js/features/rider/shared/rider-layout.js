@@ -90,7 +90,7 @@
 
         var contentHTML = '' +
             '<div class="customer-shell-main flex-grow-1 container-fluid">' +
-            '<div class="row g-3 g-lg-4 customer-shell-grid">' +
+            '<div class="row customer-shell-grid">' +
             '<aside class="d-none d-lg-block col-lg-3 col-xl-2 customer-shell-sidebar">' +
             '<div class="customer-sidebar-stack">' +
             '<nav class="customer-sidebar-card">' +

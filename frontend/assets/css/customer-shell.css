@@ -43,6 +43,7 @@ body.customer-shell-page {
 .customer-shell-grid {
     --bs-gutter-x: 25px;
     --bs-gutter-y: 25px;
+    column-gap: 0;   /* gutters handled via --bs-gutter-x on Bootstrap cols */
     align-items: start;
 }
 
@@ -315,6 +316,13 @@ body.customer-shell-page {
     flex-direction: column;
     gap: 25px;
     min-width: 0;
+}
+
+.customer-shell-content > *,
+.customer-sidebar-stack > *,
+.customer-offcanvas-stack > * {
+    margin-bottom: 0 !important;
+    margin-top: 0 !important;
 }
 
 .customer-page-heading {
