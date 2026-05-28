@@ -3,98 +3,388 @@
 <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content="Analytics dashboard for AJ Trading LPG — view orders, revenue, deliveries, inventory, and operational insights." />
     <link rel="icon" href="/assets/images/logo.png" />
     <title>Analytics | AJ Trading LPG</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" />
     <link href="/assets/css/customer-shell.css" rel="stylesheet" />
     <link href="/assets/css/admin-shell.css" rel="stylesheet" />
+    <style>
+        /* ── Analytics-specific styles ─────────────────────────────────── */
+        .analytics-kpi-card {
+            border-radius: 12px;
+            border: 1px solid rgba(0,0,0,.06);
+            transition: box-shadow .2s, transform .2s;
+        }
+        .analytics-kpi-card:hover {
+            box-shadow: 0 6px 24px rgba(0,0,0,.10);
+            transform: translateY(-2px);
+        }
+        .analytics-kpi-card .kpi-icon {
+            width: 40px;
+            height: 40px;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+        }
+        .analytics-kpi-card .kpi-value {
+            font-size: 1.6rem;
+            font-weight: 700;
+            line-height: 1.1;
+        }
+        .analytics-kpi-card .kpi-label {
+            font-size: .75rem;
+            text-transform: uppercase;
+            letter-spacing: .05em;
+            font-weight: 600;
+        }
+        .analytics-chart-card {
+            border-radius: 12px;
+            border: 1px solid rgba(0,0,0,.06);
+        }
+        .analytics-chart-card .card-title {
+            font-size: .85rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: .06em;
+            color: #6c757d;
+        }
+        .chart-wrap {
+            position: relative;
+            height: 260px;
+        }
+        .chart-wrap-sm {
+            position: relative;
+            height: 200px;
+        }
+        .analytics-table th {
+            font-size: .72rem;
+            text-transform: uppercase;
+            letter-spacing: .05em;
+            color: #6c757d;
+            font-weight: 600;
+            border-top: none;
+        }
+        .analytics-table td {
+            font-size: .85rem;
+            vertical-align: middle;
+        }
+        .kpi-skeleton {
+            display: inline-block;
+            width: 70px;
+            height: 28px;
+            background: linear-gradient(90deg, #f0f0f0 25%, #e0e0e0 50%, #f0f0f0 75%);
+            background-size: 200% 100%;
+            animation: shimmer 1.2s infinite;
+            border-radius: 6px;
+        }
+        @keyframes shimmer {
+            0%   { background-position: -200% 0; }
+            100% { background-position: 200% 0; }
+        }
+        .badge-kpi {
+            font-size: .7rem;
+            padding: .25em .5em;
+        }
+        /* Section dividers */
+        .analytics-section-label {
+            font-size: .7rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: .09em;
+            color: #adb5bd;
+            padding-bottom: 6px;
+            border-bottom: 1px solid #f0f0f0;
+        }
+        /* Empty state overlay rendered inside .chart-wrap / .chart-wrap-sm */
+        .chart-wrap,
+        .chart-wrap-sm {
+            position: relative;
+        }
+        .chart-empty-state {
+            position: absolute;
+            inset: 0;
+            background: transparent;
+            text-align: center;
+            color: #adb5bd;
+            gap: 8px;
+        }
+        .chart-empty-state svg {
+            opacity: .35;
+        }
+        .chart-empty-state span {
+            font-size: .8rem;
+        }
+    </style>
 </head>
-<body data-page="admin-analytics" data-admin-active="analytics" data-admin-title="Analytics" data-admin-subtitle="Visualize business metrics, orders, and sales." class="customer-shell-page admin-shell-page">
+<body data-page="admin-analytics" data-admin-active="analytics" data-admin-title="Analytics" data-admin-subtitle="Operational insights across orders, revenue, inventory, and deliveries." class="customer-shell-page admin-shell-page">
     <main id="adminLayoutRoot" class="container py-4 py-lg-5 customer-shell"></main>
     <template id="adminPageContentTemplate">
-        <div id="pageMessage" class="alert d-none" role="alert"></div>
+        <div id="pageMessage" class="alert d-none mb-3" role="alert"></div>
 
-        <section class="card border-0 shadow-sm mb-4 admin-surface-card">
-            <div class="card-body">
-                <div class="row g-3 align-items-end">
-                    <div class="col-12 col-md-4">
-                        <label for="startDate" class="form-label fw-semibold">Start Date</label>
-                        <input id="startDate" type="date" class="form-control" />
+        <!-- ── Date Filter ─────────────────────────────────────────────────── -->
+        <section class="card border-0 shadow-sm mb-4 analytics-chart-card">
+            <div class="card-body py-3">
+                <div class="row g-2 align-items-end">
+                    <div class="col-12 col-sm-5 col-md-4">
+                        <label for="startDate" class="form-label small fw-semibold mb-1">From</label>
+                        <input id="startDate" type="date" class="form-control form-control-sm" />
                     </div>
-                    <div class="col-12 col-md-4">
-                        <label for="endDate" class="form-label fw-semibold">End Date</label>
-                        <input id="endDate" type="date" class="form-control" />
+                    <div class="col-12 col-sm-5 col-md-4">
+                        <label for="endDate" class="form-label small fw-semibold mb-1">To</label>
+                        <input id="endDate" type="date" class="form-control form-control-sm" />
                     </div>
-                    <div class="col-12 col-md-4 d-grid">
-                        <button id="runAnalyticsBtn" type="button" class="btn btn-primary">Update Metrics</button>
+                    <div class="col-12 col-sm-2 col-md-4 d-flex gap-2 justify-content-sm-end">
+                        <button id="runAnalyticsBtn" type="button" class="btn btn-primary btn-sm px-4">Apply</button>
+                        <button id="clearDatesBtn" type="button" class="btn btn-outline-secondary btn-sm">Clear</button>
                     </div>
                 </div>
             </div>
         </section>
 
-        <!-- Key Metrics Cards -->
-        <section class="row g-3 mb-4" id="metricsCards">
-            <div class="col-12 col-md-3">
-                <article class="card border-0 shadow-sm h-100 admin-stat-card">
-                    <div class="card-body">
-                        <div class="small text-secondary mb-1">Total Sales (Paid)</div>
-                        <div id="totalSalesValue" class="display-6 fw-semibold mb-0">₱0.00</div>
+        <!-- ── KPI Cards ───────────────────────────────────────────────────── -->
+        <div class="analytics-section-label mb-3">Core KPIs</div>
+        <section class="row g-3 mb-4" id="kpiRow">
+            <div class="col-6 col-md-3">
+                <article class="card border-0 shadow-sm h-100 analytics-kpi-card">
+                    <div class="card-body d-flex align-items-center gap-3">
+                        <div class="kpi-icon bg-primary bg-opacity-10 text-primary">
+                            <svg width="18" height="18" fill="currentColor" viewBox="0 0 16 16"><path d="M0 2.5A.5.5 0 0 1 .5 2h15a.5.5 0 0 1 0 1H.5A.5.5 0 0 1 0 2.5Zm2 3A.5.5 0 0 1 2.5 5h11a.5.5 0 0 1 0 1h-11A.5.5 0 0 1 2 5.5ZM0 8a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2H2a2 2 0 0 1-2-2V8Zm1 3v2a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-2H1Zm14-1H1V8a1 1 0 0 1 1-1h12a1 1 0 0 1 1 1v2Z"/></svg>
+                        </div>
+                        <div>
+                            <div class="kpi-label text-secondary">Total Orders</div>
+                            <div id="kpi-total-orders" class="kpi-value"><span class="kpi-skeleton"></span></div>
+                        </div>
                     </div>
                 </article>
             </div>
-            <div class="col-12 col-md-3">
-                <article class="card border-0 shadow-sm h-100 admin-stat-card">
-                    <div class="card-body">
-                        <div class="small text-secondary mb-1">Total Orders</div>
-                        <div id="totalOrdersValue" class="display-6 fw-semibold mb-0">0</div>
+            <div class="col-6 col-md-3">
+                <article class="card border-0 shadow-sm h-100 analytics-kpi-card">
+                    <div class="card-body d-flex align-items-center gap-3">
+                        <div class="kpi-icon bg-success bg-opacity-10 text-success">
+                            <svg width="18" height="18" fill="currentColor" viewBox="0 0 16 16"><path d="M12.354 4.354a.5.5 0 0 0-.708-.708L5 11.293 1.854 8.146a.5.5 0 1 0-.708.708l3.5 3.5a.5.5 0 0 0 .708 0l7-7z"/></svg>
+                        </div>
+                        <div>
+                            <div class="kpi-label text-secondary">Completed</div>
+                            <div id="kpi-completed" class="kpi-value"><span class="kpi-skeleton"></span></div>
+                        </div>
                     </div>
                 </article>
             </div>
-            <div class="col-12 col-md-3">
-                <article class="card border-0 shadow-sm h-100 admin-stat-card">
-                    <div class="card-body">
-                        <div class="small text-secondary mb-1">Registered Customers</div>
-                        <div id="totalCustomersValue" class="display-6 fw-semibold mb-0">0</div>
+            <div class="col-6 col-md-3">
+                <article class="card border-0 shadow-sm h-100 analytics-kpi-card">
+                    <div class="card-body d-flex align-items-center gap-3">
+                        <div class="kpi-icon bg-danger bg-opacity-10 text-danger">
+                            <svg width="18" height="18" fill="currentColor" viewBox="0 0 16 16"><path d="M8 15A7 7 0 1 1 8 1a7 7 0 0 1 0 14zm0 1A8 8 0 1 0 8 0a8 8 0 0 0 0 16z"/><path d="M4.646 4.646a.5.5 0 0 1 .708 0L8 7.293l2.646-2.647a.5.5 0 0 1 .708.708L8.707 8l2.647 2.646a.5.5 0 0 1-.708.708L8 8.707l-2.646 2.647a.5.5 0 0 1-.708-.708L7.293 8 4.646 5.354a.5.5 0 0 1 0-.708z"/></svg>
+                        </div>
+                        <div>
+                            <div class="kpi-label text-secondary">Failed</div>
+                            <div id="kpi-failed" class="kpi-value"><span class="kpi-skeleton"></span></div>
+                        </div>
                     </div>
                 </article>
             </div>
-            <div class="col-12 col-md-3">
-                <article class="card border-0 shadow-sm h-100 admin-stat-card">
-                    <div class="card-body">
-                        <div class="small text-secondary mb-1">Pending Empty Tanks</div>
-                        <div id="pendingEmptyTanksValue" class="display-6 fw-semibold mb-0 text-danger">0</div>
+            <div class="col-6 col-md-3">
+                <article class="card border-0 shadow-sm h-100 analytics-kpi-card">
+                    <div class="card-body d-flex align-items-center gap-3">
+                        <div class="kpi-icon bg-warning bg-opacity-10 text-warning">
+                            <svg width="18" height="18" fill="currentColor" viewBox="0 0 16 16"><path d="M8 15A7 7 0 1 1 8 1a7 7 0 0 1 0 14zm0 1A8 8 0 1 0 8 0a8 8 0 0 0 0 16z"/><path d="M7.002 11a1 1 0 1 1 2 0 1 1 0 0 1-2 0zM7.1 4.995a.905.905 0 1 1 1.8 0l-.35 3.507a.552.552 0 0 1-1.1 0L7.1 4.995z"/></svg>
+                        </div>
+                        <div>
+                            <div class="kpi-label text-secondary">Cancelled</div>
+                            <div id="kpi-cancelled" class="kpi-value"><span class="kpi-skeleton"></span></div>
+                        </div>
+                    </div>
+                </article>
+            </div>
+            <div class="col-6 col-md-3">
+                <article class="card border-0 shadow-sm h-100 analytics-kpi-card">
+                    <div class="card-body d-flex align-items-center gap-3">
+                        <div class="kpi-icon bg-success bg-opacity-10 text-success">
+                            <svg width="18" height="18" fill="currentColor" viewBox="0 0 16 16"><path d="M1 2.5A2.5 2.5 0 0 1 3.5 0h8.75a.75.75 0 0 1 .75.75v2.5a.75.75 0 0 1-1.5 0V1.5h-8a1 1 0 0 0-1 1V14a1 1 0 0 0 1 1h8V12.5a.75.75 0 0 1 1.5 0v3a.75.75 0 0 1-.75.75H3.5A2.5 2.5 0 0 1 1 13.5v-11z"/><path d="M11 7.5a.5.5 0 0 1 .5-.5h2.793l-1.147-1.146a.5.5 0 0 1 .708-.708l2 2a.5.5 0 0 1 0 .708l-2 2a.5.5 0 0 1-.708-.708L14.293 8H11.5a.5.5 0 0 1-.5-.5z"/></svg>
+                        </div>
+                        <div>
+                            <div class="kpi-label text-secondary">Total Revenue</div>
+                            <div id="kpi-revenue" class="kpi-value text-success"><span class="kpi-skeleton"></span></div>
+                        </div>
+                    </div>
+                </article>
+            </div>
+            <div class="col-6 col-md-3">
+                <article class="card border-0 shadow-sm h-100 analytics-kpi-card">
+                    <div class="card-body d-flex align-items-center gap-3">
+                        <div class="kpi-icon bg-secondary bg-opacity-10 text-secondary">
+                            <svg width="18" height="18" fill="currentColor" viewBox="0 0 16 16"><path d="M8 4a.5.5 0 0 1 .5.5v3h3a.5.5 0 0 1 0 1h-3v3a.5.5 0 0 1-1 0v-3h-3a.5.5 0 0 1 0-1h3v-3A.5.5 0 0 1 8 4z"/></svg>
+                        </div>
+                        <div>
+                            <div class="kpi-label text-secondary">Pending Orders</div>
+                            <div id="kpi-pending" class="kpi-value"><span class="kpi-skeleton"></span></div>
+                        </div>
+                    </div>
+                </article>
+            </div>
+            <div class="col-6 col-md-3">
+                <article class="card border-0 shadow-sm h-100 analytics-kpi-card">
+                    <div class="card-body d-flex align-items-center gap-3">
+                        <div class="kpi-icon bg-info bg-opacity-10 text-info">
+                            <svg width="18" height="18" fill="currentColor" viewBox="0 0 16 16"><path d="M7 14s-1 0-1-1 1-4 5-4 5 3 5 4-1 1-1 1H7Zm4-6a3 3 0 1 0 0-6 3 3 0 0 0 0 6Zm-5.784 6A2.238 2.238 0 0 1 5 13c0-1.355.68-2.75 1.936-3.72A6.325 6.325 0 0 0 5 9c-4 0-5 3-5 4s1 1 1 1h4.216ZM4.5 8a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5Z"/></svg>
+                        </div>
+                        <div>
+                            <div class="kpi-label text-secondary">Active Customers</div>
+                            <div id="kpi-customers" class="kpi-value"><span class="kpi-skeleton"></span></div>
+                        </div>
+                    </div>
+                </article>
+            </div>
+            <div class="col-6 col-md-3">
+                <article class="card border-0 shadow-sm h-100 analytics-kpi-card">
+                    <div class="card-body d-flex align-items-center gap-3">
+                        <div class="kpi-icon bg-primary bg-opacity-10 text-primary">
+                            <svg width="18" height="18" fill="currentColor" viewBox="0 0 16 16"><path d="M8 8a3 3 0 1 0 0-6 3 3 0 0 0 0 6Zm-5 6a5 5 0 0 1 10 0H3Z"/></svg>
+                        </div>
+                        <div>
+                            <div class="kpi-label text-secondary">Active Deliveries</div>
+                            <div id="kpi-active-deliveries" class="kpi-value"><span class="kpi-skeleton"></span></div>
+                        </div>
                     </div>
                 </article>
             </div>
         </section>
 
-        <!-- Charts Row -->
-        <div class="row g-4 mb-4">
-            <!-- Order Status Chart -->
+        <!-- ── Order Trends + Revenue Trends ──────────────────────────────── -->
+        <div class="analytics-section-label mb-3">Order & Revenue Analytics</div>
+        <div class="row g-3 mb-4">
             <div class="col-12 col-lg-6">
-                <section class="card border-0 shadow-sm h-100 admin-surface-card">
+                <section class="card border-0 shadow-sm analytics-chart-card h-100">
                     <div class="card-body">
-                        <h3 class="h5 mb-3">Order Status Distribution</h3>
-                        <div style="position: relative; height:300px; width:100%">
-                            <canvas id="orderStatusChart"></canvas>
+                        <div class="card-title mb-3">Orders Trend</div>
+                        <div class="chart-wrap">
+                            <canvas id="chartOrderTrend"></canvas>
                         </div>
                     </div>
                 </section>
             </div>
-            
-            <!-- Transaction Status Chart -->
             <div class="col-12 col-lg-6">
-                <section class="card border-0 shadow-sm h-100 admin-surface-card">
+                <section class="card border-0 shadow-sm analytics-chart-card h-100">
                     <div class="card-body">
-                        <h3 class="h5 mb-3">Transactions: Paid vs Unpaid</h3>
-                        <div style="position: relative; height:300px; width:100%">
-                            <canvas id="transactionStatusChart"></canvas>
+                        <div class="card-title mb-3">Revenue Trend (₱)</div>
+                        <div class="chart-wrap">
+                            <canvas id="chartRevenueTrend"></canvas>
                         </div>
                     </div>
                 </section>
             </div>
         </div>
-        
+
+        <!-- ── Order Status Pie + Delivery Failure ────────────────────────── -->
+        <div class="analytics-section-label mb-3">Order Status & Delivery Performance</div>
+        <div class="row g-3 mb-4">
+            <div class="col-12 col-md-5">
+                <section class="card border-0 shadow-sm analytics-chart-card h-100">
+                    <div class="card-body">
+                        <div class="card-title mb-3">Order Status Split</div>
+                        <div class="chart-wrap">
+                            <canvas id="chartOrderStatus"></canvas>
+                        </div>
+                    </div>
+                </section>
+            </div>
+            <div class="col-12 col-md-7">
+                <section class="card border-0 shadow-sm analytics-chart-card h-100">
+                    <div class="card-body">
+                        <div class="card-title mb-3">Delivery Failure Reasons</div>
+                        <div id="avgDeliveryTime" class="small text-secondary mb-2"></div>
+                        <div class="chart-wrap-sm">
+                            <canvas id="chartFailureReasons"></canvas>
+                        </div>
+                    </div>
+                </section>
+            </div>
+        </div>
+
+        <!-- ── Inventory: Top Products + Empty Cylinder Flow ─────────────── -->
+        <div class="analytics-section-label mb-3">Inventory Analytics</div>
+        <div class="row g-3 mb-4">
+            <div class="col-12 col-md-7">
+                <section class="card border-0 shadow-sm analytics-chart-card h-100">
+                    <div class="card-body">
+                        <div class="card-title mb-3">Most Sold Products</div>
+                        <div class="chart-wrap-sm">
+                            <canvas id="chartTopProducts"></canvas>
+                        </div>
+                    </div>
+                </section>
+            </div>
+            <div class="col-12 col-md-5">
+                <section class="card border-0 shadow-sm analytics-chart-card h-100">
+                    <div class="card-body">
+                        <div class="card-title mb-3">Empty Cylinder Flow</div>
+                        <div class="chart-wrap-sm">
+                            <canvas id="chartEmptyCylinders"></canvas>
+                        </div>
+                        <div id="lowStockAlert" class="mt-3"></div>
+                    </div>
+                </section>
+            </div>
+        </div>
+
+        <!-- ── Operational Insights + Service Areas ───────────────────────── -->
+        <div class="analytics-section-label mb-3">Operational Insights</div>
+        <div class="row g-3 mb-4">
+            <div class="col-12 col-lg-8">
+                <section class="card border-0 shadow-sm analytics-chart-card h-100">
+                    <div class="card-body">
+                        <div class="card-title mb-3">Peak Ordering Hours (All Time)</div>
+                        <div class="chart-wrap">
+                            <canvas id="chartPeakHours"></canvas>
+                        </div>
+                    </div>
+                </section>
+            </div>
+            <div class="col-12 col-lg-4">
+                <section class="card border-0 shadow-sm analytics-chart-card h-100">
+                    <div class="card-body">
+                        <div class="card-title mb-3">Top Service Areas</div>
+                        <div id="topServiceAreasTable" class="table-responsive">
+                            <table class="table table-sm analytics-table mb-0">
+                                <thead>
+                                    <tr>
+                                        <th>Barangay</th>
+                                        <th>City</th>
+                                        <th class="text-end">Orders</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="serviceAreasBody">
+                                    <tr><td colspan="3" class="text-center text-secondary small py-3">Loading...</td></tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </section>
+            </div>
+        </div>
+
+        <!-- ── Peak Delivery Days ─────────────────────────────────────────── -->
+        <div class="row g-3 mb-4">
+            <div class="col-12">
+                <section class="card border-0 shadow-sm analytics-chart-card">
+                    <div class="card-body">
+                        <div class="d-flex justify-content-between align-items-start mb-3">
+                            <div class="card-title">Successful Delivery Days (All Time)</div>
+                            <span id="cancellationBadge" class="badge bg-danger-subtle text-danger badge-kpi d-none">
+                                <span id="cancellationCount">0</span> Cancellations
+                            </span>
+                        </div>
+                        <div class="chart-wrap-sm">
+                            <canvas id="chartDeliveryDays"></canvas>
+                        </div>
+                    </div>
+                </section>
+            </div>
+        </div>
+
     </template>
 
     <script src="/assets/js/core/config/config.js"></script>
@@ -106,8 +396,7 @@
     <script src="/assets/js/core/ui/auth-modal.js"></script>
     <script src="/assets/js/features/shared/app/app.presentation.js"></script>
     <script src="/assets/js/features/admin/shared/admin-layout.js"></script>
-    <!-- Include Chart.js -->
-    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
     <script src="/assets/js/main.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
     <script src="/assets/js/features/admin/analytics/analytics.feature.js"></script>

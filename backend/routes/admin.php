@@ -918,6 +918,11 @@ switch ($action) {
         }
 
         try {
+            if ($subAction === 'analytics') {
+                $analytics = $reportService->getFullAnalytics($startDate, $endDate);
+                success_response(['analytics' => $analytics], 'Analytics retrieved successfully.');
+            }
+
             if ($subAction === 'orders') {
                 $report = $reportService->getOrdersReport($startDate, $endDate);
                 success_response($report, 'Order reports generated successfully.');
