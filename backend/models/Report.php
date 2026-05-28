@@ -298,7 +298,7 @@ class Report
 
     public function getDeliveryFailureReasons(?string $startDate = null, ?string $endDate = null): array
     {
-        $params = ["failure_reason IS NOT NULL"];
+        $params = [];
         $clauses = ['d.failure_reason IS NOT NULL'];
 
         if ($startDate !== null && $startDate !== '') {
@@ -310,7 +310,6 @@ class Report
             $params['end_date'] = $endDate;
         }
 
-        $paramValues = array_filter($params, fn($k) => $k !== 'failure_reason IS NOT NULL', ARRAY_FILTER_USE_KEY);
         $where = 'WHERE ' . implode(' AND ', $clauses);
 
         $stmt = $this->db->prepare(
@@ -321,7 +320,7 @@ class Report
              GROUP BY d.failure_reason
              ORDER BY total DESC"
         );
-        $stmt->execute($paramValues);
+        $stmt->execute($params);
         return $stmt->fetchAll();
     }
 

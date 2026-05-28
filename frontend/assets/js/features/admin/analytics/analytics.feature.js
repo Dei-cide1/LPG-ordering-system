@@ -3,14 +3,14 @@
 
     // ─── Colour palette ───────────────────────────────────────────────────────
     var PALETTE = {
-        blue:        'rgba(13, 110, 253, 1)',
-        blueFill:    'rgba(13, 110, 253, 0.12)',
+        accent:      '#ff4500',
+        accentFill:  'rgba(255, 69, 0, 0.12)',
         green:       'rgba(25, 135, 84, 1)',
         greenFill:   'rgba(25, 135, 84, 0.12)',
         red:         'rgba(220, 53, 69, 1)',
         orange:      'rgba(255, 193, 7, 1)',
         multiStatus: [
-            'rgba(13, 110, 253, 0.85)',
+            '#ff4500',
             'rgba(25, 135, 84, 0.85)',
             'rgba(13, 202, 240, 0.85)',
             'rgba(255, 193, 7, 0.85)',
@@ -150,8 +150,8 @@
                 datasets: [{
                     label: 'Orders',
                     data: data,
-                    borderColor: PALETTE.blue,
-                    backgroundColor: PALETTE.blueFill,
+                    borderColor: PALETTE.accent,
+                    backgroundColor: PALETTE.accentFill,
                     fill: true,
                     tension: 0.35,
                     pointRadius: labels.length > 20 ? 0 : 3,
@@ -403,7 +403,7 @@
                     label: 'Orders',
                     data: hourData,
                     backgroundColor: hourData.map(function (v) {
-                        return v === max && max > 0 ? PALETTE.blue : 'rgba(13, 110, 253, 0.3)';
+                        return v === max && max > 0 ? PALETTE.accent : 'rgba(255, 69, 0, 0.3)';
                     }),
                     borderRadius: 4,
                     barPercentage: 0.75,
@@ -571,11 +571,32 @@
         function requestOptions() { return { signal: pageRequestController.signal }; }
 
         var SKELETON_IDS = ['kpi-total-orders', 'kpi-completed', 'kpi-failed', 'kpi-cancelled', 'kpi-revenue', 'kpi-pending', 'kpi-customers', 'kpi-active-deliveries'];
+        var CHART_WRAP_IDS = ['chartOrderTrend', 'chartRevenueTrend', 'chartOrderStatus', 'chartFailureReasons', 'chartTopProducts', 'chartEmptyCylinders', 'chartPeakHours', 'chartDeliveryDays'];
 
         function showSkeleton() {
             SKELETON_IDS.forEach(function (id) {
                 var el = document.getElementById(id);
                 if (el) el.innerHTML = '<span class="kpi-skeleton"></span>';
+            });
+            CHART_WRAP_IDS.forEach(function (canvasId) {
+                var canvas = document.getElementById(canvasId);
+                if (!canvas || !canvas.parentElement) return;
+                var existing = canvas.parentElement.querySelector('.chart-skeleton');
+                if (!existing) {
+                    var skeleton = document.createElement('div');
+                    skeleton.className = 'chart-skeleton';
+                    canvas.parentElement.appendChild(skeleton);
+                }
+            });
+            var tbody = document.getElementById('serviceAreasBody');
+            if (tbody) {
+                tbody.innerHTML = '<tr><td colspan="3" class="border-0 p-0"><div class="chart-skeleton" style="position:relative; height: 180px; border-radius: 0 0 8px 8px;"></div></td></tr>';
+            }
+        }
+
+        function removeChartSkeletons() {
+            document.querySelectorAll('.chart-skeleton').forEach(function(el) {
+                el.remove();
             });
         }
 
@@ -589,10 +610,12 @@
             try {
                 var analytics = await fetchAnalytics(startDateIn.value, endDateIn.value, requestOptions());
                 if (!guard.isRunActive(runId)) return;
+                removeChartSkeletons();
                 renderAll(analytics);
                 global.UI.setAlert(pageMessage, '', '');
             } catch (err) {
                 if (!guard.isRunActive(runId) || global.API.isAbortError(err)) return;
+                removeChartSkeletons();
                 // Restore KPI placeholders on error so skeletons don't persist
                 SKELETON_IDS.forEach(function (id) { setText(id, '—'); });
                 global.UI.setAlert(pageMessage, 'danger', global.AppUI.getErrorMessage(err));
