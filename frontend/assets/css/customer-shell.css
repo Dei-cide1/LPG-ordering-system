@@ -41,6 +41,8 @@ body.customer-shell-page {
 }
 
 .customer-shell-grid {
+    --bs-gutter-x: 25px;
+    --bs-gutter-y: 25px;
     align-items: start;
 }
 
@@ -221,7 +223,7 @@ body.customer-shell-page {
 .customer-sidebar-stack {
     display: flex;
     flex-direction: column;
-    gap: 1rem;
+    gap: 25px;
 }
 
 .customer-shell-sidebar {
@@ -230,7 +232,7 @@ body.customer-shell-page {
 
 .customer-sidebar-card,
 .customer-helper-card {
-    padding: 1rem;
+    padding: 25px;
 }
 
 .customer-nav-kicker,
@@ -311,7 +313,7 @@ body.customer-shell-page {
 .customer-shell-content {
     display: flex;
     flex-direction: column;
-    gap: 1rem;
+    gap: 25px;
     min-width: 0;
 }
 
@@ -329,7 +331,7 @@ body.customer-shell-page {
 }
 
 .customer-panel {
-    padding: 1.15rem 1rem;
+    padding: 25px;
 }
 
 .customer-empty-state {
@@ -409,7 +411,7 @@ body.customer-shell-page {
 .customer-offcanvas-stack {
     display: flex;
     flex-direction: column;
-    gap: 1rem;
+    gap: 25px;
 }
 
 .customer-offcanvas-meta {
@@ -552,11 +554,11 @@ body.customer-shell-page {
     }
 
     .customer-panel {
-        padding: 1rem 0.95rem;
+        padding: 25px;
     }
 
     .customer-soft-box {
-        padding: 0.9rem;
+        padding: 25px;
     }
     .customer-shell-page.ws .customer-header-brandcopy {
         display: none;
@@ -600,7 +602,7 @@ body.customer-shell-page {
     }
 
     .customer-panel {
-        padding: 1.35rem 1.25rem;
+        padding: 25px;
     }
 }
 
@@ -629,6 +631,6 @@ body.customer-shell-page {
     }
 
     .customer-shell-content {
-        gap: 1.25rem;
+        gap: 25px;
     }
 }

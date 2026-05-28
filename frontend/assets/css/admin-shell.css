@@ -489,7 +489,7 @@ body.admin-shell-page {
 
 @media (max-width: 767.98px) {
     .admin-shell-page .admin-order-card {
-        padding: 1rem !important;
+        padding: 25px !important;
     }
 
     .admin-shell-page .admin-order-card__assign {
