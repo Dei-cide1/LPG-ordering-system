@@ -242,7 +242,7 @@ class Report
         if ($startDate !== null && $startDate !== '') {
             $clauses[] = 'DATE(o.created_at) >= :start_date';
             $params['start_date'] = $startDate;
-        } else {
+        } elseif ($startDate === null) {
             $clauses[] = 'DATE(o.created_at) >= DATE_SUB(CURDATE(), INTERVAL 30 DAY)';
         }
 
@@ -251,7 +251,7 @@ class Report
             $params['end_date'] = $endDate;
         }
 
-        $where = 'WHERE ' . implode(' AND ', $clauses);
+        $where = $clauses !== [] ? 'WHERE ' . implode(' AND ', $clauses) : '';
 
         $stmt = $this->db->prepare(
             "SELECT DATE(o.created_at) AS period, COUNT(*) AS total
@@ -271,7 +271,7 @@ class Report
         if ($startDate !== null && $startDate !== '') {
             $clauses[] = 'DATE(o.created_at) >= :start_date';
             $params['start_date'] = $startDate;
-        } else {
+        } elseif ($startDate === null) {
             $clauses[] = 'DATE(o.created_at) >= DATE_SUB(CURDATE(), INTERVAL 30 DAY)';
         }
 

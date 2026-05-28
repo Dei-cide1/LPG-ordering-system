@@ -689,7 +689,7 @@
         global.UI.bindLogout('logoutBtn');
         
         // Default on load
-        applyQuickFilter('this_month');
+        applyQuickFilter('all_time');
 
         function cleanup() {
             guard.startRun();
