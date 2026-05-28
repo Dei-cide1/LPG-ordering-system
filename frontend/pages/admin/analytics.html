@@ -90,13 +90,14 @@
         }
         /* Section dividers */
         .analytics-section-label {
-            font-size: .7rem;
+            font-size: .75rem;
             font-weight: 700;
             text-transform: uppercase;
-            letter-spacing: .09em;
-            color: #adb5bd;
-            padding-bottom: 6px;
-            border-bottom: 1px solid #f0f0f0;
+            letter-spacing: .1em;
+            color: #6c757d;
+            padding-bottom: 8px;
+            border-bottom: 2px solid #e9ecef;
+            margin-bottom: 1.25rem;
         }
         /* Empty state overlay rendered inside .chart-wrap / .chart-wrap-sm */
         .chart-wrap,
@@ -127,17 +128,28 @@
         <!-- ── Date Filter ─────────────────────────────────────────────────── -->
         <section class="card border-0 shadow-sm mb-4 analytics-chart-card">
             <div class="card-body py-3">
-                <div class="row g-2 align-items-end">
-                    <div class="col-12 col-sm-5 col-md-4">
-                        <label for="startDate" class="form-label small fw-semibold mb-1">From</label>
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <h5 class="card-title mb-0 text-dark" style="font-size: 1rem;">
+                        Viewing: <span id="currentFilterLabel" class="text-primary">This Month</span>
+                    </h5>
+                    <div class="btn-group btn-group-sm" role="group">
+                        <button type="button" class="btn btn-outline-secondary quick-filter-btn" data-filter="today">Today</button>
+                        <button type="button" class="btn btn-outline-secondary quick-filter-btn" data-filter="this_week">This Week</button>
+                        <button type="button" class="btn btn-outline-primary quick-filter-btn active" data-filter="this_month">This Month</button>
+                        <button type="button" class="btn btn-outline-secondary quick-filter-btn" data-filter="all_time">All Time</button>
+                    </div>
+                </div>
+                <div class="row g-2 align-items-end border-top pt-3">
+                    <div class="col-12 col-sm-4 col-md-3">
+                        <label for="startDate" class="form-label small fw-semibold mb-1">Custom Start</label>
                         <input id="startDate" type="date" class="form-control form-control-sm" />
                     </div>
-                    <div class="col-12 col-sm-5 col-md-4">
-                        <label for="endDate" class="form-label small fw-semibold mb-1">To</label>
+                    <div class="col-12 col-sm-4 col-md-3">
+                        <label for="endDate" class="form-label small fw-semibold mb-1">Custom End</label>
                         <input id="endDate" type="date" class="form-control form-control-sm" />
                     </div>
-                    <div class="col-12 col-sm-2 col-md-4 d-flex gap-2 justify-content-sm-end">
-                        <button id="runAnalyticsBtn" type="button" class="btn btn-primary btn-sm px-4">Apply</button>
+                    <div class="col-12 col-sm-4 col-md-6 d-flex gap-2 justify-content-sm-end">
+                        <button id="runAnalyticsBtn" type="button" class="btn btn-primary btn-sm px-4">Apply Custom</button>
                         <button id="clearDatesBtn" type="button" class="btn btn-outline-secondary btn-sm">Clear</button>
                     </div>
                 </div>
@@ -145,7 +157,7 @@
         </section>
 
         <!-- ── KPI Cards ───────────────────────────────────────────────────── -->
-        <div class="analytics-section-label mb-3">Core KPIs</div>
+        <div class="analytics-section-label">Core KPIs</div>
         <section class="row g-3 mb-4" id="kpiRow">
             <div class="col-6 col-md-3">
                 <article class="card border-0 shadow-sm h-100 analytics-kpi-card">

@@ -562,6 +562,8 @@
         var clearBtn    = document.getElementById('clearDatesBtn');
         var startDateIn = document.getElementById('startDate');
         var endDateIn   = document.getElementById('endDate');
+        var filterLabel = document.getElementById('currentFilterLabel');
+        var quickBtns   = document.querySelectorAll('.quick-filter-btn');
 
         var pageRequestController = new AbortController();
         var guard = global.UI.createAsyncGuard();
@@ -597,8 +599,80 @@
             }
         }
 
+        function toYMD(date) {
+            var y = date.getFullYear();
+            var m = String(date.getMonth() + 1).padStart(2, '0');
+            var d = String(date.getDate()).padStart(2, '0');
+            return y + '-' + m + '-' + d;
+        }
+
+        function applyQuickFilter(filterType) {
+            var now = new Date();
+            var start = '';
+            var end = '';
+            var labelText = 'Custom Range';
+
+            if (filterType === 'today') {
+                start = end = toYMD(now);
+                labelText = 'Today';
+            } else if (filterType === 'this_week') {
+                var day = now.getDay() || 7; // 1-7, where 7 is Sunday
+                var monday = new Date(now);
+                monday.setDate(now.getDate() - day + 1);
+                var sunday = new Date(now);
+                sunday.setDate(now.getDate() - day + 7);
+                start = toYMD(monday);
+                end = toYMD(sunday);
+                labelText = 'This Week';
+            } else if (filterType === 'this_month') {
+                var firstDay = new Date(now.getFullYear(), now.getMonth(), 1);
+                var lastDay = new Date(now.getFullYear(), now.getMonth() + 1, 0);
+                start = toYMD(firstDay);
+                end = toYMD(lastDay);
+                labelText = 'This Month';
+            } else if (filterType === 'all_time') {
+                start = '';
+                end = '';
+                labelText = 'All Time';
+            }
+
+            startDateIn.value = start;
+            endDateIn.value = end;
+            
+            if (filterLabel) {
+                filterLabel.textContent = labelText;
+            }
+
+            // Update button UI
+            quickBtns.forEach(function(btn) {
+                btn.classList.remove('btn-outline-primary', 'active');
+                btn.classList.add('btn-outline-secondary');
+                if (btn.dataset.filter === filterType) {
+                    btn.classList.remove('btn-outline-secondary');
+                    btn.classList.add('btn-outline-primary', 'active');
+                }
+            });
+
+            load(false);
+        }
+
+        // Bind quick filters
+        quickBtns.forEach(function(btn) {
+            btn.addEventListener('click', function() {
+                applyQuickFilter(this.dataset.filter);
+            });
+        });
+
         if (runBtn) {
             runBtn.addEventListener('click', async function () {
+                if (filterLabel) {
+                    filterLabel.textContent = 'Custom Range';
+                }
+                quickBtns.forEach(function(btn) {
+                    btn.classList.remove('btn-outline-primary', 'active');
+                    btn.classList.add('btn-outline-secondary');
+                });
+                
                 global.UI.setButtonLoading(runBtn, true, 'Loading...');
                 await load(true);
                 global.UI.setButtonLoading(runBtn, false);
@@ -608,14 +682,14 @@
 
         if (clearBtn) {
             clearBtn.addEventListener('click', function () {
-                startDateIn.value = '';
-                endDateIn.value   = '';
-                load(false);
+                applyQuickFilter('all_time');
             });
         }
 
         global.UI.bindLogout('logoutBtn');
-        load(false);
+        
+        // Default on load
+        applyQuickFilter('this_month');
 
         function cleanup() {
             guard.startRun();
