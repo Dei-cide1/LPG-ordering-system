@@ -37,6 +37,12 @@ CREATE TABLE `settings` (
     updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
 );
 
+CREATE TABLE `setting_reward_product` (
+    setting_key VARCHAR(100) PRIMARY KEY,
+    product_id INT NOT NULL,
+    CONSTRAINT fk_setting_reward_product FOREIGN KEY (product_id) REFERENCES products(id)
+);
+
 CREATE TABLE `customer_addresses` (
     id INT AUTO_INCREMENT PRIMARY KEY,
     customer_id INT NOT NULL,
@@ -179,11 +185,13 @@ CREATE TABLE `activity_logs` (
     description TEXT,
     reference_id INT NULL,
     reference_type VARCHAR(50) NULL,
-    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT fk_activity_logs_user_id FOREIGN KEY (user_id) REFERENCES users(id)
 );
 
 CREATE TABLE `email_otps` (
     email VARCHAR(255) NOT NULL,
+    user_id INT NULL,
     purpose ENUM('REGISTER', 'RESET') NOT NULL,
     code_hash VARCHAR(255) NOT NULL,
     expires_at DATETIME NOT NULL,
@@ -191,7 +199,8 @@ CREATE TABLE `email_otps` (
     requested_at DATETIME NOT NULL,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-    PRIMARY KEY (email, purpose)
+    PRIMARY KEY (email, purpose),
+    CONSTRAINT fk_email_otps_user FOREIGN KEY (user_id) REFERENCES users(id)
 );
 
 -- Tracks every physical inventory state change.
@@ -222,6 +231,7 @@ CREATE TABLE `inventory_movements` (
 
 CREATE TABLE `rate_limits` (
     `id`           BIGINT UNSIGNED  NOT NULL AUTO_INCREMENT,
+    `user_id`      INT              NULL,
     `key`          VARCHAR(128)     NOT NULL COMMENT 'Logical action key, e.g. auth:login',
     `ip`           VARCHAR(45)      NOT NULL COMMENT 'Client IP address (IPv4 or IPv6)',
     `hits`         INT UNSIGNED     NOT NULL DEFAULT 1,
@@ -230,7 +240,8 @@ CREATE TABLE `rate_limits` (
     `updated_at`   DATETIME         NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
     PRIMARY KEY (`id`),
     UNIQUE KEY `uq_rate_limits_key_ip` (`key`, `ip`),
-    INDEX `idx_rate_limits_window` (`key`, `ip`, `window_start`)
+    INDEX `idx_rate_limits_window` (`key`, `ip`, `window_start`),
+    CONSTRAINT fk_rate_limits_user FOREIGN KEY (user_id) REFERENCES users(id)
 );
 
 CREATE INDEX `idx_users_role_id` ON `users`(role, id);
