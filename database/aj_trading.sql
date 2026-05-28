@@ -31,6 +31,21 @@ CREATE TABLE `service_areas` (
     CONSTRAINT uq_service_areas_barangay_city UNIQUE (barangay_name, city)
 );
 
+CREATE TABLE `products` (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    name VARCHAR(100) NOT NULL,
+    description TEXT,
+    size VARCHAR(50),
+    price_with_return DECIMAL(10,2) NOT NULL,
+    price_without_return DECIMAL(10,2) NOT NULL,
+    stock_quantity INT NOT NULL DEFAULT 0,
+    empty_stock_quantity INT NOT NULL DEFAULT 0,
+    image VARCHAR(255),
+    is_reward BOOLEAN NOT NULL DEFAULT FALSE,
+    status ENUM('available', 'unavailable') DEFAULT 'available',
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
 CREATE TABLE `settings` (
     `key` VARCHAR(100) PRIMARY KEY,
     `value` TEXT NOT NULL,
@@ -40,7 +55,8 @@ CREATE TABLE `settings` (
 CREATE TABLE `setting_reward_product` (
     setting_key VARCHAR(100) PRIMARY KEY,
     product_id INT NOT NULL,
-    CONSTRAINT fk_setting_reward_product FOREIGN KEY (product_id) REFERENCES products(id)
+    CONSTRAINT fk_setting_reward_product_key FOREIGN KEY (setting_key) REFERENCES settings(`key`) ON DELETE CASCADE,
+    CONSTRAINT fk_setting_reward_product_product FOREIGN KEY (product_id) REFERENCES products(id) ON DELETE RESTRICT
 );
 
 CREATE TABLE `customer_addresses` (
@@ -55,21 +71,6 @@ CREATE TABLE `customer_addresses` (
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     CONSTRAINT fk_customer_addresses_customer_id FOREIGN KEY (customer_id) REFERENCES users(id),
     CONSTRAINT fk_customer_addresses_barangay_id FOREIGN KEY (barangay_id) REFERENCES service_areas(id)
-);
-
-CREATE TABLE `products` (
-    id INT AUTO_INCREMENT PRIMARY KEY,
-    name VARCHAR(100) NOT NULL,
-    description TEXT,
-    size VARCHAR(50),
-    price_with_return DECIMAL(10,2) NOT NULL,
-    price_without_return DECIMAL(10,2) NOT NULL,
-    stock_quantity INT NOT NULL DEFAULT 0,
-    empty_stock_quantity INT NOT NULL DEFAULT 0,
-    image VARCHAR(255),
-    is_reward BOOLEAN NOT NULL DEFAULT FALSE,
-    status ENUM('available', 'unavailable') DEFAULT 'available',
-    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 
 CREATE TABLE `cart_items` (

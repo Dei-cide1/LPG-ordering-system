@@ -156,6 +156,10 @@ This file documents the current entity relationships in [aj_trading.sql](file://
 
 ### Product Relationships
 
+- `settings.key -> setting_reward_product.setting_key`
+  - The generic settings table is bridged to the specific product configuration.
+  - Cardinality: `settings (1) -> setting_reward_product (0..1)`
+
 - `products.id -> cart_items.product_id`
   - One product can appear in many cart rows.
   - Cardinality: `products (1) -> cart_items (0..N)`
@@ -219,6 +223,7 @@ This file documents the current entity relationships in [aj_trading.sql](file://
 - `users ||--o{ email_otps`
 - `users ||--o{ rate_limits`
 - `service_areas ||--o{ customer_addresses`
+- `settings ||--o| setting_reward_product`
 - `products ||--o{ cart_items`
 - `products ||--o{ order_items`
 - `products ||--o{ reward_ledger`
@@ -316,7 +321,7 @@ For ERD connectedness purposes, some tables have optional nullable relationships
 - `activity_logs.user_id` (enforced via FK to `users`)
 - `email_otps.user_id` (nullable FK to `users`)
 - `rate_limits.user_id` (nullable FK to `users`)
-- `setting_reward_product` (tiny reference table linking to `products`)
+- `setting_reward_product` (bridge reference table formally linking `settings` and `products`)
 
 These prevent the entities from being isolated in the ERD while keeping the runtime logic and architectural flow unblocked (e.g., rate limits and OTPs can still occur for unauthenticated/unregistered users).
 

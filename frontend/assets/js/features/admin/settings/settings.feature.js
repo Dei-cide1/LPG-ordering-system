@@ -159,6 +159,7 @@
         var saveSettingsBtn = document.getElementById('saveSettingsBtn');
         var openBackupModalBtn = document.getElementById('openBackupModalBtn');
         var backupFormatModal = document.getElementById('backupFormatModal');
+        var noRewardProductModal = document.getElementById('noRewardProductModal');
         var downloadSqlBackupBtn = document.getElementById('downloadSqlBackupBtn');
         var downloadJsonBackupBtn = document.getElementById('downloadJsonBackupBtn');
         var downloadCsvBackupBtn = document.getElementById('downloadCsvBackupBtn');
@@ -325,7 +326,16 @@
 
         // Reward enabled toggle — dim/enable the config panel immediately.
         if (rewardNodes.enabledToggle) {
-            rewardNodes.enabledToggle.addEventListener('change', function () {
+            rewardNodes.enabledToggle.addEventListener('change', function (e) {
+                if (rewardNodes.enabledToggle.checked && state.rewardProducts.length === 0) {
+                    e.preventDefault();
+                    rewardNodes.enabledToggle.checked = false;
+                    syncRewardConfigPanel(false);
+                    if (noRewardProductModal) {
+                        global.CoreModal.show(noRewardProductModal);
+                    }
+                    return;
+                }
                 syncRewardConfigPanel(rewardNodes.enabledToggle.checked);
             });
         }

@@ -219,6 +219,26 @@
                 </div>
             </div>
         </div>
+        <div class="modal fade" id="noRewardProductModal" tabindex="-1" aria-labelledby="noRewardProductModalLabel" aria-hidden="true">
+            <div class="modal-dialog modal-dialog-centered">
+                <div class="modal-content border-0 shadow">
+                    <div class="modal-header">
+                        <div>
+                            <div class="customer-page-kicker mb-1">Configuration Boundary</div>
+                            <h3 id="noRewardProductModalLabel" class="modal-title h5 mb-0">No Reward Products Available</h3>
+                        </div>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                    </div>
+                    <div class="modal-body">
+                        <p class="text-secondary small mb-3">You cannot enable the reward system because there are currently no reward products in the system. Please add one first.</p>
+                        <div class="d-flex gap-2 justify-content-end">
+                            <button type="button" class="btn btn-outline-dark" data-bs-dismiss="modal">Cancel</button>
+                            <a href="/admin/products" class="btn btn-primary">Add Reward Product</a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
     </template>
 
     <script src="/assets/js/core/config/config.js"></script>
