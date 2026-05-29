@@ -383,6 +383,10 @@ INSERT INTO `settings` (`key`, `value`) VALUES
 ('reward_fixed_product_id', ''),
 ('reward_enabled', '1');
 
+INSERT INTO `setting_reward_product` (`setting_key`, `product_id`) VALUES
+('reward_fixed_product_id', 5);
+
+
 INSERT INTO `customer_addresses` (id, customer_id, label, house_street, barangay_id, recipient_name, contact_number, is_default) VALUES
 (1, 5, 'Home', 'Blk 3 Lot 12, Rizal Extension', 71, 'Maria Santos', '09172000001', 1),
 (2, 5, 'Work', 'Unit 4, Salinap Commercial Center', 73, 'Maria Santos', '09172000001', 0),

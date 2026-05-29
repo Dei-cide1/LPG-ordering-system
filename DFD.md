@@ -109,20 +109,16 @@ The proposed system is the automated LPG Ordering and Delivery System.
 
   ### Context-Level Data Flows
 
-  - `[E1] Customer -> (P0) LPG Ordering and Delivery System : Login Credentials, OTP Requests, Product/Cart/Checkout Input, Address Input, Reward Redemption Request, Order Actions`
-  - `(P0) LPG Ordering and Delivery System -> [E1] Customer : Auth Result, OTP Status, Product Data, Cart Data, Checkout Result, Order Status, Reward Progress`
-
-  - `[E2] Rider / Staff -> (P0) LPG Ordering and Delivery System : Login Credentials, Availability Data, Delivery Action Data, Return-Quantity Data`
-  - `(P0) LPG Ordering and Delivery System -> [E2] Rider / Staff : Auth Result, Assigned Deliveries, Delivery Queue, Delivery History, Workload State`
-
-  - `[E3] Admin -> (P0) LPG Ordering and Delivery System : Login Credentials, Product/User/Order/Settings/Service-Area Actions, Report/Log Requests, Export Requests`
-  - `(P0) LPG Ordering and Delivery System -> [E3] Admin : Auth Result, Dashboard Summaries, Order Data, User Data, Product Data, Service-Area Data, Settings Data, Reports, Logs, Exports`
-
-  - `(P0) LPG Ordering and Delivery System -> [E4] Email Service : OTP Email Payload`
-  - `[E4] Email Service -> (P0) LPG Ordering and Delivery System : Delivery/Send Result`
-
-  - `(P0) LPG Ordering and Delivery System -> [E5] Cloudinary : Product Image Upload`
-  - `[E5] Cloudinary -> (P0) LPG Ordering and Delivery System : Hosted Image URL / Upload Result`
+[E1] Customer → (P0) LPG Ordering and Delivery System : User Credentials, Registration Details, Order Details, Delivery Information
+(P0) LPG Ordering and Delivery System → [E1] Customer : Authentication Result, OTP Code, Product List, Order Status, Reward Points
+[E2] Rider / Staff → (P0) LPG Ordering and Delivery System : User Credentials, Availability Status, Delivery Updates
+(P0) LPG Ordering and Delivery System → [E2] Rider / Staff : Authentication Result, Delivery Assignment, Task List
+[E3] Admin → (P0) LPG Ordering and Delivery System : User Credentials, Management Requests, Report Requests, Export Requests
+(P0) LPG Ordering and Delivery System → [E3] Admin : Authentication Result, Dashboard Summary, Generated Reports, Database Records
+(P0) LPG Ordering and Delivery System → [E4] Email Service : OTP Email Content
+[E4] Email Service → (P0) LPG Ordering and Delivery System : Email Delivery Status
+(P0) LPG Ordering and Delivery System → [E5] Cloudinary : Image Upload Content
+[E5] Cloudinary → (P0) LPG Ordering and Delivery System : Image URL
 
   ---
 
@@ -173,64 +169,131 @@ The proposed system is the automated LPG Ordering and Delivery System.
   ---
 
   ## Proposed System Level 1 Data Flows
+## Proposed System Level 1 Data Flows
 
-  ### Single Figure / Unified Data Flows
+### Authentication and OTP
 
-  - `[E1] Customer -> (P1) Authentication and OTP Management : Login Data, Registration OTP Request, Registration Data with OTP, Password Reset OTP Request, Reset Data with OTP`
-  - `[E2] Rider / Staff -> (P1) Authentication and OTP Management : Login Data`
-  - `[E3] Admin -> (P1) Authentication and OTP Management : Login Data, Rider Creation Input with OTP`
-  - `(P1) Authentication and OTP Management -> D1 Users : User Account and Session Data`
-  - `(P1) Authentication and OTP Management -> D2 Staff Profiles : Staff Availability Profile Data`
-  - `(P1) Authentication and OTP Management -> D3 Email OTPs : OTP Record Data`
-  - `(P1) Authentication and OTP Management -> D16 Rate Limits : IP and Request Tracking Data`
-  - `(P1) Authentication and OTP Management -> [E4] Email Service : OTP Message`
-  - `[E4] Email Service -> (P1) Authentication and OTP Management : Send Status`
-  - `(P1) Authentication and OTP Management -> [E1] Customer : Auth Token, Registration Result, Reset Result, Generic OTP Response`
-  - `(P1) Authentication and OTP Management -> [E2] Rider / Staff : Auth Token`
-  - `(P1) Authentication and OTP Management -> [E3] Admin : Auth Token, Rider-Creation Result`
+* `[E1] Customer -> (P1) Authentication and OTP : Credentials, Registration Details, OTP Request, Password Reset Details`
 
-  - `[E1] Customer -> (P2) Customer Ordering and Checkout : Product Query, Cart Action Data, Checkout Request, Address Action Data, Reward Selection Data, Cancellation Request`
-  - `(P2) Customer Ordering and Checkout -> D5 Settings : Delivery Fee and Operating-Hours Data`
-  - `(P2) Customer Ordering and Checkout -> D4 Service Areas : Service-Area Coverage Data`
-  - `(P2) Customer Ordering and Checkout -> D6 Customer Addresses : Selected Address Data`
-  - `(P2) Customer Ordering and Checkout -> D7 Products : Product and Reserved-Stock Data`
-  - `(P2) Customer Ordering and Checkout -> D8 Cart Items : Cart Item Data`
-  - `(P2) Customer Ordering and Checkout -> D9 Orders : Order Snapshot and Cancellation-State Data`
-  - `(P2) Customer Ordering and Checkout -> D10 Order Items : Order Item Snapshot Data`
-  - `(P2) Customer Ordering and Checkout -> D12 Transactions : Payment Transaction Data`
-  - `(P2) Customer Ordering and Checkout -> D13 Reward Ledger : Reward Progress and Redemption Data`
-  - `(P2) Customer Ordering and Checkout -> D14 Cancellation Requests : Cancellation Request Data`
-  - `(P2) Customer Ordering and Checkout -> [E1] Customer : Product List, Cart State, Checkout Summary, Order Confirmation, Order History, Reward Progress`
+* `[E2] Rider / Staff -> (P1) Authentication and OTP : Credentials`
 
-  - `[E2] Rider / Staff -> (P3) Delivery Execution and Return Validation : Availability Data, Delivery Action Data, Returned Quantity Data`
-  - `(P3) Delivery Execution and Return Validation -> D2 Staff Profiles : Staff Availability Data`
-  - `(P3) Delivery Execution and Return Validation -> D9 Orders : Order Status, Return Status, and Returned-Quantity Data`
-  - `(P3) Delivery Execution and Return Validation -> D10 Order Items : Exchange Item Reference Data`
-  - `(P3) Delivery Execution and Return Validation -> D11 Deliveries : Delivery Assignment and Lifecycle Data`
-  - `(P3) Delivery Execution and Return Validation -> D12 Transactions : Payment Status Data`
-  - `(P3) Delivery Execution and Return Validation -> [E2] Rider / Staff : Assigned Queue, Active Delivery Details, Delivery History, Action Result`
+* `[E3] Admin -> (P1) Authentication and OTP : Credentials, Rider Registration Details`
 
-  - `[E3] Admin -> (P4) Admin Operations and Monitoring : Product Management Data, User Management Data, Order Assignment Data, Settings Data, Service-Area Data, Dashboard Query Data`
-  - `(P4) Admin Operations and Monitoring -> D1 Users : User Account Data`
-  - `(P4) Admin Operations and Monitoring -> D2 Staff Profiles : Rider Availability Data`
-  - `(P4) Admin Operations and Monitoring -> D4 Service Areas : Service-Area Coverage Data`
-  - `(P4) Admin Operations and Monitoring -> D5 Settings : Runtime Settings Data`
-  - `(P4) Admin Operations and Monitoring -> D7 Products : Product Master Data`
-  - `(P4) Admin Operations and Monitoring -> [E5] Cloudinary : Product Image Payload`
-  - `[E5] Cloudinary -> (P4) Admin Operations and Monitoring : Image URL`
-  - `(P4) Admin Operations and Monitoring -> D9 Orders : Order Workflow Data`
-  - `(P4) Admin Operations and Monitoring -> D11 Deliveries : Rider Assignment Data`
-  - `(P4) Admin Operations and Monitoring -> D15 Activity Logs : Admin Activity-Log Data`
-  - `(P4) Admin Operations and Monitoring -> [E3] Admin : Dashboard Metrics, Rider/Customer Lists, Product List, Order List, Service-Area List, Settings State, Action Results`
+* `(P1) Authentication and OTP -> D1 Users : User Account Records`
 
-  - `[E3] Admin -> (P5) Reporting, Logs, and Data Export : Report-Filter Data, Log-Filter Data, Export Request`
-  - `(P5) Reporting, Logs, and Data Export -> D9 Orders : Order History Data`
-  - `(P5) Reporting, Logs, and Data Export -> D11 Deliveries : Delivery History Data`
-  - `(P5) Reporting, Logs, and Data Export -> D12 Transactions : Sales and Payment Data`
-  - `(P5) Reporting, Logs, and Data Export -> D15 Activity Logs : Audit-Log Data`
-  - `(P5) Reporting, Logs, and Data Export -> D1 Users : User Count and Reporting Context Data`
-  - `(P5) Reporting, Logs, and Data Export -> D7 Products : Inventory and Reporting Context Data`
-  - `(P5) Reporting, Logs, and Data Export -> [E3] Admin : Reports, Logs, SQL Export, JSON Export, CSV Export`
+* `(P1) Authentication and OTP -> D3 Email OTPs : OTP Records`
+
+* `(P1) Authentication and OTP -> D16 Rate Limits : Request Logs`
+
+* `(P1) Authentication and OTP -> [E4] Email Service : OTP Email Content`
+
+* `[E4] Email Service -> (P1) Authentication and OTP : Email Delivery Status`
+
+* `(P1) Authentication and OTP -> [E1] Customer : Authentication Result, Auth Token, OTP Result`
+
+* `(P1) Authentication and OTP -> [E2] Rider / Staff : Authentication Result, Auth Token`
+
+* `(P1) Authentication and OTP -> [E3] Admin : Authentication Result, Auth Token`
+
+---
+
+### Ordering and Checkout
+
+* `[E1] Customer -> (P2) Ordering and Checkout : Product Request, Cart Contents, Checkout Details, Delivery Address, Reward Redemption Details, Cancellation Request`
+
+* `D4 Service Areas -> (P2) Ordering and Checkout : Service Area Coverage`
+
+* `D5 Settings -> (P2) Ordering and Checkout : Delivery Fee, Operating Hours`
+
+* `D6 Customer Addresses -> (P2) Ordering and Checkout : Saved Address Records`
+
+* `D7 Products -> (P2) Ordering and Checkout : Product Details, Stock Availability`
+
+* `(P2) Ordering and Checkout -> D7 Products : Reserved Stock Updates`
+
+* `(P2) Ordering and Checkout -> D8 Cart Items : Cart Records`
+
+* `(P2) Ordering and Checkout -> D9 Orders : Order Records`
+
+* `(P2) Ordering and Checkout -> D10 Order Items : Order Item Records`
+
+* `(P2) Ordering and Checkout -> D12 Transactions : Payment Records`
+
+* `(P2) Ordering and Checkout -> D13 Reward Ledger : Reward Transactions`
+
+* `(P2) Ordering and Checkout -> D14 Cancellation Requests : Cancellation Records`
+
+* `(P2) Ordering and Checkout -> [E1] Customer : Product List, Cart Summary, Checkout Summary, Order Confirmation, Order History, Reward Points`
+
+---
+
+### Delivery and Returns
+
+* `[E2] Rider / Staff -> (P3) Delivery and Returns : Availability Status, Delivery Updates, Returned Quantity`
+
+* `D9 Orders -> (P3) Delivery and Returns : Order Details`
+
+* `D10 Order Items -> (P3) Delivery and Returns : Order Item Details`
+
+* `D11 Deliveries -> (P3) Delivery and Returns : Delivery Records`
+
+* `(P3) Delivery and Returns -> D2 Staff Profiles : Rider Availability`
+
+* `(P3) Delivery and Returns -> D9 Orders : Order Status Updates, Return Records`
+
+* `(P3) Delivery and Returns -> D11 Deliveries : Delivery Status Updates`
+
+* `(P3) Delivery and Returns -> D12 Transactions : Payment Status Updates`
+
+* `(P3) Delivery and Returns -> [E2] Rider / Staff : Delivery Queue, Delivery Details, Delivery History`
+
+---
+
+### Admin Operations
+
+* `[E3] Admin -> (P4) Admin Operations : Product Details, User Details, Order Assignments, Settings Updates, Service Area Details, Dashboard Request`
+
+* `(P4) Admin Operations -> D1 Users : User Records`
+
+* `(P4) Admin Operations -> D2 Staff Profiles : Rider Records`
+
+* `(P4) Admin Operations -> D4 Service Areas : Service Area Records`
+
+* `(P4) Admin Operations -> D5 Settings : Settings Records`
+
+* `(P4) Admin Operations -> D7 Products : Product Records`
+
+* `(P4) Admin Operations -> D9 Orders : Order Assignment Records`
+
+* `(P4) Admin Operations -> D11 Deliveries : Delivery Assignment Records`
+
+* `(P4) Admin Operations -> D15 Activity Logs : Activity Logs`
+
+* `(P4) Admin Operations -> [E5] Cloudinary : Product Images`
+
+* `[E5] Cloudinary -> (P4) Admin Operations : Image URLs`
+
+* `(P4) Admin Operations -> [E3] Admin : Dashboard Summary, User List, Product List, Order List, Service Area List, Settings Summary`
+
+---
+
+### Reporting and Export
+
+* `[E3] Admin -> (P5) Reporting and Export : Report Request, Log Request, Export Request`
+
+* `D1 Users -> (P5) Reporting and Export : User Records`
+
+* `D7 Products -> (P5) Reporting and Export : Product Records`
+
+* `D9 Orders -> (P5) Reporting and Export : Order Records`
+
+* `D11 Deliveries -> (P5) Reporting and Export : Delivery Records`
+
+* `D12 Transactions -> (P5) Reporting and Export : Transaction Records`
+
+* `D15 Activity Logs -> (P5) Reporting and Export : Activity Logs`
+
+* `(P5) Reporting and Export -> [E3] Admin : Reports, Audit Logs, SQL Export, JSON Export, CSV Export`
 
   ---
 

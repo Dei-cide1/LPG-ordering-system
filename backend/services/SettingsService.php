@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 require_once __DIR__ . '/../models/Setting.php';
+require_once __DIR__ . '/../models/Product.php';
 
 class SettingsService
 {
@@ -39,10 +40,12 @@ class SettingsService
     private static ?array $cache = null;
 
     private Setting $settingModel;
+    private Product $productModel;
 
-    public function __construct(?Setting $settingModel = null)
+    public function __construct(?Setting $settingModel = null, ?Product $productModel = null)
     {
         $this->settingModel = $settingModel ?? new Setting();
+        $this->productModel = $productModel ?? new Product();
     }
 
     public static function clearRuntimeCache(): void
@@ -154,6 +157,12 @@ class SettingsService
         }
 
         $this->assertTimeWindowOrder($normalized + $this->loadAll());
+
+        // Guard: reward_fixed_product_id must point to a product flagged is_reward=1
+        if (array_key_exists('reward_fixed_product_id', $normalized) && $normalized['reward_fixed_product_id'] !== null) {
+            $this->assertRewardProductIsRewardable((int) $normalized['reward_fixed_product_id']);
+        }
+
         $this->settingModel->upsertMany($storage);
         self::clearRuntimeCache();
 
@@ -325,6 +334,24 @@ class SettingsService
         }
 
         return $id;
+    }
+
+    /**
+     * Asserts that the product designated as the fixed reward has is_reward = 1.
+     * Throws InvalidArgumentException if it doesn't exist or is not a reward product.
+     */
+    private function assertRewardProductIsRewardable(int $productId): void
+    {
+        $product = $this->productModel->findById($productId);
+        if ($product === null) {
+            throw new InvalidArgumentException('The selected reward product does not exist.');
+        }
+        if (empty($product['is_reward'])) {
+            throw new InvalidArgumentException(
+                'Product "' . ($product['name'] ?? $productId) . '" is not marked as a reward item (is_reward = 0). ' .
+                'Only products with is_reward = 1 can be set as the fixed reward.'
+            );
+        }
     }
 
     private function assertTimeWindowOrder(array $values): void

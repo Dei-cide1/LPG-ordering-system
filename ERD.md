@@ -63,6 +63,12 @@ This file documents the current entity relationships in [aj_trading.sql](file://
   - Customer ownership is derived through the related order.
   - `transaction_number` — public payment identifier (format: `TXN-YYYYMMDD-XXXX`).
 
+- `inventory_movements`
+  - Audit trail for all physical product stock changes.
+  - Formally constrained to `products` via `product_id`.
+  - Optionally linked to `users` via `created_by` (the actor causing the movement).
+  - Uses polymorphic `reference_type` and `reference_id` for link backs to orders, deliveries, or manual adjustments.
+
 - `activity_logs`
   - Audit and operational activity records.
   - Formally constrained to `users` via `user_id`.
@@ -92,115 +98,96 @@ This file documents the current entity relationships in [aj_trading.sql](file://
 - `cancellation_requests.id`
 - `reward_ledger.id`
 - `transactions.id`
+- `inventory_movements.id`
 - `activity_logs.id`
 - `email_otps (email, purpose)` composite primary key
 - `rate_limits.id`
 
 ## Main Relationships
 
-### User Relationships
+### `users`
+- **users** has **staff_profiles**
+- **users** has **customer_addresses**
+- **users** has **cart_items**
+- **users** has **orders**
+- **users** has **deliveries**
+- **users** has **cancellation_requests**
+- **users** has **reward_ledger**
+- **users** has **activity_logs**
+- **users** has **transactions**
+- **users** has **inventory_movements**
+- **users** has **email_otps**
+- **users** has **rate_limits**
 
-- `users.id -> staff_profiles.user_id`
-  - Only staff users should have a staff profile.
-  - Cardinality: `users (1) -> staff_profiles (0..1)`
+### `staff_profiles`
+- **staff_profiles** belongs to **users** (`staff_profiles.user_id` → `users.id`)
 
-- `users.id -> customer_addresses.customer_id`
-  - One customer can have many saved addresses.
-  - Cardinality: `users (1) -> customer_addresses (0..N)`
+### `service_areas`
+- **service_areas** has **customer_addresses**
 
-- `users.id -> cart_items.customer_id`
-  - One customer can have many cart rows.
-  - Cardinality: `users (1) -> cart_items (0..N)`
+### `customer_addresses`
+- **customer_addresses** belongs to **users** (`customer_addresses.customer_id` → `users.id`)
+- **customer_addresses** belongs to **service_areas** (`customer_addresses.barangay_id` → `service_areas.id`)
+- **customer_addresses** has **orders**
 
-- `users.id -> orders.customer_id`
-  - One customer can place many orders.
-  - Cardinality: `users (1) -> orders (0..N)`
+### `settings`
+- **settings** has **setting_reward_product**
 
-- `users.id -> deliveries.staff_id`
-  - One rider can handle many deliveries.
-  - Cardinality: `users (1) -> deliveries (0..N)`
+### `setting_reward_product`
+- **setting_reward_product** belongs to **settings** (`setting_reward_product.setting_key` → `settings.key`)
+- **setting_reward_product** belongs to **products** (`setting_reward_product.product_id` → `products.id`)
 
-- `users.id -> cancellation_requests.requested_by`
-  - One user can create many cancellation requests.
-  - Cardinality: `users (1) -> cancellation_requests (0..N)`
+### `products`
+- **products** has **cart_items**
+- **products** has **order_items**
+- **products** has **inventory_movements**
+- **products** has **reward_ledger**
+- **products** has **setting_reward_product**
 
-- `users.id -> reward_ledger.user_id`
-  - One user can have many reward ledger rows.
-  - Cardinality: `users (1) -> reward_ledger (0..N)`
+### `cart_items`
+- **cart_items** belongs to **users** (`cart_items.customer_id` → `users.id`)
+- **cart_items** belongs to **products** (`cart_items.product_id` → `products.id`)
 
-- `users.id -> activity_logs.user_id`
-  - One user can create many log rows (now enforced by DB).
-  - Cardinality: `users (1) -> activity_logs (0..N)`
+### `orders`
+- **orders** belongs to **users** (`orders.customer_id` → `users.id` & `orders.returned_by` → `users.id`)
+- **orders** belongs to **customer_addresses** (`orders.address_id` → `customer_addresses.id`)
+- **orders** has **order_items**
+- **orders** has **deliveries**
+- **orders** has **cancellation_requests**
+- **orders** has **transactions**
 
-- `users.id -> orders.returned_by`
-  - One staff user can confirm many return evaluations.
-  - Cardinality: `users (1) -> orders (0..N)`
+### `order_items`
+- **order_items** belongs to **orders** (`order_items.order_id` → `orders.id`)
+- **order_items** belongs to **products** (`order_items.product_id` → `products.id`)
 
-- `users.id -> transactions.confirmed_by`
-  - One staff/admin user can confirm many payment rows.
-  - Cardinality: `users (1) -> transactions (0..N)`
+### `deliveries`
+- **deliveries** belongs to **orders** (`deliveries.order_id` → `orders.id`)
+- **deliveries** belongs to **users** (`deliveries.staff_id` → `users.id`)
 
-- `users.id -> email_otps.user_id`
-  - One user can optionally be tied to many OTPs.
-  - Cardinality: `users (1) -> email_otps (0..N)`
+### `cancellation_requests`
+- **cancellation_requests** belongs to **orders** (`cancellation_requests.order_id` → `orders.id`)
+- **cancellation_requests** belongs to **users** (`cancellation_requests.requested_by` → `users.id`)
 
-- `users.id -> rate_limits.user_id`
-  - One user can optionally be tied to many rate limits.
-  - Cardinality: `users (1) -> rate_limits (0..N)`
+### `transactions`
+- **transactions** belongs to **orders** (`transactions.order_id` → `orders.id`)
+- **transactions** belongs to **users** (`transactions.confirmed_by` → `users.id`)
 
-### Service Area Relationships
+### `reward_ledger`
+- **reward_ledger** belongs to **users** (`reward_ledger.user_id` → `users.id`)
+- **reward_ledger** belongs to **products** (`reward_ledger.product_id` → `products.id`)
 
-- `service_areas.id -> customer_addresses.barangay_id`
-  - One service area can be referenced by many customer addresses.
-  - Cardinality: `service_areas (1) -> customer_addresses (0..N)`
+### `inventory_movements`
+- **inventory_movements** belongs to **users** (`inventory_movements.created_by` → `users.id`)
+- **inventory_movements** belongs to **products** (`inventory_movements.product_id` → `products.id`)
 
-### Product Relationships
+### `activity_logs`
+- **activity_logs** belongs to **users** (`activity_logs.user_id` → `users.id`)
 
-- `settings.key -> setting_reward_product.setting_key`
-  - The generic settings table is bridged to the specific product configuration.
-  - Cardinality: `settings (1) -> setting_reward_product (0..1)`
+### `email_otps`
+- **email_otps** belongs to **users** (`email_otps.user_id` → `users.id`)
 
-- `products.id -> cart_items.product_id`
-  - One product can appear in many cart rows.
-  - Cardinality: `products (1) -> cart_items (0..N)`
-
-- `products.id -> order_items.product_id`
-  - One product can appear in many order items.
-  - Cardinality: `products (1) -> order_items (0..N)`
-
-- `products.id -> reward_ledger.product_id`
-  - One product can appear in many reward ledger rows.
-  - Cardinality: `products (1) -> reward_ledger (0..N)`
-
-- `products.id -> setting_reward_product.product_id`
-  - A reward product can be set as the fixed system reward.
-  - Cardinality: `products (1) -> setting_reward_product (0..1)`
-
-### Order Relationships
-
-- `customer_addresses.id -> orders.address_id`
-  - One saved address can be the source of many orders.
-  - Orders also keep delivery snapshot fields separately.
-  - Cardinality: `customer_addresses (1) -> orders (0..N)`
-
-- `orders.id -> order_items.order_id`
-  - One order has one or many order items.
-  - Cardinality: `orders (1) -> order_items (1..N)`
-
-- `orders.id -> deliveries.order_id`
-  - One order has zero or one delivery record.
-  - Enforced by `UNIQUE(deliveries.order_id)`.
-  - Cardinality: `orders (1) -> deliveries (0..1)`
-
-- `orders.id -> cancellation_requests.order_id`
-  - One order has zero or one cancellation request.
-  - Enforced by `UNIQUE(cancellation_requests.order_id)`.
-  - Cardinality: `orders (1) -> cancellation_requests (0..1)`
-
-- `orders.id -> transactions.order_id`
-  - One order has zero or one transaction row.
-  - Enforced by `UNIQUE(transactions.order_id)`.
-  - Cardinality: `orders (1) -> transactions (0..1)`
+### `rate_limits`
+- **rate_limits** belongs to **users** (`rate_limits.user_id` → `users.id`)
 
 ## Crow's Foot Notation Guide
 
@@ -219,6 +206,7 @@ This file documents the current entity relationships in [aj_trading.sql](file://
 - `users ||--o{ cancellation_requests`
 - `users ||--o{ reward_ledger`
 - `users ||--o{ activity_logs`
+- `users ||--o{ inventory_movements`
 - `users ||--o{ transactions`
 - `users ||--o{ email_otps`
 - `users ||--o{ rate_limits`
@@ -226,6 +214,7 @@ This file documents the current entity relationships in [aj_trading.sql](file://
 - `settings ||--o| setting_reward_product`
 - `products ||--o{ cart_items`
 - `products ||--o{ order_items`
+- `products ||--o{ inventory_movements`
 - `products ||--o{ reward_ledger`
 - `products ||--o| setting_reward_product`
 - `customer_addresses ||--o{ orders`

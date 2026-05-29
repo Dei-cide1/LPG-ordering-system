@@ -206,7 +206,8 @@
     try {
         var settingsCheck = await API.get('customer/settings');
         var publicSettings = UI.payloadOf(settingsCheck).settings || {};
-        if (publicSettings.reward_enabled === false || publicSettings.reward_enabled === 0) {
+        var val = String(publicSettings.reward_enabled).toLowerCase();
+        if (val === '0' || val === 'false') {
             window.location.replace('/pages/customer/products.html');
             return;
         }

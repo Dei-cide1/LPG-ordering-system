@@ -180,7 +180,8 @@
         }
 
         global.CustomerShellUI.getCustomerSettings().then(function (settings) {
-            var enabled = settings.reward_enabled !== false && settings.reward_enabled !== 0;
+            var val = String(settings.reward_enabled).toLowerCase();
+            var enabled = val === '1' || val === 'true';
             document.querySelectorAll('[data-reward-nav="1"]').forEach(function (el) {
                 el.style.display = enabled ? '' : 'none';
             });

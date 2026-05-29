@@ -218,7 +218,8 @@
         }
 
         function fillRewardEnabled(settings) {
-            var enabled = settings.reward_enabled !== false && settings.reward_enabled !== 0;
+            var val = String(settings.reward_enabled).toLowerCase();
+            var enabled = val === '1' || val === 'true';
             if (rewardNodes.enabledToggle) {
                 rewardNodes.enabledToggle.checked = enabled;
             }
