@@ -65,6 +65,8 @@ Then restart Apache in XAMPP.
 
 After that, the frontend will work at:
 
+kahit i search lang localhost o kaya 127.0.0.1 lang mareredirect na agad sa login page di na need ilagay ung localhost/login.html
+
 - `http://127.0.0.1/ or http://localhost/` or pwedi din if nakainstall liveserver extension sa vscode and go live pwedi ilagay ung http://127.0.0.1:5500/ sa backend/.env CORS_ALLOWED_ORIGINS= para magkaiba ng Port na ginagamit si frontend and backend
 bale isesearch lang localhost mapupunta agad sa landing page since narewrite ung root directory
 
