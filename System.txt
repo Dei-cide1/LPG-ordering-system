@@ -11,15 +11,14 @@ Reyes, Menard L.
 
 System user account list:
 
+System URL: ajtrading.onrender.com
+
 Admin:
 
 Admin@gmail.com
 admin123
 
 Rider:
-
-Email: rosariovalfrancis@gmail.com
-Password: Password_12345
 
 Email: rider1@gmail.com
 Password: Password123!
@@ -31,9 +30,6 @@ Email: rider3@gmail.com
 Password: Password123!
 
 Customers:
-
-Email: anthonydeluna421@gmail.com
-Password: Anthony101!
 
 Email: maria@gmail.com
 Password: Password123!
