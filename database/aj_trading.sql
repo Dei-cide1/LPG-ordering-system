@@ -383,9 +383,6 @@ INSERT INTO `settings` (`key`, `value`) VALUES
 ('reward_fixed_product_id', ''),
 ('reward_enabled', '1');
 
-INSERT INTO `setting_reward_product` (`setting_key`, `product_id`) VALUES
-('reward_fixed_product_id', 5);
-
 
 INSERT INTO `customer_addresses` (id, customer_id, label, house_street, barangay_id, recipient_name, contact_number, is_default) VALUES
 (1, 5, 'Home', 'Blk 3 Lot 12, Rizal Extension', 71, 'Maria Santos', '09172000001', 1),
@@ -404,6 +401,9 @@ INSERT INTO `products` (id, name, description, size, price_with_return, price_wi
 (6, 'MGAS Portable', 'Small portable LPG cylinder.', '5kg', 550.00, 2750.00, 80, 'assets/images/lpg-5kg.png', 0, 'available'),
 (7, 'MGAS Portable', 'Extra small portable LPG cylinder.', '2.7kg', 300.00, 1600.00, 100, 'assets/images/lpg-2.7kg.png', 0, 'available'),
 (8, 'MGAS Portable', 'Mini portable LPG cylinder.', '1kg', 150.00, 950.00, 150, 'assets/images/lpg-1kg.png', 0, 'available');
+
+INSERT INTO `setting_reward_product` (`setting_key`, `product_id`) VALUES
+('reward_fixed_product_id', 5);
 
 INSERT INTO `cart_items` (id, customer_id, product_id, quantity, purchase_type, return_empty) VALUES
 (1, 5, 1, 1, 'EXCHANGE', 0),
