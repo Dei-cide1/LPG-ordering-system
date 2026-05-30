@@ -393,14 +393,14 @@ INSERT INTO `customer_addresses` (id, customer_id, label, house_street, barangay
 (6, 9, 'Home', 'Blk 1 Lot 5, Polo Subdivision', 68, 'Natividad Pascual', '09172000005', 1);
 
 INSERT INTO `products` (id, name, description, size, price_with_return, price_without_return, stock_quantity, image, is_reward, status) VALUES
-(1, 'MGAS Household', 'Standard household LPG cylinder.', '11kg', 1025.00, 4250.00, 120, 'assets/images/lpg-11kg.png', 0, 'available'),
-(2, 'MGAS Commercial', 'Medium commercial LPG cylinder.', '22kg', 2150.00, 7500.00, 75, 'assets/images/lpg-22kg.png', 0, 'available'),
-(3, 'MGAS Industrial', 'Large industrial LPG cylinder.', '50kg', 5250.00, 14000.00, 20, 'assets/images/lpg-50kg.png', 0, 'available'),
-(4, 'MGAS Household', 'Small household LPG cylinder.', '7kg', 700.00, 3250.00, 50, 'assets/images/lpg-7kg.png', 0, 'available'),
-(5, 'Free Soap', 'Reward item attachable only through checkout opt-in.', '1pc', 0.00, 0.00, 999999, 'assets/images/free-soap.png', 1, 'available'),
-(6, 'MGAS Portable', 'Small portable LPG cylinder.', '5kg', 550.00, 2750.00, 80, 'assets/images/lpg-5kg.png', 0, 'available'),
-(7, 'MGAS Portable', 'Extra small portable LPG cylinder.', '2.7kg', 300.00, 1600.00, 100, 'assets/images/lpg-2.7kg.png', 0, 'available'),
-(8, 'MGAS Portable', 'Mini portable LPG cylinder.', '1kg', 150.00, 950.00, 150, 'assets/images/lpg-1kg.png', 0, 'available');
+(1, 'MGAS Household', 'Standard household LPG cylinder.', '11kg', 1025.00, 4250.00, 120, 'https://res.cloudinary.com/dchwajzuc/image/upload/v1780111455/lpg-ordering-system/products/product-1-e4387b12c9e9c024.jpg', 0, 'available'),
+(2, 'MGAS Commercial', 'Medium commercial LPG cylinder.', '22kg', 2150.00, 7500.00, 75, 'https://res.cloudinary.com/dchwajzuc/image/upload/v1780111433/lpg-ordering-system/products/product-2-12247a51b90aa950.jpg', 0, 'available'),
+(3, 'MGAS Industrial', 'Large industrial LPG cylinder.', '50kg', 5250.00, 14000.00, 20, 'https://res.cloudinary.com/dchwajzuc/image/upload/v1780111409/lpg-ordering-system/products/product-3-31ff142677badb0e.jpg', 0, 'available'),
+(4, 'MGAS Household', 'Small household LPG cylinder.', '7kg', 700.00, 3250.00, 50, 'https://res.cloudinary.com/dchwajzuc/image/upload/v1780111385/lpg-ordering-system/products/product-4-6f78740aba3569d8.jpg', 0, 'available'),
+(5, 'Free Soap', 'Reward item attachable only through checkout opt-in.', '1pc', 0.00, 0.00, 999999, 'https://res.cloudinary.com/dchwajzuc/image/upload/v1780025242/lpg-ordering-system/products/product-9-b20c8353eb45305a.jpg', 1, 'available'),
+(6, 'MGAS Portable', 'Small portable LPG cylinder.', '5kg', 550.00, 2750.00, 80, 'https://res.cloudinary.com/dchwajzuc/image/upload/v1780111357/lpg-ordering-system/products/product-6-002f0a900a6359ba.jpg', 0, 'available'),
+(7, 'MGAS Portable', 'Extra small portable LPG cylinder.', '2.7kg', 300.00, 1600.00, 100, 'https://res.cloudinary.com/dchwajzuc/image/upload/v1780111331/lpg-ordering-system/products/product-7-a597ee2452ac96c6.jpg', 0, 'available'),
+(8, 'MGAS Portable', 'Mini portable LPG cylinder.', '1kg', 150.00, 950.00, 150, 'https://res.cloudinary.com/dchwajzuc/image/upload/v1780111306/lpg-ordering-system/products/product-8-bc14a111596e8585.jpg', 0, 'available');
 
 INSERT INTO `setting_reward_product` (`setting_key`, `product_id`) VALUES
 ('reward_fixed_product_id', 5);
