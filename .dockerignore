@@ -6,6 +6,10 @@ yarn.lock
 package-lock.json
 .env
 .env.*
+backend/.env
+backend/.env.*
+backend/logs
+backend/logs/*
 vendor
 tests
 docs

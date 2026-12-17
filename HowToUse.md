@@ -90,11 +90,13 @@ Database name to use:
 
 - `aj_trading`
 
+The base import creates no user accounts. Follow the [database setup guide](database/README.md) to create the first admin and optionally load local fixtures.
+
 ---
 
 ## 1.5 Configure Backend Environment
 
-Create or update:
+Copy `backend/.env.example` to `backend/.env`, then update your local values in:
 
 - [backend/.env](C:/xampp/htdocs/LPG-ordering-system/backend/.env)
 
